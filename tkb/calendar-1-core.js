@@ -753,6 +753,14 @@ document.getElementById('excel-file').addEventListener('change', async function(
 
             const plan = planSubjectSync(oldRows || [], formattedData);
 
+            // Môn không còn trong file mới sẽ bị xoá VĨNH VIỄN cùng ghi chú/bài tập -> hỏi trước khi ghi bất cứ gì.
+            const stillThere = buildSubjectIdRemap(plan.unmatchedOld, formattedData.map((r, i) => ({ ...r, id: i })));
+            const droppedNames = [...new Set(plan.unmatchedOld.filter(r => !stillThere.has(r.id)).map(r => baseSubjectLabel(r.name)))];
+            if (droppedNames.length) {
+                const ok = await showConfirm(`Các môn sau không có trong file mới và sẽ bị XOÁ VĨNH VIỄN cùng toàn bộ ghi chú/bài tập:\n\n• ${droppedNames.join('\n• ')}\n\nTiếp tục?`, 'Xác nhận thay TKB');
+                if (!ok) return;
+            }
+
             let insertedRows = [];
             if (plan.toInsert.length) {
                 const ins = await sbClient.from('subjects').insert(plan.toInsert).select('id, name, course_code, group_id, day, time_slot');
@@ -773,49 +781,41 @@ document.getElementById('excel-file').addEventListener('change', async function(
                 else updatedCount++;
             }));
 
-            // Buổi cũ không còn trong file mới: ghi chú (nếu có) chuyển sang buổi cùng môn trong TKB mới.
+            // Buổi cũ không còn trong file mới: môn vẫn còn (chỉ đổi lịch) -> chuyển ghi chú sang buổi mới;
+            // môn không còn -> xoá luôn ghi chú/bài tập. Bước nào lỗi thì giữ buổi đó để nhập lại là dọn được.
             const finalRows = plan.matches.map(({ oldRow, newRow }) => ({ ...newRow, id: oldRow.id })).concat(insertedRows);
             const goneIds = plan.unmatchedOld.map(r => r.id);
             const keepOldIds = new Set();
             if (goneIds.length) {
                 const remap = buildSubjectIdRemap(plan.unmatchedOld, finalRows);
-                // Đọc theo trang (.range): PostgREST mặc định chỉ trả tối đa 1000 dòng/lần, đọc 1 lần có thể bỏ sót.
-                const withDetails = new Set();
-                let detailErr = null;
-                for (let from = 0; ; from += 1000) {
-                    const { data: page, error } = await sbClient.from('subject_details')
-                        .select('subject_id').eq('user_id', currentUser.id).in('subject_id', goneIds).range(from, from + 999);
-                    if (error) { detailErr = error; break; }
-                    (page || []).forEach(r => withDetails.add(r.subject_id));
-                    if (!page || page.length < 1000) break;
-                }
-                if (detailErr) {
-                    // Không biết buổi nào có ghi chú -> giữ nguyên toàn bộ buổi cũ còn thừa còn hơn mất dữ liệu
-                    goneIds.forEach(id => keepOldIds.add(id));
-                    console.warn('[Import] Không đọc được ghi chú để chuyển sang TKB mới, giữ lại bản cũ:', detailErr.message);
-                } else {
-                    await Promise.all([...withDetails].map(async (oldId) => {
-                        const newId = remap.get(oldId);
-                        if (newId === undefined) { keepOldIds.add(oldId); return; }
-                        const { error: moveErr } = await sbClient.from('subject_details')
-                            .update({ subject_id: newId }).eq('subject_id', oldId).eq('user_id', currentUser.id);
-                        if (moveErr) { keepOldIds.add(oldId); console.warn('[Import] Không chuyển được ghi chú của môn', oldId, moveErr.message); }
-                    }));
+                await Promise.all(goneIds.filter(id => remap.has(id)).map(async (oldId) => {
+                    const { error: moveErr } = await sbClient.from('subject_details')
+                        .update({ subject_id: remap.get(oldId) }).eq('subject_id', oldId).eq('user_id', currentUser.id);
+                    if (moveErr) { keepOldIds.add(oldId); console.warn('[Import] Không chuyển được ghi chú của môn', oldId, moveErr.message); }
+                }));
+                const dropIds = goneIds.filter(id => !remap.has(id));
+                if (dropIds.length) {
+                    const { error: detailErr } = await sbClient.from('subject_details')
+                        .delete().in('subject_id', dropIds).eq('user_id', currentUser.id);
+                    if (detailErr) { dropIds.forEach(id => keepOldIds.add(id)); console.warn('[Import] Không xoá được ghi chú môn cũ:', detailErr.message); }
                 }
             }
 
             const idsToDelete = goneIds.filter(id => !keepOldIds.has(id));
             if (idsToDelete.length) {
                 const { error: deleteErr } = await sbClient.from('subjects').delete().in('id', idsToDelete).eq('user_id', currentUser.id);
-                if (deleteErr) console.warn('[Import] Đã lưu TKB mới nhưng chưa xóa được buổi cũ không còn dùng (nhập lại lần nữa để dọn):', deleteErr.message);
+                if (deleteErr) {
+                    idsToDelete.forEach(id => keepOldIds.add(id));
+                    console.warn('[Import] Chưa xóa được buổi cũ:', deleteErr.message);
+                }
             }
             const keptNote = keepOldIds.size
-                ? `\n\nLưu ý: ${keepOldIds.size} buổi học cũ không còn trong TKB mới nhưng vẫn có ghi chú/bài tập nên được giữ lại (có thể hiện trùng) để không mất dữ liệu.`
+                ? `\n\nLưu ý: ${keepOldIds.size} buổi học cũ chưa xoá được do lỗi máy chủ. Hãy nhập lại file để dọn.`
                 : '';
-            const summary = `\n\nGiữ nguyên ${plan.matches.length - updatedCount - updateFailed} buổi, cập nhật ${updatedCount}, thêm mới ${insertedRows.length}, bỏ ${idsToDelete.length}.`
+            const summary = `\n\nGiữ nguyên ${plan.matches.length - updatedCount - updateFailed} buổi, cập nhật ${updatedCount}, thêm mới ${insertedRows.length}, bỏ ${idsToDelete.filter(id => !keepOldIds.has(id)).length}.`
                 + (updateFailed ? `\n${updateFailed} buổi chưa cập nhật được thông tin mới (dữ liệu cũ vẫn còn, nhập lại để thử lại).` : '');
 
-            // Buổi cũ được GIỮ LẠI (vì còn ghi chú) có chuỗi `weeks` tính theo mốc kỳ học CŨ. Dời mốc sang kỳ mới thì phải dịch
+            // Buổi cũ được GIỮ LẠI (do xoá lỗi) có chuỗi `weeks` tính theo mốc kỳ học CŨ. Dời mốc sang kỳ mới thì phải dịch
             // chuỗi này cùng số tuần, nếu không buổi cũ sẽ hiện lệch tuần.
             if (pendingSemesterStart && keepOldIds.size) {
                 const offset = Math.round(calendarDayDiff(pendingSemesterStart, semesterStartDate) / 7);
@@ -823,7 +823,7 @@ document.getElementById('excel-file').addEventListener('change', async function(
                     await Promise.all(plan.unmatchedOld.filter(r => keepOldIds.has(r.id) && r.weeks).map(r => {
                         let w = String(r.weeks);
                         w = offset > 0 ? w.slice(offset) : '-'.repeat(-offset) + w;
-                        return sbClient.from('subjects').update({ weeks: w.slice(0, MAX_SEMESTER_WEEKS) }).eq('id', r.id).eq('user_id', currentUser.id);
+                        return sbClient.from('subjects').update({ weeks: w.slice(0, MAX_SEMESTER_WEEKS).padEnd(MAX_SEMESTER_WEEKS, '-') }).eq('id', r.id).eq('user_id', currentUser.id);
                     }));
                 }
             }
@@ -836,7 +836,7 @@ document.getElementById('excel-file').addEventListener('change', async function(
                 if (settingsErr) console.error('[Import] Lỗi lưu mốc học kỳ mới:', settingsErr);
             }
 
-            showAlert("Đã đồng bộ TKB thành công! Ghi chú và bài tập của các môn vẫn được giữ nguyên." + summary + keptNote, "Hoàn tất"); 
+            showAlert("Đã đồng bộ TKB thành công! Ghi chú và bài tập của các môn còn trong TKB được giữ nguyên." + summary + keptNote, "Hoàn tất"); 
 
             // FIX: TKB mới là 1 lịch học hoàn toàn khác, không được giữ nguyên tuần đang xem dở của TKB cũ
             // (vd đang ở "Tuần 20" thì nhập TKB mới vào vẫn cứ hiện tiếp "Tuần 20" vì loadTimetable() chỉ đọc
