@@ -1,3 +1,4 @@
+// @ts-check
 // ===== calendar-5-planner-ui.js =====
 // Phần 5/5 của calendar.js. Nạp SAU calendar-4-planner-notify.js (dùng chung các hằng số/hàm
 // khai báo ở đó, ví dụ PLANNER_HOUR_PX, fmtLocalDate...).
@@ -45,7 +46,7 @@ function initDayPlanner() {
             // Bấm vào 1 thẻ "cả ngày" bất kỳ -> tick Hoàn thành (dùng lại đúng markTaskDone()
             // đã có ở calendar-2-timetable-modal.js), rồi tải lại dải này để thẻ biến mất ngay.
             alldayRow.addEventListener('click', async (e) => {
-                const chip = e.target.closest('.planner-allday-chip');
+                const chip = /** @type {HTMLButtonElement} */ (/** @type {Element} */ (e.target).closest('.planner-allday-chip'));
                 if (!chip || chip.disabled) return;
                 const id = chip.dataset.id; // giữ nguyên chuỗi (parseInt làm hỏng id dạng UUID)
                 if (!id) return;
@@ -63,12 +64,12 @@ function initDayPlanner() {
         const durWrap = document.getElementById('planner-editor-dur');
         if (durWrap) {
             durWrap.addEventListener('click', (e) => {
-                const btn = e.target.closest('button[data-min]');
+                const btn = /** @type {HTMLButtonElement} */ (/** @type {Element} */ (e.target).closest('button[data-min]'));
                 if (!btn) return;
-                const st = plannerParseHM(document.getElementById('planner-editor-start').value);
+                const st = plannerParseHM(/** @type {HTMLInputElement} */ (document.getElementById('planner-editor-start')).value);
                 if (st === null) return;
                 const end = Math.min(1440, st + parseInt(btn.dataset.min, 10));
-                document.getElementById('planner-editor-end').value = plannerFmtHM(end);
+                /** @type {HTMLInputElement} */ (document.getElementById('planner-editor-end')).value = plannerFmtHM(end);
                 durWrap.querySelectorAll('button').forEach(b => b.classList.toggle('active', b === btn));
             });
         }
@@ -109,7 +110,7 @@ function plannerScrollToMinute(min, opts) {
     const body = wrapper ? wrapper.querySelector('.planner-grid-body') : null;
     if (!wrapper || !body || !wrapper.clientHeight) return;
     const head = wrapper.querySelector('.planner-sticky-head');
-    const headH = head ? head.offsetHeight : 0;
+    const headH = head ? /** @type {HTMLElement} */ (head).offsetHeight : 0;
     const bodyTop = body.getBoundingClientRect().top - wrapper.getBoundingClientRect().top + wrapper.scrollTop;
     const y = bodyTop + (min / 60) * PLANNER_HOUR_PX;          // vị trí mốc trong nội dung cuộn
     const visTop = wrapper.scrollTop + headH;                    // mép trên vùng nhìn thấy (dưới header dính)
@@ -181,8 +182,8 @@ function updatePlannerWeekHeader() {
         const col = document.getElementById(`planner-col-${i}`);
         if (!cell || !col) return;
         const isToday = plannerIsSameDate(d, today);
-        cell.querySelector('.dh-name').innerText = plannerDayName(d);
-        cell.querySelector('.dh-date').innerText = fmtDM(d);
+        /** @type {HTMLElement} */ (cell.querySelector('.dh-name')).innerText = plannerDayName(d);
+        /** @type {HTMLElement} */ (cell.querySelector('.dh-date')).innerText = fmtDM(d);
         cell.classList.toggle('is-today', isToday);
         col.classList.toggle('is-today-col', isToday);
         col.dataset.date = fmtLocalDate(d);
@@ -457,7 +458,7 @@ function buildPlannerBlockEl(b, dateStr) {
     `;
     el.querySelector('.planner-block-body').addEventListener('pointerdown', (e) => onPlannerBlockPointerDown(e, b.id, dateStr, 'move'));
     el.querySelectorAll('.planner-block-handle').forEach(h => {
-        h.addEventListener('pointerdown', (e) => onPlannerBlockPointerDown(e, b.id, dateStr, h.dataset.handle === 'top' ? 'resize-top' : 'resize-bottom'));
+        h.addEventListener('pointerdown', (e) => onPlannerBlockPointerDown(e, b.id, dateStr, /** @type {HTMLElement} */ (h).dataset.handle === 'top' ? 'resize-top' : 'resize-bottom'));
     });
     // Nút tick "đã xong": chặn pointerdown nổi bọt lên .planner-block-body (nếu không chặn, bấm vào
     // nút sẽ bị hiểu nhầm thành bắt đầu KÉO/DI CHUYỂN khối, vì body có listener pointerdown riêng).
@@ -796,19 +797,19 @@ function openPlannerEditor(block, e) {
     const colorsWrap = document.getElementById('planner-editor-colors');
 
     if (dateInput) {
-        dateInput.value = block.dateStr;
+        /** @type {HTMLInputElement} */ (dateInput).value = block.dateStr;
         // Việc đã có nằm ở ngày cũ: bỏ min để còn hiển thị được ngày gốc (kiểm tra lại lúc Lưu)
         if (block.id && plannerIsPastDate(block.dateStr)) dateInput.removeAttribute('min');
-        else dateInput.min = fmtLocalDate(new Date());
+        else /** @type {HTMLInputElement} */ (dateInput).min = fmtLocalDate(new Date());
     }
     document.querySelectorAll('#planner-editor-dur button').forEach(b => b.classList.remove('active'));
-    startInput.value = plannerFmtHM(block.start_min);
-    endInput.value = plannerFmtHM(block.end_min);
-    titleInput.value = block.title || '';
+    /** @type {HTMLInputElement} */ (startInput).value = plannerFmtHM(block.start_min);
+    /** @type {HTMLInputElement} */ (endInput).value = plannerFmtHM(block.end_min);
+    /** @type {HTMLInputElement} */ (titleInput).value = block.title || '';
     deleteBtn.style.display = block.id ? 'flex' : 'none';
 
     colorsWrap.querySelectorAll('.planner-color-swatch').forEach(sw => {
-        sw.classList.toggle('active', sw.dataset.color.toLowerCase() === (block.color || '').toLowerCase());
+        sw.classList.toggle('active', /** @type {HTMLElement} */ (sw).dataset.color.toLowerCase() === (block.color || '').toLowerCase());
     });
 
     // MỤC 3: hiện đúng mức ưu tiên đã lưu (mặc định "Bình thường" nếu là việc mới/chưa từng set)
@@ -816,7 +817,7 @@ function openPlannerEditor(block, e) {
     if (priorityWrap) {
         const targetPriority = block.priority || 'normal';
         priorityWrap.querySelectorAll('.priority-btn').forEach(btn => {
-            btn.classList.toggle('active', btn.dataset.priority === targetPriority);
+            btn.classList.toggle('active', /** @type {HTMLElement} */ (btn).dataset.priority === targetPriority);
         });
     }
 
@@ -848,8 +849,8 @@ function openPlannerEditor(block, e) {
     const cRect = containingEl.getBoundingClientRect();
 
     const pad = 12;
-    const popW = inner.offsetWidth || 250;
-    const popH = inner.offsetHeight || 300;
+    const popW = /** @type {HTMLElement} */ (inner).offsetWidth || 250;
+    const popH = /** @type {HTMLElement} */ (inner).offsetHeight || 300;
     const clientX = (e && e.clientX) || (cRect.left + cRect.width / 2);
     const clientY = (e && e.clientY) || (cRect.top + cRect.height / 2);
 
@@ -880,8 +881,8 @@ function openPlannerEditor(block, e) {
     }
     x = Math.max(pad, Math.min(cRect.width - popW - pad, x));
     y = Math.max(pad, Math.min(cRect.height - popH - pad, y));
-    inner.style.left = x + 'px';
-    inner.style.top = y + 'px';
+    /** @type {HTMLElement} */ (inner).style.left = x + 'px';
+    /** @type {HTMLElement} */ (inner).style.top = y + 'px';
 
     setTimeout(() => titleInput.focus(), 60);
     setTimeout(() => document.addEventListener('pointerdown', onOutsidePlannerEditorClick), 0);
@@ -918,19 +919,19 @@ async function savePlannerEditor() {
     const priorityWrap = document.getElementById('planner-editor-priority');
     const activeSwatch = colorsWrap.querySelector('.planner-color-swatch.active');
     const activePriorityBtn = priorityWrap ? priorityWrap.querySelector('.priority-btn.active') : null;
-    const title = titleInput.value.trim();
-    const color = activeSwatch ? activeSwatch.dataset.color : plannerEditingDraft.color;
-    const priority = activePriorityBtn ? activePriorityBtn.dataset.priority : (plannerEditingDraft.priority || 'normal');
+    const title = /** @type {HTMLInputElement} */ (titleInput).value.trim();
+    const color = activeSwatch ? /** @type {HTMLElement} */ (activeSwatch).dataset.color : plannerEditingDraft.color;
+    const priority = activePriorityBtn ? /** @type {HTMLElement} */ (activePriorityBtn).dataset.priority : (plannerEditingDraft.priority || 'normal');
     const draft = plannerEditingDraft;
     const dateInput = document.getElementById('planner-editor-date');
-    const newDate = (dateInput && /^\d{4}-\d{2}-\d{2}$/.test(dateInput.value)) ? dateInput.value : draft.dateStr;
+    const newDate = (dateInput && /^\d{4}-\d{2}-\d{2}$/.test(/** @type {HTMLInputElement} */ (dateInput).value)) ? /** @type {HTMLInputElement} */ (dateInput).value : draft.dateStr;
     const dateChanged = newDate !== draft.dateStr;
 
     if (dateChanged && plannerIsPastDate(newDate)) {
         // Ngày cũ -> trả ô ngày về giá trị hợp lệ, nháy đỏ, GIỮ popup mở để người dùng chọn lại
         const safeDate = draft.id ? draft.dateStr : fmtLocalDate(new Date());
         if (dateInput) {
-            dateInput.value = safeDate;
+            /** @type {HTMLInputElement} */ (dateInput).value = safeDate;
             dateInput.classList.add('is-invalid');
             setTimeout(() => dateInput.classList.remove('is-invalid'), 900);
             dateInput.title = 'Không thể chuyển việc về ngày đã qua';
@@ -939,8 +940,8 @@ async function savePlannerEditor() {
     }
 
     // Đọc giờ người dùng tự gõ — nếu bỏ trống hoặc sai thì giữ nguyên giờ cũ của khối
-    let start = plannerParseHM(startInput.value);
-    let end = plannerParseHM(endInput.value);
+    let start = plannerParseHM(/** @type {HTMLInputElement} */ (startInput).value);
+    let end = plannerParseHM(/** @type {HTMLInputElement} */ (endInput).value);
     if (start === null) start = draft.start_min;
     if (end === null) end = draft.end_min;
     start = Math.max(0, Math.min(1439, start));

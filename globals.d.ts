@@ -36,3 +36,58 @@ declare var renderExamsFromCache: (...args: any[]) => any;
 declare var allTasks: any[];
 declare var allNotes: any[];
 declare var maxSemesterWeek: number;
+
+// Gán vào window ở các file còn lại
+declare var _addDetailBusy: any;
+declare var _cancelCapturePreview: (...args: any[]) => any;
+declare var _confirmCaptureDownload: (...args: any[]) => any;
+declare var _examsCache: any;
+declare var _lastWeekSelectorSig: any;
+declare var _sbClient: any;
+declare var addDetail: (...args: any[]) => any;
+declare var applyBgFromUrlInput: (...args: any[]) => any;
+declare var applyCustomAccentColor: (...args: any[]) => any;
+declare var applyCustomBG: (...args: any[]) => any;
+declare var applyPresetAccentColor: (...args: any[]) => any;
+declare var applyPresetColor: (...args: any[]) => any;
+declare var applySubjectColor: (...args: any[]) => any;
+declare var captureFullTimetable: (...args: any[]) => any;
+declare var changePlannerWeek: (...args: any[]) => any;
+declare var changeWeek: (...args: any[]) => any;
+declare var clearAllActiveItems: (...args: any[]) => any;
+declare var clearCustomBackground: (...args: any[]) => any;
+declare var deleteDetail: (...args: any[]) => any;
+declare var emptyTrashBin: (...args: any[]) => any;
+declare var goBackFromProfile: (...args: any[]) => any;
+declare var goToPlannerNow: (...args: any[]) => any;
+declare var goToPlannerThisWeek: (...args: any[]) => any;
+declare var handleEnter: (...args: any[]) => any;
+declare var hardDeleteDetail: (...args: any[]) => any;
+declare var logoutFromProfile: (...args: any[]) => any;
+declare var markTaskDone: (...args: any[]) => any;
+declare var navigateFromProfile: (...args: any[]) => any;
+declare var openPlannerQuickAdd: (...args: any[]) => any;
+declare var randomizeAccentColor: (...args: any[]) => any;
+declare var removeAvatar: (...args: any[]) => any;
+declare var resetAccentColor: (...args: any[]) => any;
+declare var resetCustomBG: (...args: any[]) => any;
+declare var resetPersonalization: (...args: any[]) => any;
+declare var resetSubjectColors: (...args: any[]) => any;
+declare var restoreAllTrashItems: (...args: any[]) => any;
+declare var restoreDetail: (...args: any[]) => any;
+declare var savePlannerNotifLead: (...args: any[]) => any;
+declare var saveProfile: (...args: any[]) => any;
+declare var selectNotifLeadOption: (...args: any[]) => any;
+declare var sendTestPush: (...args: any[]) => any;
+declare var setCustomBackground: (...args: any[]) => any;
+declare var setPlannerViewMode: (...args: any[]) => any;
+declare var toggleNotifLeadDropdown: (...args: any[]) => any;
+declare var toggleTrash: (...args: any[]) => any;
+declare var toggleWeekDropdown: (...args: any[]) => any;
+declare var unmarkTask: (...args: any[]) => any;
+declare var html2canvas: any;
+
+// API riêng của Safari/iOS
+interface Window { webkitAudioContext?: typeof AudioContext; }
+interface Navigator { standalone?: boolean; }
+interface CSSStyleDeclaration { webkitBackdropFilter: string; }

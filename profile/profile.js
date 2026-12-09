@@ -1,3 +1,4 @@
+// @ts-check
 // SUPABASE_URL / SUPABASE_KEY giờ nằm ở supabase-config.js (load trước file này trong
 // profile.html), không khai báo riêng ở đây nữa — sửa 1 chỗ là mọi trang đổi theo.
 
@@ -193,10 +194,10 @@ async function bootProfile() {
             document.getElementById('remove-avatar-btn').style.display = 'inline-flex';
         }
         if (meta.full_name) {
-            document.getElementById('display-name').value = meta.full_name;
+            /** @type {HTMLInputElement} */ (document.getElementById('display-name')).value = meta.full_name;
         }
         updateIdentityPreview();
-        document.getElementById('hide-email-toggle').checked = !!meta.hide_email;
+        /** @type {HTMLInputElement} */ (document.getElementById('hide-email-toggle')).checked = !!meta.hide_email;
     } catch (err) {
         showFatalError("Lỗi khi hiển thị dữ liệu hồ sơ: " + err.message);
     }
@@ -220,9 +221,9 @@ function markProfileDirty() {
 function updateIdentityPreview() {
     const nameEl = document.getElementById('avatar-name-preview');
     const mailEl = document.getElementById('avatar-email-preview');
-    const typed = document.getElementById('display-name').value.trim();
+    const typed = /** @type {HTMLInputElement} */ (document.getElementById('display-name')).value.trim();
     const email = (document.getElementById('user-email-2') || {}).innerText || '';
-    const hidden = document.getElementById('hide-email-toggle').checked;
+    const hidden = /** @type {HTMLInputElement} */ (document.getElementById('hide-email-toggle')).checked;
     if (nameEl) nameEl.textContent = typed || 'Chưa đặt tên';
     if (mailEl) mailEl.textContent = hidden ? 'Email đang được ẩn với người khác' : (email === '—' ? '' : email);
 }
@@ -247,7 +248,7 @@ window.addEventListener('beforeunload', (e) => {
 });
 
 document.getElementById('file-input').addEventListener('change', function(e) {
-    const file = e.target.files[0];
+    const file = /** @type {HTMLInputElement} */ (e.target).files[0];
     if (!file) return;
 
     const reader = new FileReader();
@@ -267,7 +268,7 @@ document.getElementById('file-input').addEventListener('change', function(e) {
             markProfileDirty();
         };
         img.onerror = function() { showFatalError('Không đọc được ảnh này. Hãy chọn file JPG/PNG/WebP khác.'); };
-        img.src = event.target.result;
+        img.src = /** @type {string} */ (event.target.result);
     };
     reader.readAsDataURL(file);
 });
@@ -276,7 +277,7 @@ window.removeAvatar = function() {
     base64Image = null;
     document.getElementById('avatar-container').innerHTML = `<i class="fas fa-user-astronaut"></i>`;
     document.getElementById('remove-avatar-btn').style.display = 'none';
-    document.getElementById('file-input').value = '';
+    /** @type {HTMLInputElement} */ (document.getElementById('file-input')).value = '';
     markProfileDirty();
 };
 
@@ -286,8 +287,8 @@ window.removeAvatar = function() {
 window.saveProfile = async function() {
     const btn = document.getElementById('save-btn');
     const statusEl = document.getElementById('save-status');
-    const newName = document.getElementById('display-name').value.trim();
-    const hideEmail = document.getElementById('hide-email-toggle').checked;
+    const newName = /** @type {HTMLInputElement} */ (document.getElementById('display-name')).value.trim();
+    const hideEmail = /** @type {HTMLInputElement} */ (document.getElementById('hide-email-toggle')).checked;
 
     if (!window._sbClient) {
         statusEl.textContent = "Chưa kết nối được Supabase, không thể lưu.";
@@ -295,7 +296,7 @@ window.saveProfile = async function() {
         return;
     }
 
-    btn.disabled = true;
+    /** @type {HTMLInputElement} */ (btn).disabled = true;
     btn.innerText = "ĐANG ĐỒNG BỘ...";
     statusEl.textContent = '';
     statusEl.className = 'save-status';
@@ -317,7 +318,7 @@ window.saveProfile = async function() {
         profileDirty = false;
     }
 
-    btn.disabled = false;
+    /** @type {HTMLInputElement} */ (btn).disabled = false;
     btn.innerText = "LƯU THAY ĐỔI";
 };
 

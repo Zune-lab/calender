@@ -1,3 +1,4 @@
+// @ts-check
 // =========================================================
 // ẢNH NỀN MÀN HÌNH KHOÁ — quản lý link ảnh tự cập nhật (Edge Function `wallpaper`).
 // Người dùng tạo 1 TOKEN riêng (bảng wallpaper_tokens, RLS chỉ cho chủ sở hữu) -> app dựng link
@@ -82,10 +83,10 @@ function wallpaperRender() {
             </div>
         </div>`;
     wallpaperLoadPreview();
-    document.getElementById('wallpaper-url').value = wallpaperUrl(false);
+    /** @type {HTMLInputElement} */ (document.getElementById('wallpaper-url')).value = wallpaperUrl(false);
     document.getElementById('wallpaper-size').onchange = function () {
-        lsSet(STORAGE_KEYS.wallpaperSize, this.value);
-        document.getElementById('wallpaper-url').value = wallpaperUrl(false);
+        lsSet(STORAGE_KEYS.wallpaperSize, /** @type {HTMLInputElement} */ (this).value);
+        /** @type {HTMLInputElement} */ (document.getElementById('wallpaper-url')).value = wallpaperUrl(false);
         wallpaperLoadPreview();
     };
     document.getElementById('wallpaper-refresh').onclick = wallpaperLoadPreview;
@@ -109,7 +110,7 @@ function wallpaperLoadPreview() {
         msg.style.display = 'flex';
         msg.textContent = 'Chưa xem được ảnh. Hãy chắc chắn đã deploy Edge Function “wallpaper” (xem supabase/wallpaper_setup.sql).';
     };
-    img.src = wallpaperUrl(true);
+    /** @type {HTMLScriptElement} */ (img).src = wallpaperUrl(true);
 }
 
 async function wallpaperCopy() {
@@ -117,14 +118,14 @@ async function wallpaperCopy() {
     try { await navigator.clipboard.writeText(url); showAlert('Đã sao chép link ảnh nền.', 'Hoàn tất'); }
     catch (e) {
         const input = document.getElementById('wallpaper-url');
-        if (input) { input.focus(); input.select(); }
+        if (input) { input.focus(); /** @type {HTMLInputElement} */ (input).select(); }
         showAlert('Không tự sao chép được — link đã được bôi đen, hãy nhấn giữ để sao chép.', 'Sao chép thủ công');
     }
 }
 
 async function wallpaperDownload() {
     const btn = document.getElementById('wallpaper-download');
-    if (btn) btn.disabled = true;
+    if (btn) /** @type {HTMLInputElement} */ (btn).disabled = true;
     try {
         const res = await fetch(wallpaperUrl(true));
         if (!res.ok) throw new Error('HTTP ' + res.status);
@@ -135,7 +136,7 @@ async function wallpaperDownload() {
         setTimeout(() => URL.revokeObjectURL(blobUrl), 4000);
     } catch (e) {
         showAlert('Không tải được ảnh. Kiểm tra mạng và việc đã deploy Edge Function “wallpaper”.', 'Lỗi tải ảnh');
-    } finally { if (btn) btn.disabled = false; }
+    } finally { if (btn) /** @type {HTMLInputElement} */ (btn).disabled = false; }
 }
 
 async function wallpaperSaveToken(isRegen) {

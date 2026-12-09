@@ -1,0 +1,20 @@
+{
+  "compilerOptions": {
+    "allowJs": true,
+    "checkJs": false,
+    "noEmit": true,
+    "target": "es2022",
+    "lib": [
+      "es2022",
+      "dom",
+      "dom.iterable"
+    ],
+    "types": []
+  },
+  "files": [
+    "globals.d.ts",
+    "supabase-config.js",
+    "shared.js",
+    "profile/profile.js"
+  ]
+}

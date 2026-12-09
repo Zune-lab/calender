@@ -1,3 +1,4 @@
+// @ts-check
 // ===== calendar-2-timetable-modal.js =====
 // Phần 2/5 của calendar.js. Nạp SAU calendar-1-core.js.
 // Nội dung: tô màu tự động thanh sticky, renderTimetable(), popup môn học (openModal),
@@ -52,7 +53,7 @@ function updateStickyTint() {
     const ths = headRow ? Array.from(headRow.children) : [];
     const firstCells = Array.from(table.querySelectorAll('tbody td:first-child'));
     const toggled = [bar, ...ths, ...firstCells];
-    toggled.forEach(el => { el.style.pointerEvents = 'none'; });
+    toggled.forEach(el => { /** @type {HTMLElement} */ (el).style.pointerEvents = 'none'; });
 
     try {
         // ---- 1) Thanh "THỨ 2..CN": dò màu từng cột Thứ, ghép thành gradient ngang khớp vị trí ----
@@ -63,7 +64,7 @@ function updateStickyTint() {
                 const cx = Math.min(Math.max(r.left + r.width / 2, wrapRect.left + 1), wrapRect.right - 1);
                 const el = (sampleY >= wrapRect.top && sampleY <= wrapRect.bottom) ? document.elementFromPoint(cx, sampleY) : null;
                 const cardTd = el ? el.closest('.subject-card-td') : null;
-                const c1 = cardTd ? (cardTd.dataset.c1 || getComputedStyle(cardTd).getPropertyValue('--c1')) : '';
+                const c1 = cardTd ? (/** @type {HTMLElement} */ (cardTd).dataset.c1 || getComputedStyle(cardTd).getPropertyValue('--c1')) : '';
                 const pct = ((cx - wrapRect.left) / wrapRect.width) * 100;
                 return `${hexToRgba(c1, 0.1)} ${pct.toFixed(1)}%`;
             });
@@ -73,16 +74,16 @@ function updateStickyTint() {
         // ---- 2) Cột "Tiết" sticky bên trái (chỉ có tác dụng khi bảng đang cuộn ngang trên mobile) ----
         firstCells.forEach(cell => {
             const r = cell.getBoundingClientRect();
-            if (r.bottom < wrapRect.top || r.top > wrapRect.bottom) { cell.style.setProperty('--auto-tint-cell', 'transparent'); return; }
+            if (r.bottom < wrapRect.top || r.top > wrapRect.bottom) { /** @type {HTMLElement} */ (cell).style.setProperty('--auto-tint-cell', 'transparent'); return; }
             const x = r.right + 8; // nhìn ngay sang nội dung đang cuộn tới ngay sau cột Tiết
             const y = Math.min(Math.max(r.top + r.height / 2, wrapRect.top + 1), wrapRect.bottom - 1);
             const el = document.elementFromPoint(x, y);
             const cardTd = el ? el.closest('.subject-card-td') : null;
-            const c1 = cardTd ? (cardTd.dataset.c1 || getComputedStyle(cardTd).getPropertyValue('--c1')) : '';
-            cell.style.setProperty('--auto-tint-cell', cardTd ? hexToRgba(c1, 0.1) : 'transparent');
+            const c1 = cardTd ? (/** @type {HTMLElement} */ (cardTd).dataset.c1 || getComputedStyle(cardTd).getPropertyValue('--c1')) : '';
+            /** @type {HTMLElement} */ (cell).style.setProperty('--auto-tint-cell', cardTd ? hexToRgba(c1, 0.1) : 'transparent');
         });
     } finally {
-        toggled.forEach(el => { el.style.pointerEvents = ''; });
+        toggled.forEach(el => { /** @type {HTMLElement} */ (el).style.pointerEvents = ''; });
     }
 }
 
@@ -154,7 +155,7 @@ function renderTimetable() {
     }
 
     const selector = document.getElementById('week-selector');
-    const selectedWeekNum = selector ? parseInt(selector.value) : 1;
+    const selectedWeekNum = selector ? parseInt(/** @type {HTMLInputElement} */ (selector).value) : 1;
     const weekIndex = selectedWeekNum - 1;
 
     const prevBtn = document.getElementById('prev-week-btn');
@@ -325,7 +326,7 @@ function renderTimetable() {
     wrapper.onscroll = function() {
         const bar = document.getElementById('sticky-header-bg');
         if (bar) {
-            if (this.scrollTop > 2) bar.classList.add('scrolled');
+            if (/** @type {HTMLElement} */ (this).scrollTop > 2) bar.classList.add('scrolled');
             else bar.classList.remove('scrolled');
         }
         requestTintUpdate();
@@ -344,7 +345,7 @@ function renderTimetable() {
     const todayTh = wrapper.querySelector('.current-day-th');
     if (todayTh) {
         requestAnimationFrame(() => {
-            const targetLeft = todayTh.offsetLeft - (wrapper.clientWidth / 2) + (todayTh.offsetWidth / 2);
+            const targetLeft = /** @type {HTMLElement} */ (todayTh).offsetLeft - (wrapper.clientWidth / 2) + (/** @type {HTMLElement} */ (todayTh).offsetWidth / 2);
             wrapper.scrollLeft = Math.max(0, targetLeft);
         });
     }
@@ -672,7 +673,7 @@ function getSelectedPriority(containerId) {
     const container = document.getElementById(containerId);
     if (!container) return 'normal';
     const activeBtn = container.querySelector('.priority-btn.active');
-    return (activeBtn && activeBtn.dataset.priority) || 'normal';
+    return (activeBtn && /** @type {HTMLElement} */ (activeBtn).dataset.priority) || 'normal';
 }
 
 // Chọn 1 mức ưu tiên trong bộ chọn — dùng chung cho note/task/planner (gọi qua onclick trực tiếp
@@ -684,10 +685,10 @@ function selectPriorityBtn(container, btn) {
 
 function initPriorityPickers() {
     document.querySelectorAll('.priority-selector').forEach(container => {
-        if (container.dataset.wired) return; // tránh gắn listener trùng nếu hàm này lỡ được gọi lại
-        container.dataset.wired = '1';
+        if (/** @type {HTMLElement} */ (container).dataset.wired) return; // tránh gắn listener trùng nếu hàm này lỡ được gọi lại
+        /** @type {HTMLElement} */ (container).dataset.wired = '1';
         container.addEventListener('click', (e) => {
-            const btn = e.target.closest('.priority-btn');
+            const btn = /** @type {Element} */ (e.target).closest('.priority-btn');
             if (!btn || !container.contains(btn)) return;
             selectPriorityBtn(container, btn);
         });
@@ -697,12 +698,12 @@ function initPriorityPickers() {
 window.addDetail = async function(type) {
     const inputId = type === 'note' ? 'new-note' : 'new-task';
     const input = document.getElementById(inputId);
-    const content = input.value.trim();
+    const content = /** @type {HTMLInputElement} */ (input).value.trim();
     if (!content || !currentSubjectId) return;
 
     const priority = getSelectedPriority(type === 'note' ? 'note-priority-selector' : 'task-priority-selector');
     const dueDateInput = document.getElementById(type === 'note' ? 'note-due-date' : 'task-due-date');
-    const dueDate = (dueDateInput && dueDateInput.value) ? dueDateInput.value : null;
+    const dueDate = (dueDateInput && /** @type {HTMLInputElement} */ (dueDateInput).value) ? /** @type {HTMLInputElement} */ (dueDateInput).value : null;
 
     // FIX: chặn thêm ở đây (không chỉ dựa vào min= trên input) để phòng trường hợp trình duyệt
     // cũ/WebView không hỗ trợ thuộc tính min trên input[type=date] -> vẫn có thể gõ tay/dán
@@ -726,8 +727,8 @@ window.addDetail = async function(type) {
         window._addDetailBusy = false;
     }
     if (!error) {
-        input.value = '';
-        if (dueDateInput) { dueDateInput.value = ''; dueDateInput.dispatchEvent(new Event('change', { bubbles: true })); }
+        /** @type {HTMLInputElement} */ (input).value = '';
+        if (dueDateInput) { /** @type {HTMLInputElement} */ (dueDateInput).value = ''; dueDateInput.dispatchEvent(new Event('change', { bubbles: true })); }
         // Reset về "Bình thường" sau khi thêm xong, cho lần thêm tiếp theo
         const selCont = document.getElementById(type === 'note' ? 'note-priority-selector' : 'task-priority-selector');
         if (selCont) {

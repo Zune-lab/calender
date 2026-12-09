@@ -1,3 +1,4 @@
+// @ts-check
 // ===== calendar-4-planner-notify.js =====
 // Phần 4/5 của calendar.js. Nạp SAU calendar-3-personalization.js.
 // Nội dung: hằng số Kế Hoạch Ngày (PLANNER_HOUR_PX, PRIORITY_LEVELS...), đăng ký thông báo
@@ -78,7 +79,7 @@ window.sendTestPush = async function() {
         say('Hãy bật công tắc Thông báo ở trên trước.');
         return;
     }
-    if (btn) btn.disabled = true;
+    if (btn) /** @type {HTMLInputElement} */ (btn).disabled = true;
     say('Đang đăng ký thiết bị và gửi thử...');
     try {
         const ok = await plannerSubscribePush(); // đảm bảo thiết bị này đã nằm trong push_subscriptions
@@ -99,7 +100,7 @@ window.sendTestPush = async function() {
     } catch (e) {
         say('Lỗi: ' + (e.message || e));
     } finally {
-        if (btn) btn.disabled = false;
+        if (btn) /** @type {HTMLInputElement} */ (btn).disabled = false;
     }
 };
 
@@ -240,22 +241,22 @@ function initPlannerNotifications() {
 
     const supported = typeof Notification !== 'undefined';
     if (!supported) {
-        toggle.disabled = true;
+        /** @type {HTMLInputElement} */ (toggle).disabled = true;
         renderPlannerNotifStatus();
         return;
     }
 
-    toggle.checked = plannerNotifEnabled() && Notification.permission === 'granted';
+    /** @type {HTMLInputElement} */ (toggle).checked = plannerNotifEnabled() && Notification.permission === 'granted';
     renderPlannerNotifStatus();
 
     toggle.addEventListener('change', async function () {
-        if (this.checked) {
+        if (/** @type {HTMLInputElement} */ (this).checked) {
             // FIX: nhiều trình duyệt CHẶN hộp thoại xin quyền Notification khi trang đang chạy
             // trong iframe (vd khung xem trước nhúng của VS Code/editor) -> requestPermission()
             // ném lỗi hoặc treo im lặng, khiến toggle bật lên rồi tự bật lại về OFF ngay lập tức,
             // nhìn giống như "không bật được". Bọc try/catch để bắt đúng trường hợp này và báo rõ.
             if (window.self !== window.top) {
-                this.checked = false;
+                /** @type {HTMLInputElement} */ (this).checked = false;
                 renderPlannerNotifStatus('Không thể xin quyền thông báo trong khung xem trước nhúng (iframe). Hãy mở trang này ở một tab trình duyệt bình thường (không qua VS Code/editor) rồi bật lại.');
                 return;
             }
@@ -277,11 +278,11 @@ function initPlannerNotifications() {
                     // trên Android Chrome/PWA iOS -> rơi vào catch bên dưới và công tắc tự tắt dù đã được cấp quyền.
                     plannerShowNotification('Đã bật thông báo', { body: 'Mình sẽ báo trước ' + getPlannerNotifLeadMin() + ' phút cho việc trong Kế Hoạch Ngày, và báo Hạn cho Ghi chú/Công việc theo mức ưu tiên — kể cả khi bạn tắt trình duyệt.' });
                 } else {
-                    this.checked = false;
+                    /** @type {HTMLInputElement} */ (this).checked = false;
                     lsSet(STORAGE_KEYS.plannerNotifEnabled, '0');
                 }
             } catch (e) {
-                this.checked = false;
+                /** @type {HTMLInputElement} */ (this).checked = false;
                 lsSet(STORAGE_KEYS.plannerNotifEnabled, '0');
                 renderPlannerNotifStatus('Không xin được quyền thông báo: ' + e.message + ' (thử mở trang ở tab trình duyệt bình thường thay vì khung xem trước nhúng)');
                 return;

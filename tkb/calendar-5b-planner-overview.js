@@ -1,3 +1,4 @@
+// @ts-check
 // ===== calendar-5b-planner-overview.js =====
 // Nạp SAU calendar-5-planner-ui.js. Chế độ xem "Tổng quan" gọn cho Kế Hoạch Ngày:
 //   - Thẻ tiến độ năm (xx% năm đã trôi qua, còn N ngày)
@@ -36,8 +37,8 @@ function renderPlannerYearCard() {
     const now = new Date();
     const y = now.getFullYear();
     const startY = new Date(y, 0, 1), startNext = new Date(y + 1, 0, 1);
-    const totalDays = Math.round((startNext - startY) / 86400000);
-    const dayOfYear = Math.floor((new Date(y, now.getMonth(), now.getDate()) - startY) / 86400000) + 1;
+    const totalDays = Math.round((startNext.getTime() - startY.getTime()) / 86400000);
+    const dayOfYear = Math.floor((new Date(y, now.getMonth(), now.getDate()).getTime() - startY.getTime()) / 86400000) + 1;
     const pct = Math.round((dayOfYear / totalDays) * 100);
     const left = totalDays - dayOfYear;
     el.innerHTML =
@@ -158,14 +159,14 @@ function bindPlannerOverviewEvents() {
 
     grid.addEventListener('click', async (e) => {
         // Bấm số ngày hoặc "+N" -> nhảy sang lưới giờ của đúng tuần đó
-        const jump = e.target.closest('.pov-daynum, .pov-more');
+        const jump = /** @type {HTMLButtonElement} */ (/** @type {Element} */ (e.target).closest('.pov-daynum, .pov-more'));
         if (jump) {
             plannerWeekStart = plannerGetMonday(parseLocalDateStr(jump.dataset.date) || new Date());
             setPlannerViewMode('grid');
             return;
         }
         // Bấm chip -> đổi trạng thái xong (kế hoạch) / hoàn thành (việc có hạn)
-        const chip = e.target.closest('.pov-chip');
+        const chip = /** @type {HTMLButtonElement} */ (/** @type {Element} */ (e.target).closest('.pov-chip'));
         if (!chip || chip.disabled) return;
         const id = chip.dataset.id; // giữ nguyên chuỗi (parseInt làm hỏng id dạng UUID)
         if (!id) return;
@@ -176,7 +177,7 @@ function bindPlannerOverviewEvents() {
             loadPlannerOverview();
             return;
         }
-        const dateKey = chip.closest('.pov-day').dataset.date;
+        const dateKey = /** @type {HTMLElement} */ (chip.closest('.pov-day')).dataset.date;
         const item = (plannerOverviewByDate[dateKey] || []).find(x => x.kind === 'plan' && String(x.id) === String(id));
         if (!item) { chip.disabled = false; return; }
         const next = !item.done;
@@ -195,7 +196,7 @@ function bindPlannerOverviewEvents() {
 function plannerApplyViewHint() {
     const hint = document.querySelector('.planner-header-text p');
     if (!hint) return;
-    hint.innerText = plannerViewMode === 'overview'
+    /** @type {HTMLElement} */ (hint).innerText = plannerViewMode === 'overview'
         ? 'Bấm chip để tick xong — bấm số ngày để mở lưới giờ của tuần đó'
         : 'Kéo trên lưới để tạo việc — kéo dời (kể cả sang ngày khác) hoặc co giãn để chỉnh giờ';
 }
@@ -209,7 +210,7 @@ window.setPlannerViewMode = function (mode) {
     if (wrapper) wrapper.style.display = plannerViewMode === 'overview' ? 'none' : '';
     if (overview) overview.style.display = plannerViewMode === 'overview' ? 'flex' : 'none';
     document.querySelectorAll('.planner-view-btn').forEach(b => {
-        b.classList.toggle('active', b.dataset.mode === plannerViewMode);
+        b.classList.toggle('active', /** @type {HTMLElement} */ (b).dataset.mode === plannerViewMode);
     });
     plannerApplyViewHint();
 
@@ -227,7 +228,7 @@ function initPlannerViewMode() {
     if (wrapper) wrapper.style.display = plannerViewMode === 'overview' ? 'none' : '';
     if (overview) overview.style.display = plannerViewMode === 'overview' ? 'flex' : 'none';
     document.querySelectorAll('.planner-view-btn').forEach(b => {
-        b.classList.toggle('active', b.dataset.mode === plannerViewMode);
+        b.classList.toggle('active', /** @type {HTMLElement} */ (b).dataset.mode === plannerViewMode);
     });
     plannerApplyViewHint();
 }

@@ -1,3 +1,4 @@
+// @ts-check
 // =========================================================================
 // NGUỒN DUY NHẤT xử lý ẢNH NỀN TUỲ CHỈNH cho cả 3 trang (Dashboard / TKB / Hồ Sơ).
 // -------------------------------------------------------------------------
@@ -217,25 +218,25 @@
         if (!input) return;
 
         input.addEventListener('change', function (e) {
-            const file = e.target.files[0];
+            const file = /** @type {HTMLInputElement} */ (e.target).files[0];
             if (!file) return;
 
             if (file.type && !file.type.startsWith('image/')) {
                 notify("File này không phải ảnh. Hãy chọn ảnh JPG/PNG/WebP nhé!", "Sai định dạng");
-                this.value = '';
+                /** @type {HTMLInputElement} */ (this).value = '';
                 return;
             }
             // Ảnh được NÉN lại trước khi lưu nên cho phép file gốc lớn hơn trước (3.5MB). Vẫn chặn
             // file quá nặng để tránh treo trình duyệt lúc giải mã.
             if (file.size > 15 * 1024 * 1024) {
                 notify("Ảnh quá lớn (trên 15MB). Vui lòng chọn ảnh nhẹ hơn nhé.", "Quá tải dung lượng");
-                this.value = '';
+                /** @type {HTMLInputElement} */ (this).value = '';
                 return;
             }
 
             const input = this;
             const reader = new FileReader();
-            reader.onerror = () => { notify("Không đọc được file ảnh này. Hãy thử ảnh khác.", "Lỗi đọc ảnh"); input.value = ''; };
+            reader.onerror = () => { notify("Không đọc được file ảnh này. Hãy thử ảnh khác.", "Lỗi đọc ảnh"); /** @type {HTMLInputElement} */ (input).value = ''; };
             reader.onload = function (event) {
                 compressImageDataUrl(event.target.result).then((dataUri) => {
                     try {
@@ -243,7 +244,7 @@
                     } catch (err) {
                         notify("Bộ nhớ tạm của trình duyệt đã đầy. Bạn hãy dùng ảnh nhẹ hơn hoặc sử dụng dán Link URL nhé!", "Lỗi bộ nhớ");
                     }
-                    input.value = ''; // chọn lại ĐÚNG file đó lần sau vẫn kích hoạt 'change' (trước đây bị bỏ qua)
+                    /** @type {HTMLInputElement} */ (input).value = ''; // chọn lại ĐÚNG file đó lần sau vẫn kích hoạt 'change' (trước đây bị bỏ qua)
                 });
             };
             reader.readAsDataURL(file);
@@ -281,7 +282,7 @@
     window.applyBgFromUrlInput = function (inputId) {
         const input = document.getElementById(inputId);
         if (!input) return;
-        const url = input.value.trim();
+        const url = /** @type {HTMLInputElement} */ (input).value.trim();
         if (!url) return;
         if (!isSafeImageSrc(url)) {
             notify("Link ảnh phải bắt đầu bằng http:// hoặc https://", "Link không hợp lệ");
