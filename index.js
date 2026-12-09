@@ -480,6 +480,7 @@ function findTodayExam(examsData, now) {
 // HERO: GIỜ HỌC LỚN + ĐẾM NGƯỢC (cập nhật mỗi 30s, tự render lại khi tới mốc)
 // ==========================================
 let heroTickTimer = null;
+let heroTickFn = null; // hàm tick hiện tại, để vẽ bù ngay khi tab hiện lại
 let heroLastArgs = null;
 
 function fmtHeroDuration(mins) {
@@ -496,6 +497,7 @@ function fmtHeroHours(raw) {
 
 function stopHeroTick() {
     if (heroTickTimer) { clearInterval(heroTickTimer); heroTickTimer = null; }
+    heroTickFn = null;
 }
 
 // Trả hero về dạng chữ thường (các trạng thái "trống lịch", "kỳ học kết thúc"... tự gán innerText)
@@ -534,7 +536,7 @@ function setHeroTime(dayLabel, hoursText, chip) {
 // buildChip(now) -> {text, kind} | null. Khi trả null (tới mốc) => render lại hero để chuyển trạng thái.
 function startHeroTick(buildChip) {
     stopHeroTick();
-    heroTickTimer = setInterval(() => {
+    const tick = () => {
         paintHeroBreaks(new Date());
         const el = document.getElementById('hero-countdown');
         const chip = el ? buildChip(new Date()) : null;
@@ -549,8 +551,12 @@ function startHeroTick(buildChip) {
         }
         el.textContent = chip.text;
         el.className = 'hero-countdown' + (chip.kind ? ' ' + chip.kind : '');
-    }, 30000);
+    };
+    heroTickFn = tick;
+    // Tab ẩn thì không cần vẽ lại (đỡ tốn pin); khi hiện lại sẽ vẽ bù ngay ở listener bên dưới.
+    heroTickTimer = setInterval(() => { if (!document.hidden) tick(); }, 30000);
 }
+document.addEventListener('visibilitychange', () => { if (!document.hidden && heroTickFn) heroTickFn(); });
 
 function classCountdownChip(status, range, d) {
     const cur = d.getHours() * 60 + d.getMinutes() + d.getSeconds() / 60;

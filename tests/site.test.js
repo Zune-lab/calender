@@ -28,3 +28,29 @@ test('bản deploy có đủ file các trang HTML tham chiếu', () => {
     }
     assert.deepStrictEqual(missing, []);
 });
+
+test('bản deploy: sw.js có version theo hash và precache đủ file mà các trang dùng', () => {
+    const sw = fs.readFileSync(path.join(site, 'sw.js'), 'utf8');
+    assert.match(sw, /sgu-workspace-[0-9a-f]{10}/);
+    const list = JSON.parse(sw.match(/APP_SHELL_RELATIVE\s*=\s*(\[[^\]]*\])/)[1]);
+    for (const f of ['index.html', 'tkb/calendar.html', 'profile/profile.html', 'tkb/calendar-1-core.js', 'icon-192.png', 'vendor/supabase.js']) {
+        assert.ok(list.includes(f), `thiếu ${f} trong precache`);
+    }
+    assert.ok(!list.includes('sw.js') && !list.includes('vendor/xlsx.full.min.js'), 'sw.js và thư viện nạp lười không được precache');
+});
+
+test('bản deploy: JS/CSS của app được minify nhưng giữ tên hàm toàn cục cho onclick trong HTML', () => {
+    const min = fs.readFileSync(path.join(site, 'shared.js'), 'utf8');
+    assert.ok(min.length < read('shared.js').length * 0.8, 'shared.js chưa được minify');
+    const names = new Set();
+    for (const page of ['index.html', 'tkb/calendar.html', 'profile/profile.html']) {
+        for (const [, h] of read(page).matchAll(/\son[a-z]+="([^"]*)"/g)) {
+            for (const [, n] of h.matchAll(/(?<![.\w$])([A-Za-z_$][\w$]*)\s*\(/g)) names.add(n);
+        }
+    }
+    const all = ['index.js', 'shared.js', 'bg-sync.js', 'profile/profile.js', ...fs.readdirSync(path.join(site, 'tkb')).filter((f) => f.endsWith('.js')).map((f) => 'tkb/' + f)]
+        .map((f) => fs.readFileSync(path.join(site, f), 'utf8')).join('\n');
+    const builtin = new Set(['if', 'alert', 'confirm', 'return', 'function']);
+    const missing = [...names].filter((n) => !builtin.has(n) && !new RegExp(`(function\\s+${n}\\b|\\b${n}\\s*=|window\\.${n}\\b)`).test(all));
+    assert.deepStrictEqual(missing, []);
+});

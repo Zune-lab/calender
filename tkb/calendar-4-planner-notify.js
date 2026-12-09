@@ -24,6 +24,7 @@ let plannerBlocksByDate = {};   // { 'YYYY-MM-DD': [ {id,title,start_min,end_min
 let plannerDrag = null;
 let plannerEditingDraft = null; // { id, dateStr, title, start_min, end_min, color }
 let plannerNowTimer = null;
+let plannerNowVisBound = false; // chỉ gắn listener visibilitychange 1 lần
 let plannerBuilt = false;
 
 // =========================================

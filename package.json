@@ -8,6 +8,7 @@
     "build": "node scripts/build-site.js"
   },
   "devDependencies": {
+    "esbuild": "0.28.2",
     "typescript": "5.6.3"
   }
 }

@@ -90,7 +90,12 @@ function initDayPlanner() {
         });
 
         if (plannerNowTimer) clearInterval(plannerNowTimer);
-        plannerNowTimer = setInterval(renderPlannerNowLine, 60000);
+        // Tab ẩn thì bỏ qua; hiện lại thì vẽ bù ngay (đường kẻ "bây giờ" chỉ là phần hiển thị).
+        plannerNowTimer = setInterval(() => { if (!document.hidden) renderPlannerNowLine(); }, 60000);
+        if (!plannerNowVisBound) {
+            plannerNowVisBound = true;
+            document.addEventListener('visibilitychange', () => { if (!document.hidden && plannerNowTimer) renderPlannerNowLine(); });
+        }
     }
 
     plannerNeedScrollNow = true; // vừa mở tab -> lần vẽ lưới tới sẽ tự cuộn tới giờ hiện tại
