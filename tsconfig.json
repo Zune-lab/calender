@@ -1,11 +1,21 @@
 {
   "compilerOptions": {
     "allowJs": true,
-    "checkJs": true,
+    "checkJs": false,
     "noEmit": true,
     "target": "es2022",
-    "lib": ["es2022", "dom", "dom.iterable"],
+    "lib": [
+      "es2022",
+      "dom",
+      "dom.iterable"
+    ],
     "types": []
   },
-  "files": ["globals.d.ts", "shared.js"]
+  "files": [
+    "globals.d.ts",
+    "supabase-config.js",
+    "shared.js",
+    "bg-sync.js",
+    "index.js"
+  ]
 }

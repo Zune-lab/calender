@@ -1,3 +1,4 @@
+// @ts-check
 // ===== calendar-1-core.js =====
 // Phần 1/5 của calendar.js (tách file để dễ bảo trì, mỗi file < 1000 dòng).
 // Nội dung: Custom dialog, đăng nhập/chuyển tab, dropdown menu, nút quay lại từ Profile,
@@ -14,8 +15,8 @@
 // khi bất kỳ dòng nào khác kịp chạy. Dời việc khởi tạo có kiểm tra vào bên trong DOMContentLoaded
 // (đồng bộ với cách profile.js đang xử lý sự cố này).
 // URL thư viện nạp THEO NHU CẦU (không còn chặn trang lúc khởi động bằng ~1.2MB script ít khi dùng)
-const XLSX_CDN_URL = new URL('../vendor/xlsx.full.min.js', document.currentScript ? document.currentScript.src : location.href).href;
-const HTML2CANVAS_CDN_URL = new URL('../vendor/html2canvas-pro.min.js', document.currentScript ? document.currentScript.src : location.href).href;
+const XLSX_CDN_URL = new URL('../vendor/xlsx.full.min.js', document.currentScript ? /** @type {HTMLScriptElement} */ (document.currentScript).src : location.href).href;
+const HTML2CANVAS_CDN_URL = new URL('../vendor/html2canvas-pro.min.js', document.currentScript ? /** @type {HTMLScriptElement} */ (document.currentScript).src : location.href).href;
 let sbClient = null;
 
 let currentUser = null;
@@ -126,13 +127,13 @@ document.addEventListener('DOMContentLoaded', () => {
     const todayInputStr = fmtLocalDate(new Date());
     ['note-due-date', 'task-due-date'].forEach(id => {
         const el = document.getElementById(id);
-        if (el) el.min = todayInputStr;
+        if (el) /** @type {HTMLInputElement} */ (el).min = todayInputStr;
     });
     initCustomDatePicker('note-due-date');
     initCustomDatePicker('task-due-date');
 
     const plannerLeadSelect = document.getElementById('planner-notif-lead-select');
-    if (plannerLeadSelect) plannerLeadSelect.value = String(getPlannerNotifLeadMin());
+    if (plannerLeadSelect) /** @type {HTMLInputElement} */ (plannerLeadSelect).value = String(getPlannerNotifLeadMin());
     initNotifLeadCustomSelect();
     
     const themeToggle = document.getElementById('theme-toggle');
@@ -143,20 +144,20 @@ document.addEventListener('DOMContentLoaded', () => {
     // quyết định theme, tránh gây hiểu nhầm là đổi được nhưng bấm không ăn thua gì.
     function syncManualSwitchLockState(isSystemMode) {
         if (!themeToggle) return;
-        themeToggle.disabled = isSystemMode;
-        themeToggle.checked = applyTheme();
+        /** @type {HTMLInputElement} */ (themeToggle).disabled = isSystemMode;
+        /** @type {HTMLInputElement} */ (themeToggle).checked = applyTheme();
     }
 
     if (themeToggle) {
         const isSystemModeNow = lsGet(STORAGE_KEYS.theme) === 'system';
-        if (themeSystemToggle) themeSystemToggle.checked = isSystemModeNow;
+        if (themeSystemToggle) /** @type {HTMLInputElement} */ (themeSystemToggle).checked = isSystemModeNow;
         syncManualSwitchLockState(isSystemModeNow);
 
         // Đổi công tắc thủ công -> luôn thoát khỏi chế độ "Theo giao diện hệ thống" (nếu đang
         // bật), vì người dùng vừa tự chọn rõ ràng 1 theme cụ thể.
         themeToggle.addEventListener('change', function() {
-            if (themeSystemToggle) themeSystemToggle.checked = false;
-            setThemePreference(this.checked ? 'light' : 'dark');
+            if (themeSystemToggle) /** @type {HTMLInputElement} */ (themeSystemToggle).checked = false;
+            setThemePreference(/** @type {HTMLInputElement} */ (this).checked ? 'light' : 'dark');
         });
     }
 
@@ -164,8 +165,8 @@ document.addEventListener('DOMContentLoaded', () => {
         themeSystemToggle.addEventListener('change', function() {
             // Tắt "Theo hệ thống" -> chốt lại đúng theme đang hiển thị ngay lúc tắt thành
             // 1 lựa chọn thủ công rõ ràng (light/dark), để công tắc bên cạnh hoạt động lại bình thường.
-            setThemePreference(this.checked ? 'system' : (document.body.classList.contains('light-mode') ? 'light' : 'dark'));
-            syncManualSwitchLockState(this.checked);
+            setThemePreference(/** @type {HTMLInputElement} */ (this).checked ? 'system' : (document.body.classList.contains('light-mode') ? 'light' : 'dark'));
+            syncManualSwitchLockState(/** @type {HTMLInputElement} */ (this).checked);
         });
     }
 
@@ -173,7 +174,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // -> shared.js đã tự áp lại + bắn sự kiện 'themeChanged', ở đây chỉ cần đồng bộ lại UI công
     // tắc thủ công (vẫn đang bị khoá) cho khớp với theme mới.
     window.addEventListener('themeChanged', function() {
-        if (themeToggle && themeToggle.disabled) themeToggle.checked = applyTheme();
+        if (themeToggle && /** @type {HTMLInputElement} */ (themeToggle).disabled) /** @type {HTMLInputElement} */ (themeToggle).checked = applyTheme();
     });
 
     initPlannerNotifications();
@@ -194,7 +195,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (shareToggleBtn && shareMenu) {
         shareToggleBtn.addEventListener("click", () => { shareMenu.classList.toggle("active"); });
         document.addEventListener('click', (e) => {
-            if (!shareMenu.contains(e.target)) shareMenu.classList.remove("active");
+            if (!shareMenu.contains(/** @type {Node} */ (e.target))) shareMenu.classList.remove("active");
         });
     }
 
@@ -390,12 +391,12 @@ window.switchAuthTab = function(mode) {
 
 window.handleAuth = async function(e) {
     e.preventDefault();
-    const email = document.getElementById('auth-email').value;
-    const password = document.getElementById('auth-password').value;
+    const email = /** @type {HTMLInputElement} */ (document.getElementById('auth-email')).value;
+    const password = /** @type {HTMLInputElement} */ (document.getElementById('auth-password')).value;
     const errorEl = document.getElementById('auth-error');
     errorEl.innerText = 'Đang xử lý...';
     const submitBtn = document.getElementById('auth-submit-btn');
-    if (submitBtn) submitBtn.disabled = true; // chống bấm đúp khi mạng chậm (đăng ký 2 lần / bị giới hạn tốc độ)
+    if (submitBtn) /** @type {HTMLInputElement} */ (submitBtn).disabled = true; // chống bấm đúp khi mạng chậm (đăng ký 2 lần / bị giới hạn tốc độ)
 
     let result;
     try {
@@ -404,7 +405,7 @@ window.handleAuth = async function(e) {
     } catch (err) {
         result = { error: { message: 'Không kết nối được máy chủ. Vui lòng kiểm tra mạng rồi thử lại.' } };
     } finally {
-        if (submitBtn) submitBtn.disabled = false;
+        if (submitBtn) /** @type {HTMLInputElement} */ (submitBtn).disabled = false;
     }
     if (result.error) { errorEl.innerText = result.error.message; return; }
 
@@ -450,9 +451,9 @@ window.toggleProfileDropdown = function(e) {
     const arrow = container.querySelector('.select-arrow');
     if (arrow) {
         if (!dropdown.classList.contains('hidden-dropdown')) {
-            arrow.style.transform = 'rotate(180deg)';
+            /** @type {HTMLElement} */ (arrow).style.transform = 'rotate(180deg)';
         } else {
-            arrow.style.transform = 'none';
+            /** @type {HTMLElement} */ (arrow).style.transform = 'none';
         }
     }
 };
@@ -461,10 +462,10 @@ window.toggleProfileDropdown = function(e) {
 document.addEventListener('click', function(e) {
     const container = document.getElementById('profile-dropdown-container');
     const dropdown = document.getElementById('profile-dropdown-list');
-    if (container && dropdown && !container.contains(e.target)) {
+    if (container && dropdown && !container.contains(/** @type {Node} */ (e.target))) {
         dropdown.classList.add('hidden-dropdown');
         const arrow = container.querySelector('.select-arrow');
-        if (arrow) arrow.style.transform = 'none';
+        if (arrow) /** @type {HTMLElement} */ (arrow).style.transform = 'none';
     }
 });
 
@@ -472,7 +473,7 @@ window.logout = async function() {
     // Nhớ Tab hiện tại trước khi Logout
     const activeTabLi = document.querySelector('.nav-links li.active');
     if (activeTabLi) {
-        lsSet(STORAGE_KEYS.targetTab, activeTabLi.dataset.tab || 'timetable');
+        lsSet(STORAGE_KEYS.targetTab, /** @type {HTMLElement} */ (activeTabLi).dataset.tab || 'timetable');
     }
 
     await removePushSubscriptionFor(sbClient); // trước signOut để còn quyền xoá subscription
@@ -572,7 +573,7 @@ function initWeekSelector(maxW = MAX_SEMESTER_WEEKS) {
     const customList = document.getElementById('week-options-list');
     if (!selector) return;
 
-    let currentSelected = parseInt(selector.value);
+    let currentSelected = parseInt(/** @type {HTMLInputElement} */ (selector).value);
 
     selector.innerHTML = '';
     if(customList) customList.innerHTML = '';
@@ -596,12 +597,12 @@ function initWeekSelector(maxW = MAX_SEMESTER_WEEKS) {
         const text = `Tuần ${i} (Từ ${fmtDM(weekStart)} đến ${fmtDM(weekEnd)})`;
 
         const option = document.createElement('option');
-        option.value = i; option.text = text;
+        option.value = String(i); option.text = text;
         selector.appendChild(option);
 
         if(customList) {
             const li = document.createElement('li');
-            li.innerText = text; li.dataset.val = i;
+            li.innerText = text; li.dataset.val = String(i);
             if (i === currentSelected) li.classList.add('selected');
             
             li.onclick = (e) => { e.stopPropagation(); selectCustomWeek(i); };
@@ -609,28 +610,28 @@ function initWeekSelector(maxW = MAX_SEMESTER_WEEKS) {
         }
     }
 
-    selector.value = currentSelected;
+    /** @type {HTMLInputElement} */ (selector).value = String(currentSelected);
     
     const currentTextEl = document.getElementById('current-week-text');
-    if(currentTextEl && selector.options[selector.selectedIndex]) {
-        currentTextEl.innerText = selector.options[selector.selectedIndex].text;
+    if(currentTextEl && /** @type {HTMLSelectElement} */ (selector).options[/** @type {HTMLSelectElement} */ (selector).selectedIndex]) {
+        currentTextEl.innerText = /** @type {HTMLSelectElement} */ (selector).options[/** @type {HTMLSelectElement} */ (selector).selectedIndex].text;
     }
 }
 
 document.getElementById('excel-file').addEventListener('change', async function(e) {
     if (!currentUser) {
         showAlert("Vui lòng đăng nhập trước khi tải lên TKB!", "Yêu cầu đăng nhập");
-        e.target.value = '';
+        /** @type {HTMLInputElement} */ (e.target).value = '';
         return;
     }
-    const file = e.target.files[0];
+    const file = /** @type {HTMLInputElement} */ (e.target).files[0];
     if (!file) return;
 
     const reader = new FileReader();
     reader.onload = async function(event) {
         try {
             await loadScriptOnce(XLSX_CDN_URL, 'XLSX');
-            const data = new Uint8Array(event.target.result);
+            const data = new Uint8Array(/** @type {ArrayBuffer} */ (event.target.result));
             const workbook = XLSX.read(data, { type: 'array' });
             const jsonArray = XLSX.utils.sheet_to_json(workbook.Sheets[workbook.SheetNames[0]]);
             let pendingSemesterStart = null; // chỉ GHI (biến toàn cục + DB) sau khi chèn TKB mới thành công
@@ -738,7 +739,7 @@ document.getElementById('excel-file').addEventListener('change', async function(
 
             if (formattedData.length === 0) {
                 showAlert("Không tìm thấy dữ liệu TKB nào hợp lệ trong file.", "Lỗi dữ liệu");
-                e.target.value = '';
+                /** @type {HTMLInputElement} */ (e.target).value = '';
                 return;
             }
 
@@ -842,7 +843,7 @@ document.getElementById('excel-file').addEventListener('change', async function(
             // (vd đang ở "Tuần 20" thì nhập TKB mới vào vẫn cứ hiện tiếp "Tuần 20" vì loadTimetable() chỉ đọc
             // lại giá trị hiện có trên #week-selector). Nên chủ động đưa selector về Tuần 1 trước khi render lại.
             const weekSelectorEl = document.getElementById('week-selector');
-            if (weekSelectorEl) weekSelectorEl.value = 1;
+            if (weekSelectorEl) /** @type {HTMLInputElement} */ (weekSelectorEl).value = '1';
 
             await loadTimetable(); 
             loadExams(); 
@@ -851,10 +852,10 @@ document.getElementById('excel-file').addEventListener('change', async function(
             showAlert(`Lỗi xử lý file:\n${err.message || 'Vui lòng kiểm tra lại định dạng file.'}`, "Lỗi hệ thống"); 
             console.error("Chi tiết lỗi:", err);
         } finally {
-            e.target.value = '';
+            /** @type {HTMLInputElement} */ (e.target).value = '';
         }
     };
-    reader.onerror = () => { showAlert('Không đọc được file này.', 'Lỗi đọc file'); e.target.value = ''; };
+    reader.onerror = () => { showAlert('Không đọc được file này.', 'Lỗi đọc file'); /** @type {HTMLInputElement} */ (e.target).value = ''; };
     reader.readAsArrayBuffer(file);
 });
 

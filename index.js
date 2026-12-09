@@ -1,3 +1,4 @@
+// @ts-check
 // SUPABASE_URL / SUPABASE_KEY nằm ở supabase-config.js (nạp trước file này trong index.html).
 
 // Không tạo client ngay ở đây nữa — nếu CDN Supabase load lỗi/chậm (mạng yếu, bị chặn), gọi thẳng
@@ -241,7 +242,7 @@ if (window.syncCustomBackground) syncCustomBackground();
 // từ 1 tab khác) — không cần đợi tới lần render hero kế tiếp mới cập nhật theo.
 function applyCustomBgState(active, isLightBg) {
     const ambient = document.querySelector('.ambient-bg');
-    if (ambient) ambient.style.display = active ? 'none' : '';
+    if (ambient) /** @type {HTMLElement} */ (ambient).style.display = active ? 'none' : '';
     const scrim = document.getElementById('bg-scrim');
     if (scrim) scrim.classList.toggle('active', !!active);
     // FIX "CHỮ KHÓ ĐỌC TRÊN ẢNH NỀN TUỲ CHỈNH": trước đây chữ trên thẻ TKB chỉ đổi theo
@@ -253,7 +254,7 @@ function applyCustomBgState(active, isLightBg) {
     document.body.classList.toggle('has-custom-bg', !!active);
     document.body.classList.toggle('bg-photo-light', !!active && !!isLightBg);
 }
-window.addEventListener('customBackgroundChange', (e) => applyCustomBgState(e.detail.active, e.detail.isLightBg));
+window.addEventListener('customBackgroundChange', (e) => applyCustomBgState(/** @type {CustomEvent} */ (e).detail.active, /** @type {CustomEvent} */ (e).detail.isLightBg));
 
 // ==========================================
 // TÔ MÀU AMBIENT BLOB THEO ACCENT (thay cho set background-image phẳng 1 màu cũ)
@@ -309,7 +310,7 @@ function renderProfilePill(user, meta) {
                 avatarDiv.innerHTML = '<i class="fas fa-user-graduate"></i>';
             }
         }
-        if (infoDiv) infoDiv.style.display = 'none';
+        if (infoDiv) /** @type {HTMLElement} */ (infoDiv).style.display = 'none';
     } else {
         // CHƯA CÓ AVT: hiển thị Icon và Email
         profileWrap.classList.remove('avatar-only');
@@ -317,16 +318,16 @@ function renderProfilePill(user, meta) {
         
         if (avatarDiv) avatarDiv.innerHTML = `<i class="fas fa-user-graduate"></i>`;
         if (infoDiv) {
-            infoDiv.style.display = 'flex';
+            /** @type {HTMLElement} */ (infoDiv).style.display = 'flex';
             const emailDisplay = infoDiv.querySelector('#user-email-display');
-            if (emailDisplay) emailDisplay.innerText = nameToShow;
+            if (emailDisplay) /** @type {HTMLElement} */ (emailDisplay).innerText = nameToShow;
         }
     }
 
     // 2. Click vào khung Avatar/Info -> nhảy sang trang Profile
-    profileWrap.style.cursor = 'pointer';
-    profileWrap.title = "Sửa Hồ Sơ Của Bạn";
-    profileWrap.onclick = () => {
+    /** @type {HTMLElement} */ (profileWrap).style.cursor = 'pointer';
+    /** @type {HTMLElement} */ (profileWrap).title = "Sửa Hồ Sơ Của Bạn";
+    /** @type {HTMLElement} */ (profileWrap).onclick = () => {
         lsSet(STORAGE_KEYS.profileReturnTo, appUrl('dashboard'));
         navigateWithFade(appUrl('profile'));
     };
@@ -581,7 +582,7 @@ function renderExamDayHero(exam, now) {
 
     // Tính còn bao nhiêu phút tới giờ thi để quyết định mức độ khẩn cấp hiển thị
     const examStart = examStartDate(exam); // null nếu không đọc được giờ thi
-    const minutesUntilExam = examStart ? (examStart - now) / 60000 : null;
+    const minutesUntilExam = examStart ? (examStart.getTime() - now.getTime()) / 60000 : null;
 
     const isUrgent = minutesUntilExam !== null && minutesUntilExam > 0 && minutesUntilExam <= 30;
     const isPast = minutesUntilExam !== null && minutesUntilExam <= 0;
@@ -589,7 +590,7 @@ function renderExamDayHero(exam, now) {
     document.getElementById('mini-tkb-name').innerText = rawName;
     const examChipFor = (d) => {
         if (!examStart) return null;
-        const m = (examStart - d) / 60000;
+        const m = (examStart.getTime() - d.getTime()) / 60000;
         return m > 0 ? { text: `Thi sau ${fmtHeroDuration(m)}`, kind: m <= 30 ? 'soon' : '' } : null;
     };
     setHeroTime(isPast ? 'ĐÃ THI XONG' : 'HÔM NAY', exam.exam_time || '', isPast ? null : examChipFor(now));
@@ -619,8 +620,8 @@ function currentWeekIndex(now) {
 
 function paintStats(weekIndex, examsData) {
     const active = weekIndex >= 0 ? dashSubjects.filter(sub => isSubjectActiveInWeek(sub, weekIndex)).length : 0;
-    document.getElementById('stat-total-subs').innerText = new Set(dashSubjects.map(s => baseSubjectKey(s.name))).size;
-    document.getElementById('stat-tkb-count').innerText = active;
+    document.getElementById('stat-total-subs').innerText = String(new Set(dashSubjects.map(s => baseSubjectKey(s.name))).size);
+    document.getElementById('stat-tkb-count').innerText = String(active);
     document.getElementById('stat-exam-count').innerText = (examsData || []).length;
 }
 
