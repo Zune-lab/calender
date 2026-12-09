@@ -1,0 +1,291 @@
+/* ===== calendar-3c-capture-weekselect-exams.css ===== xem trước ảnh chụp, chọn tuần, thẻ lịch thi */
+/* Tách ra từ calendar-3-desktop-settings-dialog.css (giữ nguyên thứ tự nạp; xem thẻ <link> trong HTML). */
+
+/* =========================================
+   19B. XEM TRƯỚC ẢNH TKB TRƯỚC KHI LƯU (#capture-preview-overlay)
+   Dùng lại đúng khung .custom-dialog-overlay/.custom-dialog-box cho đồng bộ, chỉ nới rộng riêng
+   cho hộp này (ảnh TKB thường cao/rộng hơn nhiều 1 hộp thông báo chữ bình thường) và cho phần
+   ảnh tự cuộn riêng bên trong nếu vẫn cao hơn màn hình, thay vì đẩy tràn cả hộp thoại.
+========================================= */
+.capture-preview-box {
+    width: min(720px, 92vw); max-width: 92vw;
+    /* BUG THẬT: .custom-dialog-box gốc không có max-height/overflow riêng - trên màn hình THẤP
+       (điện thoại xoay ngang, hoặc màn hình nhỏ) mà nội dung hộp này (tiêu đề + hint + ảnh + 2 nút)
+       cao hơn cả viewport, hộp bị tràn ra NGOÀI cả trên lẫn dưới (overlay canh giữa 1 khối cao hơn
+       màn hình thì tự tràn đều 2 phía) - tiêu đề bị cắt phía trên, và tệ hơn là 2 nút "Huỷ"/"Tải
+       ảnh về" bị cắt phía dưới, không bấm được đầy đủ (đã tự kiểm tra bằng viewport 800x420, nút
+       "Tải ảnh về" bị lòi hẳn ra ngoài màn hình). Nút X góc màn hình vẫn luôn bấm được (không phụ
+       thuộc kích thước hộp) nên chưa đến mức kẹt hẳn như bug zoom trước, nhưng vẫn không ổn vì
+       không tải ảnh được. Giới hạn max-height + cho tự cuộn NGUYÊN CẢ HỘP (không chỉ ảnh bên
+       trong) để tiêu đề/nút luôn nằm trong tầm với, cuộn xuống là thấy hết. */
+    max-height: 92vh; overflow-y: auto;
+}
+.capture-preview-header p { margin-top: 2px; }
+.capture-preview-hint { font-size: 0.78rem; opacity: 0.75; margin-top: 8px !important; }
+.capture-preview-scroll {
+    width: 100%; max-height: min(65vh, 560px); overflow: auto;
+    border-radius: 16px; border: 1px solid rgba(255, 255, 255, 0.12);
+    background: rgba(0, 0, 0, 0.25);
+}
+#capture-preview-img { display: block; width: 100%; height: auto; }
+body.light-mode .capture-preview-scroll { border-color: rgba(0,0,0,0.08); background: rgba(0,0,0,0.04); }
+
+/* Nút X đóng, ghim cố định theo MÀN HÌNH (position:fixed, không nằm trong .capture-preview-box)
+   - luôn ở góc trên phải, luôn bấm được kể cả khi nội dung bên trong bị cuộn/lệch đi đâu đó. */
+.capture-preview-close-x {
+    /* BUG: z-index cũ 10001 THẤP HƠN hẳn .custom-dialog-overlay (999999) - nút X bị chính lớp nền
+       mờ của modal đè chìm phía sau, vô hình hoàn toàn dù code/logic đóng vẫn đúng (lúc test tự
+       động bấm trúng vẫn "ăn" vì toạ độ đó rơi vào đúng overlay phía trên, chứ không phải do bấm
+       trúng nút X thật) - phải luôn cao hơn overlay thì mới thật sự hiện ra làm lớp an toàn được. */
+    position: fixed; top: max(16px, env(safe-area-inset-top)); right: 16px; z-index: 1000000;
+    width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+    background: rgba(20, 22, 30, 0.7); color: #fff; border: 1px solid rgba(255, 255, 255, 0.18);
+    backdrop-filter: blur(8px); cursor: pointer;
+    opacity: 1; visibility: visible; pointer-events: auto; transition: opacity 0.2s;
+}
+/* BUG NGHIÊM TRỌNG khác: nút này ban đầu KHÔNG có trạng thái ẩn mặc định nào cả (không như
+   .custom-dialog-overlay luôn có class "hidden" đi kèm lúc chưa mở) - nghĩa là nó sẽ hiện ra như
+   1 nút X nổi cố định ở góc màn hình TRÊN MỌI TRANG của app, mọi lúc, kể cả khi chưa từng bấm
+   "Chụp TKB" bao giờ. Phải ẩn mặc định và chỉ hiện đúng lúc modal xem trước đang mở (JS toggle
+   class "hidden" này song song với overlay - xem _openCapturePreview/_closeCapturePreview). */
+.capture-preview-close-x.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+.capture-preview-close-x:hover { background: rgba(20, 22, 30, 0.9); }
+body.light-mode .capture-preview-close-x { background: rgba(255, 255, 255, 0.85); color: #12141a; border-color: rgba(0,0,0,0.1); }
+
+/* FIX BUG "CHỤP TKB TRÊN ĐIỆN THOẠI, ZOOM VÀO-RA VÀI GIÂY SAU THÌ ĐỨNG MÁY + RESTART":
+   Modal xem trước này dùng lại khung .custom-dialog-overlay (blur 15px phủ TOÀN MÀN HÌNH) +
+   .custom-dialog-box (blur 40px + saturate 200%) + nút X (blur 8px), chồng lên 1 trang phía dưới
+   vốn đã có ~16 lớp backdrop-filter và các blob nền chạy animation vô hạn. Chỉ cần pinch-zoom (iOS
+   bỏ qua user-scalable=no), Safari phải vẽ lại TẤT CẢ các lớp blur chồng nhau đó ở độ phân giải phóng
+   to, liên tục -> phình bộ nhớ GPU -> hệ thống kill/restart máy. Ở đây ta:
+   - bỏ backdrop-filter khỏi modal này, thay bằng nền gần như đặc (nhìn vẫn tối/sáng đúng tông);
+   - ẩn hẳn phần trang phía dưới (visibility:hidden, không đổi layout) + dừng animation nền trong
+     lúc modal mở, nên GPU chỉ còn phải vẽ đúng 1 lớp modal;
+   - khoá cử chỉ pinch của trang bằng touch-action (JS chặn thêm gesturestart cho Safari). */
+.capture-preview-overlay {
+    backdrop-filter: none; -webkit-backdrop-filter: none;
+    background: rgba(8, 10, 15, 0.94);
+    touch-action: pan-x pan-y; overscroll-behavior: contain;
+}
+body.light-mode .capture-preview-overlay { background: rgba(236, 240, 246, 0.96); }
+.capture-preview-box {
+    backdrop-filter: none; -webkit-backdrop-filter: none;
+    background: #1b1e27;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45); /* bóng nhẹ hơn 0 40px 80px cũ, đỡ tốn GPU */
+    -webkit-overflow-scrolling: touch;
+}
+body.light-mode .capture-preview-box { background: #ffffff; }
+.capture-preview-scroll { touch-action: pan-x pan-y; }
+.capture-preview-close-x { backdrop-filter: none; -webkit-backdrop-filter: none; }
+body.capture-preview-open > *:not(.custom-dialog-overlay):not(script) { visibility: hidden; }
+body.capture-preview-open .blob,
+body.capture-preview-open .auth-ambient-bg * { animation-play-state: paused !important; }
+
+@media (max-width: 760px) {
+    .capture-preview-box { width: 94vw; padding: 24px 16px 18px; }
+    .capture-preview-scroll { max-height: 55vh; }
+}
+
+/* =========================================
+   20. CỤM CHỌN TUẦN KÍNH MỜ (CUSTOM DROPDOWN)
+========================================= */
+.week-selector-wrapper {
+    display: flex; align-items: center; gap: 4px;
+    /* THU NHỎ CỤM CHỌN TUẦN: giảm padding trong để cả cụm thấp/gọn hơn */
+    padding: 4px; border-radius: 24px;
+    background: rgba(0, 0, 0, 0.25);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    box-shadow: inset 0 1px 2px rgba(255,255,255,0.05), 0 4px 15px rgba(0,0,0,0.2);
+}
+
+.week-nav-btn {
+    width: 28px; height: 28px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    background: transparent; border: none;
+    color: rgba(255, 255, 255, 0.7); cursor: pointer;
+    transition: all 0.2s ease;
+}
+.week-nav-btn:hover { background: rgba(255, 255, 255, 0.15); color: #fff; transform: scale(1.05); }
+.week-nav-btn:active { transform: scale(0.95); }
+
+.custom-select-container { position: relative; display: flex; align-items: center; }
+
+.custom-select-display {
+    display: flex; align-items: center; justify-content: center;
+    padding: 0 32px 0 12px; height: 28px; min-width: 220px;
+    color: #fff; font-size: 0.85rem; font-weight: 600; letter-spacing: 0.3px;
+    cursor: pointer; user-select: none; transition: all 0.2s ease;
+}
+.custom-select-display:hover { color: rgba(255, 255, 255, 0.8); }
+
+.select-arrow {
+    position: absolute; right: 12px; top: 50%; transform: translateY(-50%);
+    pointer-events: none; color: rgba(255,255,255,0.5);
+    display: flex; align-items: center; justify-content: center;
+    transition: transform 0.35s cubic-bezier(0.25, 1, 0.5, 1);
+}
+
+/* Xoay mũi tên 180 độ khi danh sách mở */
+.custom-select-container.open .select-arrow { transform: translateY(-50%) rotate(180deg); color: #fff; }
+
+/* DROPDOWN MENU KÍNH MỜ */
+.custom-dropdown-list {
+    position: absolute; top: calc(100% + 15px); left: 50%; transform: translateX(-50%) scale(1);
+    width: 320px; max-height: 380px; overflow-y: auto;
+    padding: 10px; list-style: none; margin: 0; z-index: 9999;
+    border-radius: 20px; transform-origin: top center;
+    transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+    opacity: 1; visibility: visible;
+    
+    background: rgba(20, 22, 28, 0.85); /* Nền tối mờ xịn xò */
+    backdrop-filter: blur(25px) saturate(150%); -webkit-backdrop-filter: blur(25px) saturate(150%);
+    border: 1px solid rgba(255, 255, 255, 0.15); border-top: 1px solid rgba(255, 255, 255, 0.3);
+    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4), inset 0 1px 2px rgba(255, 255, 255, 0.1);
+}
+.custom-dropdown-list.hidden-dropdown {
+    opacity: 0; visibility: hidden; transform: translateX(-50%) scale(0.95) translateY(-10px); pointer-events: none;
+    /* FIX: chỉ ẩn bằng opacity/visibility thì hộp <ul> vẫn giữ nguyên kích thước thật (dù vô hình),
+       nên vẫn được tính vào "scrollable overflow" của cha có overflow-y:auto (.settings-wrapper) ->
+       tạo ra 1 khoảng trống thừa cố định ở cuối trang Cài Đặt, kể cả khi chưa từng mở dropdown.
+       Ép max-height/padding/border về 0 khi ẩn để nó không còn chiếm chỗ trong overflow đó. */
+    max-height: 0; padding-top: 0; padding-bottom: 0; border-width: 0; overflow: hidden;
+}
+
+/* FIX BUG "DROPDOWN MỞ XUỐNG ĐÈ LÊN NỘI DUNG BÊN DƯỚI KHI TRIGGER GẦN CUỐI KHUNG CHỨA": trước
+   đây dropdown LUÔN mở xuống dưới (top: calc(100% + ...)) bất kể còn đủ chỗ hay không -> nếu
+   trigger nằm gần cuối trang/khung cuộn (vd ô "Thời gian báo trước" ở Cài Đặt), danh sách dài
+   mở ra sẽ trùm lên các nút/nội dung ngay bên dưới nó. calendar.js (positionFlipUpIfNeeded) đo
+   trước khoảng trống phía trên/dưới trigger rồi tự gắn class "flip-up" khi không đủ chỗ bên
+   dưới -> CSS bên dưới đổi hướng mở lên PHÍA TRÊN trigger thay vì đè xuống dưới. */
+.custom-dropdown-list.flip-up { top: auto; bottom: calc(100% + 15px); transform-origin: bottom center; }
+.custom-dropdown-list.flip-up.hidden-dropdown { transform: translateX(-50%) scale(0.95) translateY(10px); }
+
+.custom-dropdown-list li {
+    padding: 12px 16px; border-radius: 12px; margin-bottom: 4px;
+    color: rgba(255, 255, 255, 0.7); font-size: 0.9rem; font-weight: 500;
+    cursor: pointer; transition: all 0.2s ease; text-align: center;
+    border: 1px solid transparent;
+}
+.custom-dropdown-list li:last-child { margin-bottom: 0; }
+.custom-dropdown-list li:hover {
+    background: rgba(255, 255, 255, 0.1); color: #fff; transform: scale(1.02);
+    border-color: rgba(255,255,255,0.15); box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+}
+.custom-dropdown-list li.selected {
+    background: var(--accent, #0A84FF); color: #fff; font-weight: 700;
+    box-shadow: 0 4px 15px rgba(10, 132, 255, 0.4); border-color: transparent;
+}
+.custom-dropdown-list li.selected:hover { transform: none; }
+
+/* Scrollbar mỏng đẹp cho dropdown */
+.custom-dropdown-list::-webkit-scrollbar { width: 6px; }
+.custom-dropdown-list::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.2); border-radius: 10px; }
+.custom-dropdown-list::-webkit-scrollbar-track { margin: 10px 0; }
+
+/* Light Mode Adaptations */
+body.light-mode .week-selector-wrapper { background: rgba(255, 255, 255, 0.65); border-color: rgba(255, 255, 255, 1); box-shadow: inset 0 1px 0 rgba(255,255,255,1), 0 4px 15px rgba(0,0,0,0.05); }
+body.light-mode .week-nav-btn { color: #64748b; }
+body.light-mode .week-nav-btn:hover { background: rgba(0, 0, 0, 0.08); color: #0f172a; }
+body.light-mode .custom-select-display { color: #0f172a; }
+body.light-mode .select-arrow { color: #94a3b8; }
+body.light-mode .custom-select-container.open .select-arrow { color: #0f172a; }
+body.light-mode .custom-dropdown-list { 
+    background: rgba(255, 255, 255, 0.85); border-color: rgba(255,255,255,1);
+    box-shadow: 0 20px 40px rgba(0,0,0,0.08), inset 0 1px 0 rgba(255,255,255,1); 
+}
+body.light-mode .custom-dropdown-list li { color: #475569; }
+body.light-mode .custom-dropdown-list li:hover { background: rgba(0, 0, 0, 0.05); color: #0f172a; border-color: rgba(0,0,0,0.05); }
+body.light-mode .custom-dropdown-list li.selected { background: var(--accent, #0A84FF); color: #fff; }
+body.light-mode .custom-dropdown-list::-webkit-scrollbar-thumb { background: rgba(0,0,0,0.15); }
+/* =========================================
+   21. LỊCH THI HỌC KỲ (EXAM CARDS)
+========================================= */
+.exam-card {
+    padding: 24px 20px; border-radius: 24px; position: relative; overflow: hidden;
+    background: linear-gradient(135deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.02));
+    border: 1px solid rgba(255, 255, 255, 0.15); border-top-color: rgba(255, 255, 255, 0.3);
+    transition: transform var(--duration-normal) var(--ease-standard), box-shadow var(--duration-normal) var(--ease-standard), border-color var(--duration-normal) var(--ease-standard);
+    /* Thêm 1 dòng này để thẻ thi tự làm mờ phía sau */
+    backdrop-filter: blur(15px); -webkit-backdrop-filter: blur(15px);
+}
+.exam-card:hover { transform: translateY(-4px) scale(1.02); box-shadow: 0 15px 35px rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(255,255,255,0.4); border-color: rgba(255, 255, 255, 0.3); }
+
+/* Màu Mã MH sẽ tự động lấy theo màu của TKB (Biến --c1) */
+.exam-course-code { font-size: 0.8rem; color: var(--c1, #FF3366); font-weight: 800; margin-bottom: 8px; letter-spacing: 0.5px; text-shadow: 0 1px 4px rgba(0,0,0,0.3); }
+
+.exam-card h4 { font-size: 1.25rem; font-weight: 700; color: #fff; margin-top: 0; margin-bottom: 20px; line-height: 1.4; text-shadow: 0 2px 6px rgba(0,0,0,0.3); }
+.exam-info-container { display: flex; flex-direction: column; gap: 10px; }
+.exam-info-row { display: flex; align-items: center; gap: 10px; font-size: 0.95rem; color: rgba(255,255,255,0.8); }
+.exam-info-row svg { color: rgba(255,255,255,0.5); }
+
+/* Đổi màu Giờ và Phòng cực nét */
+.highlight-time { color: #FDBB2D; font-weight: 700; background: rgba(253, 187, 45, 0.15); padding: 2px 8px; border-radius: 6px; border: 1px solid rgba(253, 187, 45, 0.3); }
+.highlight-room { color: #fff; font-weight: 700; background: rgba(255, 255, 255, 0.15); padding: 2px 8px; border-radius: 6px; border: 1px solid rgba(255, 255, 255, 0.4); text-shadow: 0 1px 2px rgba(0,0,0,0.3); }
+.exam-countdown { position: absolute; top: 0; right: 0; padding: 6px 16px; font-size: 0.8rem; font-weight: 700; border-bottom-left-radius: 18px; box-shadow: 0 4px 10px rgba(0,0,0,0.2); }
+.exam-countdown.upcoming { background: linear-gradient(135deg, #FF9933, #FF3366); color: #fff; }
+.exam-countdown.today { background: linear-gradient(135deg, #FF3366, #E100FF); color: #fff; animation: pulseGlow 2s infinite; }
+.exam-countdown.urgent {
+    background: #ff1744; color: #fff; font-size: 0.85rem; letter-spacing: 0.5px;
+    animation: urgentPulse 0.9s infinite;
+}
+.exam-card:has(.exam-countdown.urgent) { border-color: #ff1744; box-shadow: 0 0 0 2px rgba(255, 23, 68, 0.4), 0 15px 35px rgba(255,23,68,0.25); }
+@keyframes urgentPulse {
+    0% { box-shadow: 0 0 0 0 rgba(255, 23, 68, 0.85); transform: scale(1); }
+    50% { transform: scale(1.04); }
+    70% { box-shadow: 0 0 0 14px rgba(255, 23, 68, 0); }
+    100% { box-shadow: 0 0 0 0 rgba(255, 23, 68, 0); transform: scale(1); }
+}
+.exam-countdown.past { background: rgba(0,0,0,0.3); color: rgba(255,255,255,0.4); border: 1px solid rgba(255,255,255,0.05); border-top: none; border-right: none; }
+
+@keyframes pulseGlow { 0% { box-shadow: 0 0 0 0 rgba(255, 51, 102, 0.7); } 70% { box-shadow: 0 0 0 10px rgba(255, 51, 102, 0); } 100% { box-shadow: 0 0 0 0 rgba(255, 51, 102, 0); } }
+
+/* Light Mode Adaptations */
+body.light-mode .exam-card { background: rgba(255, 255, 255, 0.7); border-color: rgba(255, 255, 255, 1); box-shadow: 0 8px 24px rgba(0,0,0,0.04); }
+body.light-mode .exam-card h4 { color: #0f172a; text-shadow: none; }
+body.light-mode .exam-course-code { text-shadow: none; }
+body.light-mode .popup-panel h3 { color: #0f172a; text-shadow: none; }
+body.light-mode .exam-info-row { color: #475569; }
+body.light-mode .exam-info-row svg { color: #94a3b8; }
+body.light-mode .exam-countdown.past { background: rgba(0,0,0,0.05); color: #94a3b8; border-color: rgba(0,0,0,0.05); }
+body.light-mode .highlight-time { color: #d97706; background: rgba(217, 119, 6, 0.1); border-color: rgba(217, 119, 6, 0.3); }
+body.light-mode .highlight-room { color: #0f172a; background: rgba(0, 0, 0, 0.05); border-color: rgba(0, 0, 0, 0.2); text-shadow: none; }
+/* =========================================
+   22. FIX TRỌN GÓI ĐƯỜNG VIỀN MASK & CẮT BÓNG
+========================================= */
+/* 2. Gỡ bỏ mặt nạ mờ và nới rộng không gian hai bên của Lịch thi để bóng đổ tỏa ra thoải mái */
+#exams-wrapper {
+    mask-image: none !important;
+    -webkit-mask-image: none !important;
+    /* Kéo giãn vùng cuộn ra 20px, sau đó lùi nội dung vào 20px */
+    /* Tuyệt chiêu giúp Shadow có không gian tàng hình 20px để không chạm vách */
+    margin: 0 -20px !important;
+    padding: 0 20px !important;
+}
+/* Đảo ngược màu khung Icon dock bên trái cho Light Mode */
+body.light-mode .floating-left-dock .nav-links li {
+    color: #1e293b; /* Icon màu tối */
+    background: rgba(255, 255, 255, 0.9); /* Nền sáng */
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.05);
+}
+
+body.light-mode .floating-left-dock .nav-links li.active {
+    color: #ffffff; /* Icon sáng */
+    background: rgba(15, 23, 42, 0.9); /* Nền tối */
+    box-shadow: 0 6px 15px rgba(0, 0, 0, 0.15);
+}
+
+body.light-mode .floating-left-dock .nav-links li:hover {
+    background: #ffffff;
+    color: #1e293b;
+    box-shadow: 0 6px 15px rgba(0, 0, 0, 0.1);
+}
+
+/* Icon đang active mà bị hover: giữ nguyên nền tối/chữ sáng, không được để hover đè mất màu */
+body.light-mode .floating-left-dock .nav-links li.active:hover {
+    background: rgba(15, 23, 42, 0.9);
+    color: #ffffff;
+    box-shadow: 0 6px 15px rgba(0, 0, 0, 0.15);
+}
+
+body.light-mode .mobile-bottom-nav button { color: rgba(30, 41, 59, 0.55); }
+body.light-mode .mobile-bottom-nav button.active { background: rgba(15, 23, 42, 0.08); color: #1e293b; }

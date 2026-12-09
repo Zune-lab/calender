@@ -1,0 +1,438 @@
+// @ts-check
+// ===== calendar-1-core.js =====
+// Phần 1 của calendar.js (tách file để dễ bảo trì, mỗi file < 600 dòng).
+// Nội dung: biến trạng thái, custom dialog, khởi tạo trang, tương phản thanh đầu trang, xử lý phiên đăng nhập.
+// Tiếp theo là calendar-1b-tabs-week.js: menu hồ sơ, chuyển tab, chọn tuần, nhập Excel, loadTimetable().
+// LƯU Ý: các file được nạp bằng nhiều thẻ <script> KHÔNG dùng module, nên vẫn chia sẻ chung
+// 1 global scope — PHẢI giữ đúng thứ tự nạp trong calendar.html:
+// calendar-1-core -> 1b-tabs-week -> 2-timetable -> 2b-subject-modal -> 3-personalization
+// -> 4-planner-notify -> 5-planner-ui -> 5a-planner-drag-editor -> 5b-planner-overview -> 6 -> 7
+
+// SUPABASE_URL / SUPABASE_KEY giờ nằm ở supabase-config.js (load trước file này trong
+// calendar.html), không khai báo riêng ở đây nữa — sửa 1 chỗ là mọi trang đổi theo.
+// Không gọi window.supabase.createClient() ngay ở top-level nữa — nếu CDN Supabase load lỗi/chậm
+// (mạng yếu, bị chặn), việc này sẽ ném lỗi ngay lúc parse file và crash toàn bộ calendar.js trước
+// khi bất kỳ dòng nào khác kịp chạy. Dời việc khởi tạo có kiểm tra vào bên trong DOMContentLoaded
+// (đồng bộ với cách profile.js đang xử lý sự cố này).
+// URL thư viện nạp THEO NHU CẦU (không còn chặn trang lúc khởi động bằng ~1.2MB script ít khi dùng)
+const XLSX_CDN_URL = new URL('../../vendor/xlsx.full.min.js', document.currentScript ? /** @type {HTMLScriptElement} */ (document.currentScript).src : location.href).href;
+const HTML2CANVAS_CDN_URL = new URL('../../vendor/html2canvas-pro.min.js', document.currentScript ? /** @type {HTMLScriptElement} */ (document.currentScript).src : location.href).href;
+let sbClient = null;
+
+let currentUser = null;
+let currentSubjectId = null;
+let allLoadedSubjects = []; 
+
+// getSavedSubjectColors() / saveSubjectColor() giờ nằm ở shared.js (dùng chung với
+// index.js và profile.js, tránh mỗi nơi tự JSON.parse localStorage riêng)
+
+let semesterStartDate = defaultSemesterStartDate(); // local midnight (shared.js)
+
+// FIX BUG "THANH MỜ KHÔNG PHỦ HẾT CÁC THỨ": lưu ResizeObserver để hủy bản cũ mỗi lần render lại
+// bảng TKB, tránh tạo nhiều observer chồng chéo gây rò rỉ bộ nhớ.
+let _stickyBarResizeObserver = null;
+
+// =========================================
+// 0. CUSTOM DIALOG LOGIC (THAY THẾ ALERT/CONFIRM)
+// =========================================
+// Hộp thoại dùng chung. Cải tiến so với bản cũ:
+//  - Xếp HÀNG ĐỢI: gọi liên tiếp (vd lỗi + thông báo) không còn làm 2 hộp thoại giẫm lên cùng 1 cặp
+//    nút (trước đây bấm "Đồng ý" ở hộp sau lại resolve luôn cả hộp trước -> xác nhận xoá bị trả
+//    lời nhầm).
+//  - Nội dung được ESCAPE HTML: thông báo lỗi của Supabase thường trích nguyên giá trị người dùng
+//    nhập/nhập từ Excel (vd `invalid input syntax ... "<img onerror=...>"`) -> trước đây gán thẳng
+//    vào innerHTML là lỗ hổng XSS chỉ cần mở 1 file Excel được tạo sẵn. Chỉ đổi \n thành <br>.
+//  - Phím Esc đóng hộp thoại (Hủy với hộp xác nhận).
+let _dialogQueue = Promise.resolve();
+window.showCustomDialog = function(message, isConfirm = false, title = "Thông báo") {
+    const run = () => new Promise((resolve) => {
+        const overlay = document.getElementById('custom-dialog-overlay');
+        const titleEl = document.getElementById('custom-dialog-title');
+        const msgEl = document.getElementById('custom-dialog-msg');
+        const cancelBtn = document.getElementById('custom-dialog-cancel');
+        const okBtn = document.getElementById('custom-dialog-ok');
+
+        titleEl.textContent = title;
+        msgEl.innerHTML = escapeHtml(message).replace(/\n/g, '<br>');
+        cancelBtn.style.display = isConfirm ? 'inline-flex' : 'none';
+        overlay.classList.remove('hidden');
+
+        const onOk = () => finish(true);
+        const onCancel = () => finish(false);
+        const onKey = (e) => { if (e.key === 'Escape') { e.preventDefault(); finish(isConfirm ? false : true); } };
+        function finish(result) {
+            overlay.classList.add('hidden');
+            okBtn.removeEventListener('click', onOk);
+            cancelBtn.removeEventListener('click', onCancel);
+            document.removeEventListener('keydown', onKey, true);
+            resolve(result);
+        }
+        okBtn.addEventListener('click', onOk);
+        cancelBtn.addEventListener('click', onCancel);
+        document.addEventListener('keydown', onKey, true);
+        okBtn.focus();
+    });
+    const p = _dialogQueue.then(run);
+    _dialogQueue = p.catch(() => {});
+    return p;
+};
+
+window.showAlert = (msg, title) => window.showCustomDialog(msg, false, title);
+window.showConfirm = (msg, title) => window.showCustomDialog(msg, true, title);
+
+
+// =========================================
+// 1. QUẢN LÝ ĐĂNG NHẬP & CHUYỂN TAB
+// =========================================
+document.addEventListener('DOMContentLoaded', () => {
+    // Kiểm tra thư viện Supabase (CDN) đã load thành công chưa TRƯỚC khi tạo client — tránh
+    // crash im lặng nếu mạng lỗi/CDN bị chặn, hiện thông báo rõ ràng thay vì treo màn hình loading.
+    if (typeof window.supabase === 'undefined' || !window.supabase.createClient) {
+        const loader = document.getElementById('global-loader');
+        if (loader) loader.classList.add('hidden');
+        window.showCustomDialog && window.showCustomDialog(
+            "Không tải được thư viện Supabase (CDN). Kiểm tra kết nối mạng rồi tải lại trang.",
+            false, "Lỗi kết nối"
+        );
+        console.error('[TKB] Không tải được thư viện Supabase (CDN).');
+        return;
+    }
+    sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    // getSessionOrOffline (shared.js): mất mạng / token không làm mới được -> dùng user đã nhớ để vẫn xem được dữ liệu đã lưu
+    getSessionOrOffline(sbClient).then(({ session }) => handleSession(session));
+    sbClient.auth.onAuthStateChange((_event, session) => { handleSession(session); });
+    if (navigator.onLine === false && OfflineStore.getUser()) showOfflineBadge();
+
+    updateDesktopClock();
+    setInterval(() => { if (!document.hidden) updateDesktopClock(); }, 1000);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) updateDesktopClock(); });
+
+    // Làm mới badge "Còn X phút nữa!" mỗi 60s CHỈ bằng cách vẽ lại từ dữ liệu đã tải (không gọi
+    // Supabase mỗi phút như trước — dữ liệu lịch thi không đổi theo thời gian, chỉ có chữ đếm ngược đổi).
+    setInterval(() => {
+        const examsPane = document.getElementById('tab-exams');
+        if (!document.hidden && examsPane && examsPane.classList.contains('active') && typeof renderExamsFromCache === 'function') {
+            renderExamsFromCache();
+        }
+    }, 60000);
+    renderNeonColorButtons();
+    renderAccentColorPresets();
+    initPriorityPickers();
+
+    // FIX: 2 ô chọn "Hạn" (note-due-date, task-due-date) trước đây không giới hạn gì, người
+    // dùng bấm vào lịch có thể chọn lùi về NGÀY ĐÃ QUA (vô lý vì hạn công việc/ghi chú không
+    // thể ở quá khứ). Set min = đúng ngày hôm nay -> trình duyệt tự khoá, không cho bấm chọn
+    // ngày trước đó trong lịch popup nữa (chỉ chọn được hôm nay trở đi).
+    const todayInputStr = fmtLocalDate(new Date());
+    ['note-due-date', 'task-due-date'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) /** @type {HTMLInputElement} */ (el).min = todayInputStr;
+    });
+    initCustomDatePicker('note-due-date');
+    initCustomDatePicker('task-due-date');
+
+    const plannerLeadSelect = document.getElementById('planner-notif-lead-select');
+    if (plannerLeadSelect) /** @type {HTMLInputElement} */ (plannerLeadSelect).value = String(getPlannerNotifLeadMin());
+    initNotifLeadCustomSelect();
+    
+    const themeToggle = document.getElementById('theme-toggle');
+    const themeSystemToggle = document.getElementById('theme-system-toggle');
+
+    // Bật/tắt trạng thái khoá của công tắc thủ công (Sáng/Tối) tuỳ theo có đang ở chế độ
+    // "Theo giao diện hệ thống" hay không — không cho bấm công tắc thủ công khi HĐH đang
+    // quyết định theme, tránh gây hiểu nhầm là đổi được nhưng bấm không ăn thua gì.
+    function syncManualSwitchLockState(isSystemMode) {
+        if (!themeToggle) return;
+        /** @type {HTMLInputElement} */ (themeToggle).disabled = isSystemMode;
+        /** @type {HTMLInputElement} */ (themeToggle).checked = applyTheme();
+    }
+
+    if (themeToggle) {
+        const isSystemModeNow = lsGet(STORAGE_KEYS.theme) === 'system';
+        if (themeSystemToggle) /** @type {HTMLInputElement} */ (themeSystemToggle).checked = isSystemModeNow;
+        syncManualSwitchLockState(isSystemModeNow);
+
+        // Đổi công tắc thủ công -> luôn thoát khỏi chế độ "Theo giao diện hệ thống" (nếu đang
+        // bật), vì người dùng vừa tự chọn rõ ràng 1 theme cụ thể.
+        themeToggle.addEventListener('change', function() {
+            if (themeSystemToggle) /** @type {HTMLInputElement} */ (themeSystemToggle).checked = false;
+            setThemePreference(/** @type {HTMLInputElement} */ (this).checked ? 'light' : 'dark');
+        });
+    }
+
+    if (themeSystemToggle) {
+        themeSystemToggle.addEventListener('change', function() {
+            // Tắt "Theo hệ thống" -> chốt lại đúng theme đang hiển thị ngay lúc tắt thành
+            // 1 lựa chọn thủ công rõ ràng (light/dark), để công tắc bên cạnh hoạt động lại bình thường.
+            setThemePreference(/** @type {HTMLInputElement} */ (this).checked ? 'system' : (document.body.classList.contains('light-mode') ? 'light' : 'dark'));
+            syncManualSwitchLockState(/** @type {HTMLInputElement} */ (this).checked);
+        });
+    }
+
+    // HĐH/trình duyệt đổi theme NGAY LÚC đang mở trang, trong khi đang ở chế độ "Theo hệ thống"
+    // -> shared.js đã tự áp lại + bắn sự kiện 'themeChanged', ở đây chỉ cần đồng bộ lại UI công
+    // tắc thủ công (vẫn đang bị khoá) cho khớp với theme mới.
+    window.addEventListener('themeChanged', function() {
+        if (themeToggle && /** @type {HTMLInputElement} */ (themeToggle).disabled) /** @type {HTMLInputElement} */ (themeToggle).checked = applyTheme();
+    });
+
+    initPlannerNotifications();
+    
+    // ẢNH NỀN TUỲ CHỈNH — giờ dùng chung qua bg-sync.js (đồng bộ với Dashboard + Hồ Sơ, sửa
+    // 1 chỗ ở đó là cả 3 trang đổi theo). window._customBgReadyPromise được bg-sync.js tự set.
+    if (window.syncCustomBackground) window.syncCustomBackground();
+    else window._customBgReadyPromise = Promise.resolve();
+
+    // Đo độ sáng ảnh nền lần đầu SAU KHI bg-sync.js đã gán xong background-image cho <body>
+    // (nếu chờ luôn thì có thể đo phải ảnh nền mặc định cũ, chưa kịp đổi sang ảnh người dùng chọn).
+    initAdaptiveHeaderContrast();
+    (window._customBgReadyPromise || Promise.resolve()).then(scheduleTopbarContrastUpdate);
+
+    const shareMenu = document.getElementById("share-menu-widget");
+    const shareToggleBtn = document.getElementById("share-toggle-btn");
+    
+    if (shareToggleBtn && shareMenu) {
+        shareToggleBtn.addEventListener("click", () => { shareMenu.classList.toggle("active"); });
+        document.addEventListener('click', (e) => {
+            if (!shareMenu.contains(/** @type {Node} */ (e.target))) shareMenu.classList.remove("active");
+        });
+    }
+
+    // ẢNH NỀN TUỲ CHỈNH — input file cũng dùng chung qua bg-sync.js (xem attachBgFileInput):
+    // validate dung lượng + đọc base64 + lưu localStorage + gán vào body đều nằm ở đó.
+    if (window.attachBgFileInput) window.attachBgFileInput('custom-bg-file');
+});
+
+function updateDesktopClock() {
+    const timeEl = document.getElementById('live-time');
+    const dateEl = document.getElementById('live-date');
+    if (!timeEl || !dateEl) return;
+
+    const now = new Date();
+    // Tự format HH:MM — toLocaleTimeString('en-US', {hour12:false}) hiện "24:05" thay vì "00:05" ở Chrome.
+    timeEl.innerText = `${pad2(now.getHours())}:${pad2(now.getMinutes())}`;
+    // Hiển thị tiếng Việt, đúng thứ tự ngày/tháng: "Thứ Hai, 12/10"
+    const VN_WEEKDAYS = ['Chủ Nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'];
+    dateEl.innerText = `${VN_WEEKDAYS[now.getDay()]}, ${fmtDM(now)}`;
+}
+
+// =========================================
+// TỰ ĐỘNG ĐỔI MÀU CHỮ ĐỒNG HỒ + TIÊU ĐỀ HEADER THEO ĐỘ SÁNG ẢNH NỀN
+// =========================================
+// Đồng hồ (.clock-widget) và tiêu đề giữa (.center-title) trước giờ luôn cố định chữ trắng —
+// hợp với nền tối mặc định, nhưng khi người dùng đổi ảnh nền tuỳ chỉnh (sáng màu, ví dụ ảnh
+// chụp ban ngày) thì chữ trắng dễ bị mờ/khó đọc. Đoạn dưới tự lấy MẪU vùng trên cùng của ảnh
+// nền hiện tại (đúng chỗ header nằm đè lên) để đo độ sáng trung bình, rồi gắn/gỡ class
+// "bg-is-light" trên <body> — CSS (xem calendar-3-desktop-settings-dialog.css) dựa vào class
+// này để tự chuyển chữ + text-shadow sang tông tối khi ảnh nền đủ sáng, và ngược lại.
+let _bgContrastRAF = null;
+function scheduleTopbarContrastUpdate() {
+    if (_bgContrastRAF) return;
+    _bgContrastRAF = requestAnimationFrame(() => { _bgContrastRAF = null; updateTopbarContrast(); });
+}
+
+function updateTopbarContrast() {
+    const bgImage = getComputedStyle(document.body).backgroundImage;
+    // backgroundImage có thể là NHIỀU lớp (gradient trang trí mặc định + url ảnh người dùng),
+    // url() luôn nằm cuối cùng nếu bg-sync.js chèn thêm layer/ hoặc là lớp duy nhất nếu ảnh
+    // được gán trực tiếp thay thế toàn bộ -> tìm match url(...) CUỐI CÙNG trong chuỗi cho chắc.
+    const matches = [...bgImage.matchAll(/url\((['"]?)(.*?)\1\)/g)];
+    if (matches.length === 0) {
+        document.body.classList.remove('bg-is-light');
+        return;
+    }
+    const url = matches[matches.length - 1][2];
+
+    // Dùng chung bộ đo của bg-sync.js (chỉ lấy dải TRÊN CÙNG ~28% — đúng chỗ .dashboard-topbar nằm đè).
+    // Ảnh CORS không đọc được pixel / ảnh lỗi -> null -> giữ màu chữ mặc định.
+    if (!window.measureImageStats) return;
+    window.measureImageStats(url, 0.28).then((st) => {
+        if (st) document.body.classList.toggle('bg-is-light', st.luminance > 150);
+    });
+}
+
+function initAdaptiveHeaderContrast() {
+    updateTopbarContrast();
+    // Theo dõi MỌI lần <body> đổi background-image (bg-sync.js gán trực tiếp qua style inline,
+    // dù đổi bằng URL hay upload file) để tự đo lại độ sáng ngay khi ảnh nền thay đổi, không cần
+    // sửa gì trong bg-sync.js.
+    const observer = new MutationObserver(scheduleTopbarContrastUpdate);
+    observer.observe(document.body, { attributes: true, attributeFilter: ['style'] });
+}
+
+// escapeHtml() và parseVNExamDate() giờ nằm ở shared.js (load trước file này trong calendar.html)
+
+function handleSession(session) {
+    const loader = document.getElementById('global-loader');
+    
+    // ĐÃ XÓA LỆNH TẮT LOADER SỚM Ở ĐÂY
+
+    if (session) {
+        if (currentUser && currentUser.id === session.user.id) {
+            // Cùng 1 người (sự kiện auth lặp lại: INITIAL_SESSION, TOKEN_REFRESHED, SIGNED_IN khi quay lại
+            // tab...) -> chỉ cập nhật bản user mới nhất. KHÔNG tắt loader ở đây: lần tải đầu có thể còn
+            // đang dang dở, tắt sớm sẽ lộ khung hình dở dang (đúng lỗi "khung hình mờ" đã từng sửa ở dưới).
+            currentUser = session.user;
+            return;
+        }
+
+        currentUser = session.user;
+        const meta = currentUser.user_metadata;
+        // Cho các module tách file (vd ảnh nền màn hình khoá) tự khởi tạo lại theo NGƯỜI DÙNG MỚI
+        (window.onUserSessionStart || []).forEach((fn) => { try { fn(); } catch (e) { console.warn('[Session] hook lỗi:', e.message); } });
+
+        // FIX "ĐỔI MÀU ACCENT KHÔNG HOẠT ĐỘNG": trang TKB trước giờ CHƯA BAO GIỜ set biến CSS
+        // --accent theo tài khoản hay theo màu tự chọn — luôn dùng đúng 1 màu mặc định cứng khai
+        // báo trong CSS, nên nút "Áp màu tự pha" / "Random" ở Cài Đặt dù có hoạt động cũng không
+        // thấy đổi gì trên giao diện thật. Set ngay khi đăng nhập xong, đồng bộ đúng logic ưu tiên
+        // với trang Dashboard (index.js): ưu tiên màu tự chọn ở Cài Đặt (customAccent), rơi về
+        // màu hash ổn định theo tài khoản nếu chưa từng tự chọn (xem resolveAccentForUser ở shared.js).
+        if (typeof resolveAccentForUser === 'function') {
+            document.documentElement.style.setProperty('--accent', resolveAccentForUser(currentUser.id));
+        }
+        const emailSpan = document.getElementById('user-email-display');
+        const profilePill = document.querySelector('.profile-pill');
+        const displayArea = document.getElementById('profile-display-area');
+
+        if (emailSpan && profilePill && displayArea) {
+            const oldImg = displayArea.querySelector('.custom-avatar-img');
+            if (oldImg) oldImg.remove();
+
+            if (meta && meta.avatar && isSafeImageSrc(meta.avatar)) {
+                // Vẫn gắn title = tên đã resolve (tôn trọng hide_email) lên avatar, để hover
+                // vào là biết đang đăng nhập bằng ai — trước đây nhánh này bỏ qua hoàn toàn
+                // resolveDisplayName(), khiến toggle "Ẩn Email công khai" vô nghĩa với tài
+                // khoản đã có avatar.
+                const img = document.createElement('img');
+                img.src = meta.avatar;
+                img.className = 'custom-avatar-img';
+                img.style.cssText = 'object-fit:cover;';
+                img.title = resolveDisplayName(currentUser, meta);
+
+                displayArea.insertBefore(img, emailSpan);
+                emailSpan.style.display = 'none'; 
+                profilePill.classList.add('avatar-mode'); 
+            } else {
+                const nameToShow = resolveDisplayName(currentUser, meta);
+                emailSpan.innerText = nameToShow;
+                emailSpan.style.display = 'inline-block';
+                profilePill.classList.remove('avatar-mode'); 
+            }
+        }
+        
+        applyTargetTabInstant();
+        document.getElementById('auth-screen').classList.add('hidden');
+        document.getElementById('main-app').style.opacity = '1';
+        document.getElementById('main-app').style.pointerEvents = 'auto';
+        
+        (async () => {
+            try {
+                // maybeSingle(): chưa có dòng cài đặt là bình thường (không retry/không báo lỗi)
+                const { data, error } = await offlineRead('settings', () => withRetry(() => sbClient.from('user_settings').select('semester_start_date').eq('user_id', currentUser.id).maybeSingle()));
+                if (error) {
+                    // Không chặn cả trang chỉ vì lỗi mốc ngày bắt đầu kỳ học — dùng tạm giá trị mặc định
+                    // (semesterStartDate khai báo sẵn ở đầu file) và vẫn tiếp tục tải TKB/Lịch thi bên dưới.
+                    console.error('Lỗi tải cài đặt học kỳ:', error);
+                } else if (data && data.semester_start_date) {
+                    semesterStartDate = parseLocalDateStr(data.semester_start_date) || semesterStartDate;
+                }
+                await loadTimetable();
+                loadExams();
+                checkUpcomingPlannerNotifications();
+                // Đợi thêm cả ảnh nền tuỳ chỉnh (nếu có) tải xong trước khi tắt loader.
+                await Promise.race([window._customBgReadyPromise, new Promise((r) => setTimeout(r, 4000))]);
+            } catch (err) {
+                console.error('[TKB] Lỗi khi tải dữ liệu ban đầu:', err);
+            } finally {
+                // finally: trước đây nếu loadTimetable() ném lỗi thì dòng tắt loader bị bỏ qua -> kẹt màn
+                // hình loading vĩnh viễn. 900ms để #main-app (fade-in 500ms) kịp hiện trọn vẹn trước khi
+                // loader ẩn đi, không lộ khung hình mờ/loang màu lúc vừa vào.
+                window.hideGlobalLoader(900);
+            }
+        })();
+
+    } else {
+        // Offline mà đã có user được nhớ: sự kiện auth "hết phiên" do KHÔNG làm mới được token không phải đăng xuất thật -> giữ nguyên màn hình.
+        if (navigator.onLine === false && OfflineStore.getUser()) return;
+        currentUser = null;
+        document.getElementById('auth-screen').classList.remove('hidden');
+        document.getElementById('main-app').style.opacity = '0';
+        document.getElementById('main-app').style.pointerEvents = 'none';
+        
+        // Đảm bảo tắt loader nếu đang ở trang đăng nhập
+        setTimeout(() => {
+            if (loader) loader.classList.add('hidden');
+        }, 300);
+    }
+}
+
+window.maxSemesterWeek = MAX_SEMESTER_WEEKS; 
+
+let authMode = 'login';
+window.switchAuthTab = function(mode) {
+    if (authMode === mode) return; 
+    authMode = mode;
+    document.getElementById('tab-slider').style.transform = mode === 'register' ? 'translateX(100%)' : 'translateX(0)';
+    document.getElementById('tab-login').classList.toggle('active', mode === 'login');
+    document.getElementById('tab-register').classList.toggle('active', mode === 'register');
+    
+    const formContent = document.getElementById('auth-form-content');
+    formContent.classList.add('fade-out');
+    setTimeout(() => {
+        document.getElementById('auth-submit-btn').innerText = mode === 'login' ? 'Bắt Đầu' : 'Tạo Tài Khoản';
+        document.getElementById('auth-greeting').innerText = mode === 'login' ? 'Mừng bạn quay trở lại' : 'Bắt đầu hành trình mới';
+        document.getElementById('auth-icon-login').style.display = mode === 'login' ? 'block' : 'none';
+        document.getElementById('auth-icon-register').style.display = mode === 'register' ? 'block' : 'none';
+        formContent.classList.remove('fade-out');
+    }, 150);
+    document.getElementById('auth-error').innerText = ''; 
+}
+
+window.handleAuth = async function(e) {
+    e.preventDefault();
+    const email = /** @type {HTMLInputElement} */ (document.getElementById('auth-email')).value;
+    const password = /** @type {HTMLInputElement} */ (document.getElementById('auth-password')).value;
+    const errorEl = document.getElementById('auth-error');
+    errorEl.innerText = 'Đang xử lý...';
+    const submitBtn = document.getElementById('auth-submit-btn');
+    if (submitBtn) /** @type {HTMLInputElement} */ (submitBtn).disabled = true; // chống bấm đúp khi mạng chậm (đăng ký 2 lần / bị giới hạn tốc độ)
+
+    let result;
+    try {
+        const cleanEmail = email.trim();
+        result = authMode === 'login' ? await sbClient.auth.signInWithPassword({ email: cleanEmail, password }) : await sbClient.auth.signUp({ email: cleanEmail, password });
+    } catch (err) {
+        result = { error: { message: 'Không kết nối được máy chủ. Vui lòng kiểm tra mạng rồi thử lại.' } };
+    } finally {
+        if (submitBtn) /** @type {HTMLInputElement} */ (submitBtn).disabled = false;
+    }
+    if (result.error) { errorEl.innerText = result.error.message; return; }
+
+    errorEl.innerText = '';
+
+    // ĐĂNG KÝ NHƯNG CHƯA CÓ SESSION: dự án đang bật "Confirm email" ở Supabase Auth ->
+    // signUp() trả về THÀNH CÔNG (không có result.error) nhưng result.data.session vẫn là null,
+    // vì tài khoản còn phải chờ người dùng bấm link xác nhận trong email mới thật sự đăng nhập
+    // được. Trước đây cứ thấy "không lỗi" là redirect thẳng sang index.html -> index.js kiểm
+    // tra session thấy null lại bắn NGƯỢC về calendar.html ngay lập tức, vòng vo vô nghĩa và dễ
+    // gây hiểu lầm là lỗi. Giờ tách riêng case này: báo rõ cần kiểm tra email, rồi tự chuyển về
+    // tab Đăng Nhập để họ quay lại đăng nhập sau khi đã xác nhận, KHÔNG redirect đi đâu cả.
+    if (authMode === 'register' && !(result.data && result.data.session)) {
+        await showAlert('Đăng ký thành công! Vui lòng kiểm tra email và bấm vào link xác nhận trước khi đăng nhập.', 'Xác nhận Email');
+        switchAuthTab('login');
+        return;
+    }
+
+    if (authMode === 'register') {
+        await showAlert('Đăng ký tài khoản thành công! Bạn có thể bắt đầu sử dụng.', 'Thành công');
+    }
+
+    // ĐĂNG NHẬP/ĐĂNG KÝ THÀNH CÔNG VÀ ĐÃ CÓ SESSION NGAY (đăng nhập bình thường, hoặc đăng ký mà
+    // dự án KHÔNG bật xác nhận email) -> LUÔN VỀ index.html (Dashboard), không ở lại calendar.html
+    // như trước. Chỉ áp dụng ngay sau khi submit form (ở đây) — KHÔNG đụng vào handleSession(), vì
+    // handleSession còn được gọi mỗi lần MỞ SẴN calendar.html khi đã đăng nhập từ trước (vd bấm
+    // thẳng link TKB) -> trường hợp đó vẫn phải hiện app TKB tại chỗ, không được tự động bắn về
+    // index.html mỗi lần vào trang.
+    navigateWithFade(appUrl('dashboard'));
+}

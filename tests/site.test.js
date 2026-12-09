@@ -10,13 +10,6 @@ const root = path.join(__dirname, '..');
 const site = path.join(root, '_site');
 execFileSync(process.execPath, [path.join(root, 'scripts/build-site.js')]);
 
-test('bản deploy có đủ file service worker precache', () => {
-    const list = read('sw.js').match(/APP_SHELL_RELATIVE = \[([\s\S]*?)\];/)[1].replace(/\/\/.*$/gm, '');
-    const files = [...list.matchAll(/'([^']+)'/g)].map((m) => m[1]).concat('tkb/calendar.html');
-    assert.ok(files.length > 20);
-    assert.deepStrictEqual(files.filter((f) => !fs.existsSync(path.join(site, f))), []);
-});
-
 test('bản deploy có đủ file các trang HTML tham chiếu', () => {
     const missing = [];
     for (const page of ['index.html', 'tkb/calendar.html', 'profile/profile.html']) {
@@ -29,28 +22,49 @@ test('bản deploy có đủ file các trang HTML tham chiếu', () => {
     assert.deepStrictEqual(missing, []);
 });
 
+const jsFiles = (dir) => fs.readdirSync(path.join(site, dir)).filter((f) => f.endsWith('.js')).map((f) => `${dir}/${f}`);
+
 test('bản deploy: sw.js có version theo hash và precache đủ file mà các trang dùng', () => {
     const sw = fs.readFileSync(path.join(site, 'sw.js'), 'utf8');
     assert.match(sw, /sgu-workspace-[0-9a-f]{10}/);
     const list = JSON.parse(sw.match(/APP_SHELL_RELATIVE\s*=\s*(\[[^\]]*\])/)[1]);
-    for (const f of ['index.html', 'tkb/calendar.html', 'profile/profile.html', 'tkb/calendar-1-core.js', 'icon-192.png', 'vendor/supabase.js']) {
+    for (const f of ['index.html', 'tkb/calendar.html', 'profile/profile.html', 'tkb/js/calendar-1-core.js', 'assets/icon-192.png', 'core/shared.js', 'vendor/supabase.js']) {
         assert.ok(list.includes(f), `thiếu ${f} trong precache`);
     }
     assert.ok(!list.includes('sw.js') && !list.includes('vendor/xlsx.full.min.js'), 'sw.js và thư viện nạp lười không được precache');
 });
 
 test('bản deploy: JS/CSS của app được minify nhưng giữ tên hàm toàn cục cho onclick trong HTML', () => {
-    const min = fs.readFileSync(path.join(site, 'shared.js'), 'utf8');
-    assert.ok(min.length < read('shared.js').length * 0.8, 'shared.js chưa được minify');
+    const min = fs.readFileSync(path.join(site, 'core/shared.js'), 'utf8');
+    assert.ok(min.length < read('core/shared.js').length * 0.8, 'core/shared.js chưa được minify');
     const names = new Set();
     for (const page of ['index.html', 'tkb/calendar.html', 'profile/profile.html']) {
         for (const [, h] of read(page).matchAll(/\son[a-z]+="([^"]*)"/g)) {
             for (const [, n] of h.matchAll(/(?<![.\w$])([A-Za-z_$][\w$]*)\s*\(/g)) names.add(n);
         }
     }
-    const all = ['index.js', 'shared.js', 'bg-sync.js', 'profile/profile.js', ...fs.readdirSync(path.join(site, 'tkb')).filter((f) => f.endsWith('.js')).map((f) => 'tkb/' + f)]
+    const all = [...jsFiles('home'), ...jsFiles('core'), ...jsFiles('profile'), ...jsFiles('tkb/js')]
         .map((f) => fs.readFileSync(path.join(site, f), 'utf8')).join('\n');
     const builtin = new Set(['if', 'alert', 'confirm', 'return', 'function']);
     const missing = [...names].filter((n) => !builtin.has(n) && !new RegExp(`(function\\s+${n}\\b|\\b${n}\\s*=|window\\.${n}\\b)`).test(all));
+    assert.deepStrictEqual(missing, []);
+});
+
+test('bản deploy: manifest, icon thông báo và url() trong CSS đều trỏ tới file có thật', () => {
+    const missing = [];
+    const manifest = JSON.parse(fs.readFileSync(path.join(site, 'manifest.json'), 'utf8'));
+    for (const i of manifest.icons) if (!fs.existsSync(path.join(site, i.src))) missing.push(`manifest: ${i.src}`);
+    const sw = fs.readFileSync(path.join(site, 'sw.js'), 'utf8');
+    for (const [, ref] of sw.matchAll(/scopedUrl\(["']([^"']+\.(?:png|html))["']\)/g)) {
+        if (!fs.existsSync(path.join(site, ref))) missing.push(`sw.js: ${ref}`);
+    }
+    const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]));
+    for (const file of walk(site).filter((f) => f.endsWith('.css') && !f.includes(`${path.sep}vendor${path.sep}`))) {
+        const css = fs.readFileSync(file, 'utf8');
+        for (const [, ref] of css.matchAll(/url\(\s*["']?([^"')]+)["']?\s*\)/g)) {
+            if (/^(data:|https?:|#)/.test(ref)) continue;
+            if (!fs.existsSync(path.join(path.dirname(file), ref.split(/[?#]/)[0]))) missing.push(`${path.relative(site, file)}: ${ref}`);
+        }
+    }
     assert.deepStrictEqual(missing, []);
 });

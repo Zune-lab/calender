@@ -1,10 +1,10 @@
-// Chạy đúng handler nhập TKB trong tkb/calendar-1-core.js với Supabase giả.
+// Chạy đúng handler nhập TKB trong tkb/js/calendar-1b-tabs-week.js với Supabase giả.
 const test = require('node:test');
 const assert = require('node:assert');
 const vm = require('node:vm');
 const { load, read } = require('./load');
 
-const core = read('tkb/calendar-1-core.js');
+const core = read('tkb/js/calendar-1b-tabs-week.js');
 const handlerSource = core.slice(
     core.indexOf("document.getElementById('excel-file').addEventListener"),
     core.indexOf('window.openModalById'),

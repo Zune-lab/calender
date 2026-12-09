@@ -1,4 +1,4 @@
-// Nạp shared.js (script toàn cục, không có export) vào một sandbox để test mà không phải sửa app.
+// Nạp core/shared.js (script toàn cục, không có export) vào một sandbox để test mà không phải sửa app.
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
@@ -16,7 +16,7 @@ function load(extra = {}) {
     };
     ctx.window = ctx.self = ctx;
     vm.createContext(ctx);
-    vm.runInContext(read('shared.js'), ctx);
+    vm.runInContext(read('core/shared.js'), ctx);
     return ctx;
 }
 

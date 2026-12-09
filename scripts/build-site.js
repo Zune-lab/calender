@@ -9,9 +9,8 @@ const esbuild = require('esbuild');
 const root = path.join(__dirname, '..');
 const out = path.join(root, '_site');
 const ENTRIES = [
-    'index.html', 'index.css', 'index.js', 'shared.js', 'bg-sync.js', 'supabase-config.js', 'sw.js',
-    'fonts.css', 'manifest.json', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'LICENSE',
-    'profile', 'tkb', 'vendor',
+    'index.html', 'sw.js', 'manifest.json', 'LICENSE',
+    'assets', 'core', 'home', 'profile', 'tkb', 'vendor',
 ];
 // Thư viện nặng chỉ nạp khi cần (loadScriptOnce) -> không precache để lần cài app đầu không tải thêm ~1 MB.
 const LAZY_VENDOR = new Set(['vendor/xlsx.full.min.js', 'vendor/html2canvas-pro.min.js']);
@@ -24,7 +23,8 @@ const rel = (f) => path.relative(out, f).split(path.sep).join('/');
 
 fs.rmSync(out, { recursive: true, force: true });
 for (const entry of ENTRIES) {
-    fs.cpSync(path.join(root, entry), path.join(out, entry), { recursive: true });
+    // .d.ts (khai báo kiểu chỉ để kiểm tra lúc dev) không đưa vào bản deploy
+    fs.cpSync(path.join(root, entry), path.join(out, entry), { recursive: true, filter: (src) => !src.endsWith('.d.ts') });
 }
 
 // 1) Minify JS/CSS của app. Không đụng vendor/ (đã .min). Script thường (không module) nên esbuild

@@ -12,9 +12,9 @@
     "types": []
   },
   "files": [
-    "globals.d.ts",
-    "supabase-config.js",
-    "shared.js",
-    "profile/profile.js"
+    "../core/globals.d.ts",
+    "../core/supabase-config.js",
+    "../core/shared.js",
+    "../profile/profile.js"
   ]
 }

@@ -700,10 +700,10 @@ function setThemePreference(value) { // 'light' | 'dark' | 'system'
     return applyTheme();
 }
 
-// Đăng ký Service Worker — đường dẫn tính theo vị trí của chính shared.js (cùng thư mục sw.js)
-// nên dùng được ở cả trang gốc lẫn tkb/, profile/ mà không phải gõ 'sw.js' / '../sw.js' từng nơi.
+// Đăng ký Service Worker — đường dẫn gốc app tính theo vị trí của chính shared.js (nằm trong core/, nên gốc
+// = thư mục cha, nơi đặt sw.js) -> dùng được ở cả trang gốc lẫn tkb/, profile/ mà không phải gõ 'sw.js' / '../sw.js' từng nơi.
 const APP_SCRIPT = /** @type {HTMLScriptElement | null} */ (document.currentScript);
-const APP_ROOT_URL = (APP_SCRIPT && APP_SCRIPT.src) ? new URL('./', APP_SCRIPT.src).href : '';
+const APP_ROOT_URL = (APP_SCRIPT && APP_SCRIPT.src) ? new URL('../', APP_SCRIPT.src).href : '';
 function registerAppServiceWorker() {
     if (!('serviceWorker' in navigator)) return Promise.resolve(null);
     return navigator.serviceWorker.register(APP_ROOT_URL + 'sw.js').catch((err) => {

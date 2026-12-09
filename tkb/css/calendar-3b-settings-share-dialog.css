@@ -1,0 +1,415 @@
+/* ===== calendar-3b-settings-share-dialog.css ===== công tắc cài đặt, menu chia sẻ, hộp thoại */
+/* Tách ra từ calendar-3-desktop-settings-dialog.css (giữ nguyên thứ tự nạp; xem thẻ <link> trong HTML). */
+
+/* =========================================
+   17. SETTINGS & TOGGLE BUTTON (ĐÃ FIX ANIMATION)
+========================================= */
+.settings-wrapper h4 { font-weight: 500; color: var(--text-main); font-size: 1.05rem; margin: 0; }
+.settings-wrapper .setting-group { background: rgba(0, 0, 0, 0.15); border: 1px solid rgba(255, 255, 255, 0.08); padding: 20px; border-radius: 16px; }
+
+.switch {
+    position: relative;
+    width: 130px;
+    height: 50px;
+    margin: 0px;
+    appearance: none;
+    -webkit-appearance: none;
+    
+    background-image:url('../assets/switch-off.png');
+      background-size: cover;
+      background-repeat: no-repeat;
+    
+    border-radius: 25px;
+    box-shadow: inset 0px 0px 4px rgba(0, 0, 0, 0.6);
+    transition: background-position 0.7s ease-in-out;
+    outline: none;
+    cursor: pointer;
+    overflow: hidden;
+    transform: scale(0.65); 
+    transform-origin: center;
+}
+
+.switch:checked {
+    background-image: url('../assets/switch-on.png');
+      background-size: cover;
+      transition: background-image 1s ease-in-out;
+}
+
+@keyframes off {
+    0% { transform: translateX(80px); width: 46px; }
+    50% { width: 75px; border-radius: 25px; }
+    100% { transform: translateX(0px); width: 46px; }
+}
+
+.switch:checked:after {
+    animation: on .7s forwards cubic-bezier(.8, .5, .2, 1.4);
+    box-shadow: inset -5px -5px 4px rgba(53, 53, 53, 0.3);
+}
+
+@keyframes on {
+    0% { transform: translateX(0px); width: 46px; }
+    50% { width: 75px; border-radius: 25px; }
+    100% { transform: translateX(80px); width: 46px; }
+}
+
+.switch:checked:before {
+    content: '';
+    width: 15px; height: 15px;
+    border-radius: 50%;
+    position: absolute; left: 15px; top: 5px;
+    transform-origin: 53px 10px;
+    background-color: transparent;
+    box-shadow: 5px -1px 0px #fff;
+    filter: blur(0px);
+    animation: sun .7s forwards ease;
+}
+
+@keyframes sun {
+    0% { transform: rotate(170deg); background-color: transparent; box-shadow: 5px -1px 0px #fff; filter: blur(0px); }
+    50% { background-color: transparent; box-shadow: 5px -1px 0px #fff; filter: blur(0px); }
+    90% { background-color: #f5daaa; box-shadow: 0px 0px 10px #f5deb4, 0px 0px 20px #f5deb4, 0px 0px 30px #f5deb4, inset 0px 0px 2px #efd3a3; filter: blur(1px); }
+    100% { transform: rotate(0deg); background-color: #f5daaa; box-shadow: 0px 0px 10px #f5deb4, 0px 0px 20px #f5deb4, 0px 0px 30px #f5deb4, inset 0px 0px 2px #efd3a3; filter: blur(1px); }
+}
+
+.switch:before {
+    content: '';
+    width: 15px; height: 15px;
+    border-radius: 50%;
+    position: absolute; left: 15px; top: 5px;
+    filter: blur(1px);
+    background-color: #f5daaa;
+    box-shadow: 0px 0px 10px #f5deb4, 0px 0px 20px #f5deb4, 0px 0px 30px #f5deb4, inset 0px 0px 2px #efd3a3;
+    transform-origin: 53px 10px;
+    animation: moon .7s forwards ease;
+}
+
+@keyframes moon {
+    0% { transform: rotate(0deg); filter: blur(1px); }
+    50% { filter: blur(1px); }
+    90% { background-color: transparent; box-shadow: 5px -1px 0px #fff; filter: blur(0px); }
+    100% { transform: rotate(170deg); background-color: transparent; box-shadow: 5px -1px 0px #fff; filter: blur(0px); }
+}
+
+.switch:after {
+    content: '';
+    width: 46px;
+    height: 46px;
+    border-radius: 50%;
+    background-color: #fff;
+    position: absolute;
+    left: 2px;
+    top: 2px;
+    transform: translateX(0px);
+    animation: off .7s forwards cubic-bezier(.8, .5, .2, 1.4);
+    box-shadow: inset 5px -5px 4px rgba(53, 53, 53, 0.3);
+}
+
+/* =========================================
+   17b. ROCKER TOGGLE — công tắc bập bênh 3D (dùng riêng cho toggle Thông báo Kế Hoạch,
+   tách khỏi .switch mặt trời/mặt trăng ở trên vì 2 công tắc mang ý nghĩa khác nhau)
+========================================= */
+
+/* =========================================
+   17c. "THEO GIAO DIỆN HỆ THỐNG" — checkbox phụ cạnh công tắc mặt trời/mặt trăng (.switch).
+   Khi bật, công tắc thủ công bị khoá (không bấm được, mờ đi) vì lúc này theme được app tự
+   quyết định theo HĐH/trình duyệt (xem getIsLightForCurrentThemeSetting() ở shared.js).
+========================================= */
+.theme-system-option {
+    display: flex; align-items: center; gap: 10px; cursor: pointer;
+    font-size: 0.85rem; color: var(--text-muted); user-select: none;
+}
+.theme-system-option:hover { color: var(--text-main); }
+
+/* Checkbox mặc định của trình duyệt (hình vuông cứng, màu accent-color trần trụi) bị thay hoàn
+   toàn bằng 1 ô vuông bo góc tự vẽ, hợp tông kính mờ của cả app: viền mảnh trong suốt lúc chưa
+   tick, nền --accent + dấu tick SVK trắng khi tick, có hiệu ứng nảy nhẹ lúc chuyển trạng thái. */
+.theme-system-option input[type="checkbox"] {
+    appearance: none; -webkit-appearance: none;
+    width: 20px; height: 20px; margin: 0; flex-shrink: 0;
+    border-radius: 6px;
+    border: 1.5px solid rgba(255, 255, 255, 0.28);
+    background: rgba(255, 255, 255, 0.06);
+    cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center;
+    transition: background 0.18s ease, border-color 0.18s ease, transform 0.15s ease;
+}
+.theme-system-option input[type="checkbox"]:hover {
+    border-color: rgba(255, 255, 255, 0.5);
+}
+.theme-system-option input[type="checkbox"]::after {
+    content: '';
+    width: 11px; height: 11px;
+    /* Dấu tick vẽ bằng SVG inline (đổi được màu qua currentColor không hoạt động với mask trên
+       mọi trình duyệt cũ, nên dùng thẳng stroke trắng cố định — luôn đủ tương phản trên nền
+       --accent). */
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='20 6 9 17 4 12'%3E%3C/polyline%3E%3C/svg%3E");
+    background-size: contain; background-repeat: no-repeat; background-position: center;
+    opacity: 0; transform: scale(0.5);
+    transition: opacity 0.15s ease, transform 0.15s cubic-bezier(.34, 1.56, .64, 1);
+}
+.theme-system-option input[type="checkbox"]:checked {
+    background: var(--accent, #ff4655);
+    border-color: var(--accent, #ff4655);
+}
+.theme-system-option input[type="checkbox"]:checked::after {
+    opacity: 1; transform: scale(1);
+}
+
+/* LIGHT MODE: khối .setting-group chứa checkbox này vẫn là 1 lớp phủ đen mờ (rgba(0,0,0,0.15))
+   bất kể theme, NHƯNG nó lại nằm trên nền .glass-panel-3d trắng 55% của light-mode -> ra màu
+   xám NHẠT chứ không tối như ở dark-mode. Border/nền trắng mờ phía trên (thiết kế cho nền tối)
+   gần như biến mất trên nền xám nhạt này -> đổi riêng cho light-mode sang tông đen mờ, giống
+   cách các input/readonly-field khác của light-mode đang làm (xem calendar-2-notes-glass-lightmode.css). */
+body.light-mode .theme-system-option input[type="checkbox"] {
+    border-color: rgba(0, 0, 0, 0.32);
+    background: rgba(0, 0, 0, 0.04);
+}
+body.light-mode .theme-system-option input[type="checkbox"]:hover {
+    border-color: rgba(0, 0, 0, 0.55);
+}
+body.light-mode .theme-system-option input[type="checkbox"]:checked {
+    background: var(--accent, #ff4655);
+    border-color: var(--accent, #ff4655);
+}
+
+.switch:disabled {
+    opacity: 0.4; cursor: not-allowed; filter: grayscale(0.4);
+}
+
+
+.rocker-toggle {
+    appearance: none; -webkit-appearance: none;
+    position: relative;
+    width: 46px; height: 84px;
+    margin: 0;
+    border-radius: 16px;
+    background: linear-gradient(145deg, #cfd2d8, #f2f3f5);
+    box-shadow: inset 0 2px 4px rgba(0,0,0,0.25), inset 0 -2px 3px rgba(255,255,255,0.7), 0 4px 10px rgba(0,0,0,0.3);
+    cursor: pointer;
+    outline: none;
+    flex-shrink: 0;
+    transition: box-shadow 0.2s ease;
+}
+.rocker-toggle:hover { box-shadow: inset 0 2px 4px rgba(0,0,0,0.25), inset 0 -2px 3px rgba(255,255,255,0.7), 0 4px 14px rgba(0,0,0,0.4); }
+
+/* Đèn báo (vạch xanh) nằm cố định phía dưới housing, chỉ hiện sáng khi bật */
+.rocker-toggle::after {
+    content: '';
+    position: absolute;
+    left: 50%; bottom: 13px;
+    width: 4px; height: 16px;
+    border-radius: 3px;
+    background: #22c55e;
+    transform: translateX(-50%);
+    opacity: 0;
+    box-shadow: 0 0 10px 2px rgba(34,197,94,0.8);
+    transition: opacity 0.3s ease 0.1s;
+}
+.rocker-toggle:checked::after { opacity: 1; }
+
+/* Phần "cần bập bênh" trượt lên/xuống khi bật/tắt, có chấm ốc vít trang trí ở giữa */
+.rocker-toggle::before {
+    content: '';
+    position: absolute;
+    left: 4px; right: 4px; top: 4px;
+    height: 42px;
+    border-radius: 12px;
+    background:
+        radial-gradient(circle at 50% 42%, rgba(0,0,0,0.18) 0 3px, transparent 4px),
+        linear-gradient(160deg, #ffffff, #c3c6cd);
+    box-shadow: 0 3px 7px rgba(0,0,0,0.3), inset 0 1px 1px rgba(255,255,255,0.9);
+    transition: transform 0.35s cubic-bezier(.61,-0.28,.35,1.35);
+}
+.rocker-toggle:checked::before { transform: translateY(34px); }
+.rocker-toggle:active::before { height: 38px; } /* hiệu ứng lún nhẹ khi bấm giữ, tăng cảm giác vật lý */
+
+body.light-mode .rocker-toggle { background: linear-gradient(145deg, #b9bcc4, #e2e4e8); }
+/* =========================================
+   18. FLOATING SHARE MENU (SPEED DIAL VERTICAL)
+========================================= */
+.share-menu {
+    /* FIX "KHUNG ĐEN" GÓC TRÁI DƯỚI: nguyên nhân thật sự là icon "ion-icon" bên trong nút
+       toggle — thư viện ion-icon load qua CDN dạng module, đôi khi không kịp/không tải được,
+       nên icon không hiện ra gì, chỉ còn lại khối tròn kính mờ trông như 1 ô đen trơn. Đã đổi
+       hẳn sang icon Font Awesome (đã có sẵn trong trang, không phụ thuộc thêm thư viện ngoài
+       nào nữa) ở calendar.html nên không còn cảnh "rỗng ruột" này nữa — giữ lại widget bình
+       thường thay vì ẩn đi. */
+    position: fixed;
+    bottom: 32px; 
+    left: 32px; 
+    right: auto;
+    width: 46px; height: 46px;
+    display: flex; align-items: center; justify-content: center;
+    z-index: 150; 
+}
+
+/* Nút Toggle Kính Mờ */
+.share-menu .toggle {
+    position: relative;
+    width: 46px; height: 46px;
+    background: rgba(255, 255, 255, 0.05);
+    backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: 50%;
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.3), inset 0 1px 1px rgba(255,255,255,0.2);
+    display: flex; align-items: center; justify-content: center;
+    color: var(--text-main); font-size: 1.3rem;
+    cursor: pointer; transition: all 0.6s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+    z-index: 5;
+}
+
+.share-menu:hover .toggle {
+    background: rgba(255, 255, 255, 0.15);
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.4), inset 0 1px 1px rgba(255,255,255,0.4), 0 0 20px rgba(255,255,255,0.2);
+}
+
+.share-menu.active .toggle { transform: rotate(360deg) scale(0.9); }
+
+/* Các item ẩn - Thuật toán Bắn Cột Dọc (Speed Dial) */
+.share-menu li {
+    position: absolute;
+    left: 4px; top: 4px; /* Căn icon 38px vào đúng tâm nút gốc 46px */
+    width: 38px; height: 38px;
+    list-style: none;
+    
+    /* Khóa tàng hình ngay tại tâm */
+    opacity: 0;
+    transform: translateY(0px) scale(0);
+    
+    transition: all 0.4s cubic-bezier(0.25, 1, 0.5, 1);
+    transition-delay: calc(0.03s * var(--i));
+    z-index: 4;
+}
+
+.share-menu.active li { 
+    opacity: 1; 
+    /* Bắn thẳng lên trên. Mỗi icon cách nhau 44px (trước: 56px, theo tỉ lệ nút thu nhỏ) */
+    transform: translateY(calc(-44px * (var(--i) + 1))) scale(1);
+}
+
+.share-menu li a {
+    display: flex; width: 100%; height: 100%;
+    
+    /* Giao diện nút kính thủy tinh */
+    background: rgba(255, 255, 255, 0.05);
+    backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    
+    align-items: center; justify-content: center; border-radius: 50%;
+    font-size: 1.05rem; color: var(--text-muted);
+    box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+    transition: all 0.3s ease; text-decoration: none;
+}
+
+/* Hiệu ứng HOVER Neon */
+.share-menu li:hover a {
+    font-size: 1.25rem;
+    color: var(--clr);
+    border-color: var(--clr);
+    background: rgba(255, 255, 255, 0.1);
+    box-shadow: 0 0 15px var(--clr), inset 0 0 10px var(--clr);
+    /* Bỏ rotate cũ đi, chỉ cần phóng to nhẹ khi di chuột */
+    transform: scale(1.15); 
+}
+
+/* Thích ứng Light Mode */
+body.light-mode .share-menu .toggle, 
+body.light-mode .share-menu li a {
+    background: rgba(255, 255, 255, 0.7);
+    border-color: rgba(255, 255, 255, 1);
+    box-shadow: 0 5px 15px rgba(0, 0, 0, 0.08);
+}
+body.light-mode .share-menu .toggle { color: #2c3e50; }
+body.light-mode .share-menu li a { color: rgba(44, 62, 80, 0.6); }
+
+/* .share-menu (widget mạng xã hội trang trí) đã bị ẩn hẳn ở màn hình ≤1180px, xem khối @media phía trên */
+/* =========================================
+   19. CUSTOM DIALOG (APPLE VISION-OS STYLE)
+========================================= */
+.custom-dialog-overlay {
+    position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
+    background: rgba(0, 0, 0, 0.4); 
+    backdrop-filter: blur(15px); -webkit-backdrop-filter: blur(15px);
+    z-index: 999999; display: flex; justify-content: center; align-items: center;
+    opacity: 1; visibility: visible; transition: all 0.4s cubic-bezier(0.25, 1, 0.5, 1);
+}
+
+.custom-dialog-overlay.hidden {
+    opacity: 0; visibility: hidden; pointer-events: none;
+}
+
+.custom-dialog-box {
+    width: 360px; max-width: 90%; padding: 35px 25px 25px;
+    display: flex; flex-direction: column; gap: 12px;
+    /* Hiệu ứng nảy (spring bounce) chuẩn Apple khi xuất hiện */
+    transform: scale(1) translateY(0); transition: all 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+    text-align: center; align-items: center;
+    border-radius: 28px;
+    
+    /* Chất liệu kính mờ cường độ cao */
+    background: linear-gradient(135deg, rgba(40, 40, 45, 0.5), rgba(15, 16, 20, 0.7));
+    backdrop-filter: blur(40px) saturate(200%); -webkit-backdrop-filter: blur(40px) saturate(200%);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    border-top: 1px solid rgba(255, 255, 255, 0.3);
+    box-shadow: 0 40px 80px rgba(0, 0, 0, 0.6), inset 0 1px 2px rgba(255, 255, 255, 0.1);
+}
+
+.custom-dialog-overlay.hidden .custom-dialog-box {
+    transform: scale(0.9) translateY(30px); opacity: 0;
+}
+
+.dialog-icon {
+    width: 60px; height: 60px; border-radius: 50%;
+    /* Icon phát sáng nhẹ bồng bềnh */
+    background: linear-gradient(135deg, rgba(255, 255, 255, 0.15), rgba(255, 255, 255, 0.02));
+    color: #fff;
+    display: flex; align-items: center; justify-content: center;
+    margin-top: -10px; margin-bottom: 8px; 
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2), inset 0 1px 2px rgba(255, 255, 255, 0.4);
+}
+
+.dialog-icon svg { filter: drop-shadow(0 2px 4px rgba(0,0,0,0.3)); }
+.dialog-content { padding: 0 10px; }
+.dialog-content h3 { font-size: 1.35rem; font-weight: 700; color: #fff; margin-bottom: 8px; letter-spacing: -0.3px; }
+.dialog-content p { font-size: 0.95rem; color: rgba(255,255,255,0.65); line-height: 1.5; font-weight: 400; }
+
+.dialog-actions { display: flex; gap: 12px; width: 100%; justify-content: center; margin-top: 15px; }
+
+/* Ép 2 nút bấm tràn đều sang 2 bên */
+.dialog-actions button { 
+    flex: 1; padding: 12px 0; font-size: 0.95rem; font-weight: 600; border-radius: 16px; 
+    margin: 0 !important; display: flex; justify-content: center; align-items: center;
+}
+
+#custom-dialog-cancel { 
+    background: rgba(255,255,255,0.06) !important; color: #fff !important; 
+    border-color: rgba(255,255,255,0.1) !important; box-shadow: none !important;
+}
+#custom-dialog-cancel:hover { background: rgba(255,255,255,0.12) !important; }
+
+#custom-dialog-ok { 
+    background: var(--accent, #0A84FF) !important; color: #fff !important; 
+    border-color: rgba(255,255,255,0.15) !important; 
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3), inset 0 1px 1px rgba(255, 255, 255, 0.2) !important;
+}
+#custom-dialog-ok:hover { filter: brightness(1.15); transform: translateY(-2px); }
+
+/* --- Tự động tương thích với Light Mode --- */
+body.light-mode .custom-dialog-overlay { background: rgba(0, 0, 0, 0.25); }
+body.light-mode .custom-dialog-box { 
+    background: rgba(255, 255, 255, 0.75); border-color: rgba(255,255,255,1);
+    box-shadow: 0 30px 60px rgba(0,0,0,0.08), inset 0 0 0 1px rgba(255,255,255,0.5);
+}
+body.light-mode .dialog-icon {
+    background: linear-gradient(135deg, #ffffff, #f0f0f0);
+    color: var(--accent, #0A84FF); border: 1px solid rgba(0, 0, 0, 0.05);
+    box-shadow: 0 10px 20px rgba(0,0,0,0.06), inset 0 2px 4px rgba(255,255,255,1);
+}
+body.light-mode .dialog-icon svg { filter: none; }
+body.light-mode .dialog-content h3 { color: #0f172a; }
+body.light-mode .dialog-content p { color: #64748b; }
+body.light-mode #custom-dialog-cancel { 
+    color: #475569 !important; background: rgba(0,0,0,0.05) !important; border-color: rgba(0,0,0,0.05) !important; 
+}
+body.light-mode #custom-dialog-cancel:hover { background: rgba(0,0,0,0.1) !important; }

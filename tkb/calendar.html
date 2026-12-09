@@ -8,13 +8,16 @@
          Thứ tự nạp phải giữ nguyên vì calendar-1-base.css chứa :root (biến CSS dùng chung). -->
     <link rel="preload" href="../vendor/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="../vendor/fa/webfonts/fa-solid-900.woff2" as="font" type="font/woff2" crossorigin>
-    <link rel="stylesheet" href="../fonts.css">
+    <link rel="stylesheet" href="../core/fonts.css">
     <link rel="stylesheet" href="../vendor/fa/css/all.min.css">
-    <link rel="stylesheet" href="calendar-1-base.css">
-    <link rel="stylesheet" href="calendar-2-notes-glass-lightmode.css">
-    <link rel="stylesheet" href="calendar-3-desktop-settings-dialog.css">
-    <link rel="stylesheet" href="calendar-4-planner-overview.css">
-    <link rel="stylesheet" href="calendar-7-layout-refresh.css">
+    <link rel="stylesheet" href="css/calendar-1-base.css">
+    <link rel="stylesheet" href="css/calendar-1b-popup-priority-datepicker.css">
+    <link rel="stylesheet" href="css/calendar-2-notes-glass-lightmode.css">
+    <link rel="stylesheet" href="css/calendar-3-desktop-settings-dialog.css">
+    <link rel="stylesheet" href="css/calendar-3b-settings-share-dialog.css">
+    <link rel="stylesheet" href="css/calendar-3c-capture-weekselect-exams.css">
+    <link rel="stylesheet" href="css/calendar-4-planner-overview.css">
+    <link rel="stylesheet" href="css/calendar-7-layout-refresh.css">
     <link rel="manifest" href="../manifest.json">
     <meta name="theme-color" content="#08090c">
     <!-- Cho nội dung/ảnh nền vẽ xuống DƯỚI thanh trạng thái (iPhone) thay vì để iOS tô dải xám/trắng ở trên cùng.
@@ -23,8 +26,8 @@
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="SGU Workspace">
-    <link rel="icon" href="../icon-192.png">
-    <link rel="apple-touch-icon" href="../icon-192.png">
+    <link rel="icon" href="../assets/icon-192.png">
+    <link rel="apple-touch-icon" href="../assets/icon-192.png">
     
     <!-- xlsx (~0.9MB) và html2canvas-pro chỉ nạp khi bấm Nhập Excel / Chụp TKB (loadScriptOnce ở shared.js;
          URL khai báo ở calendar-1-core.js) — trước đây cả 2 chặn trang ở mọi lần mở. -->
@@ -773,20 +776,23 @@
 
     <script src="../vendor/supabase.js"></script>
 
-    <script src="../supabase-config.js"></script>
-    <script src="../shared.js"></script>
-    <script src="../bg-sync.js"></script>
-    <!-- calendar.js đã được chia thành 5 file nhỏ hơn (mỗi file < 1000 dòng) để tiện bảo hành.
+    <script src="../core/supabase-config.js"></script>
+    <script src="../core/shared.js"></script>
+    <script src="../core/bg-sync.js"></script>
+    <!-- calendar.js đã được chia thành nhiều file nhỏ (mỗi file < 600 dòng) để tiện bảo hành.
          Đây là script thường (không phải module) nên các file dùng chung 1 global scope,
          nhưng thứ tự nạp bên dưới PHẢI giữ nguyên vì các file sau tham chiếu biến/hàm khai
          báo ở file trước (ví dụ calendar-5 dùng PLANNER_HOUR_PX khai báo trong calendar-4). -->
-    <script src="calendar-1-core.js"></script>
-    <script src="calendar-2-timetable-modal.js"></script>
-    <script src="calendar-3-personalization.js"></script>
-    <script src="calendar-4-planner-notify.js"></script>
-    <script src="calendar-5-planner-ui.js"></script>
-    <script src="calendar-5b-planner-overview.js"></script>
-    <script src="calendar-6-export-capture.js"></script>
-    <script src="calendar-7-wallpaper.js"></script>
+    <script src="js/calendar-1-core.js"></script>
+    <script src="js/calendar-1b-tabs-week.js"></script>
+    <script src="js/calendar-2-timetable.js"></script>
+    <script src="js/calendar-2b-subject-modal.js"></script>
+    <script src="js/calendar-3-personalization.js"></script>
+    <script src="js/calendar-4-planner-notify.js"></script>
+    <script src="js/calendar-5-planner-ui.js"></script>
+    <script src="js/calendar-5a-planner-drag-editor.js"></script>
+    <script src="js/calendar-5b-planner-overview.js"></script>
+    <script src="js/calendar-6-export-capture.js"></script>
+    <script src="js/calendar-7-wallpaper.js"></script>
 </body>
 </html>

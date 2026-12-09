@@ -1,0 +1,439 @@
+// @ts-check
+// ===== index-hero.js ===== hero: lịch thi hôm nay, đếm ngược, vẽ hero
+// Tách ra từ index.js (giữ nguyên thứ tự nạp; xem thẻ <script> trong HTML).
+
+// ==========================================
+// LỊCH THI HÔM NAY -> ƯU TIÊN HIỆN Ở HERO DASHBOARD
+// ==========================================
+function findTodayExam(examsData, now) {
+    if (!examsData || !examsData.length) return null;
+
+    // FIX BUG "LỊCH THI HÔM NAY KHÔNG BAO GIỜ HIỆN VỚI NGÀY DẠNG DD/MM/YY (năm 2 số)":
+    // trước đây ở đây có 1 bản parseExamDate() TỰ VIẾT RIÊNG, khác bản dùng chung
+    // parseVNExamDate() ở shared.js — bản riêng này chỉ nhận diện được năm khi p[0] HOẶC p[2]
+    // dài đúng 4 ký tự, nên với "05/09/26" (DD/MM/YY, năm 2 số) cả 2 điều kiện đều sai ->
+    // luôn trả về null -> exam hôm nay không bao giờ được phát hiện, dù đúng ngày, không có lỗi
+    // hay cảnh báo gì để nhận ra. Dùng lại đúng parseVNExamDate() dùng chung (đã xử lý đúng cả
+    // DD/MM/YYYY, YYYY-MM-DD, DD-MM-YYYY, DD/MM/YY) để không còn 2 bản logic lệch nhau nữa.
+    const todayStr = now.toDateString();
+    const todays = examsData.filter(exam => {
+        const d = parseVNExamDate(exam.exam_date);
+        return d && d.toDateString() === todayStr;
+    });
+    if (!todays.length) return null;
+    // NHIỀU MÔN THI CÙNG NGÀY: trước đây luôn lấy môn đầu tiên (kể cả đã thi xong). Giờ lấy môn SẮP thi gần nhất;
+    // hết môn sắp thi thì lấy môn thi muộn nhất trong ngày. Môn không đọc được giờ xếp cuối.
+    const withStart = todays.map(exam => ({ exam, start: examStartDate(exam) }));
+    const timed = withStart.filter(x => x.start).sort((a, b) => a.start - b.start);
+    const upcoming = timed.find(x => x.start > now);
+    if (upcoming) return upcoming.exam;
+    if (timed.length) return timed[timed.length - 1].exam;
+    return todays[0];
+}
+
+// ==========================================
+// HERO: GIỜ HỌC LỚN + ĐẾM NGƯỢC (cập nhật mỗi 30s, tự render lại khi tới mốc)
+// ==========================================
+let heroTickTimer = null;
+let heroTickFn = null; // hàm tick hiện tại, để vẽ bù ngay khi tab hiện lại
+let heroLastArgs = null;
+
+function fmtHeroDuration(mins) {
+    mins = Math.max(0, Math.ceil(mins));
+    if (mins < 60) return `${mins} phút`;
+    const h = Math.floor(mins / 60), m = mins % 60;
+    return m ? `${h}g ${m}p` : `${h}g`;
+}
+
+// "07:00 -> 09:50" => "07:00 – 09:50" (không để mũi tên làm xuống dòng)
+function fmtHeroHours(raw) {
+    return String(raw || '').replace(/\s*(?:->|→|=>)\s*/, ' – ').trim();
+}
+
+function stopHeroTick() {
+    if (heroTickTimer) { clearInterval(heroTickTimer); heroTickTimer = null; }
+    heroTickFn = null;
+}
+
+// Trả hero về dạng chữ thường (các trạng thái "trống lịch", "kỳ học kết thúc"... tự gán innerText)
+function resetHeroTimeRow() {
+    stopHeroTick();
+    const p = document.getElementById('mini-tkb-time');
+    if (p) p.classList.remove('hero-time-row');
+    setHeroBreaks([]);
+}
+
+// Dựng dòng: [NHÃN NGÀY] [GIỜ LỚN] [chip đếm ngược] — dùng textContent nên an toàn với dữ liệu từ DB
+function setHeroTime(dayLabel, hoursText, chip) {
+    const p = document.getElementById('mini-tkb-time');
+    if (!p) return;
+    p.textContent = '';
+    p.classList.add('hero-time-row');
+    const day = document.createElement('span');
+    day.className = 'hero-day';
+    day.textContent = dayLabel;
+    p.appendChild(day);
+    if (hoursText) {
+        const hrs = document.createElement('span');
+        hrs.className = 'hero-hours';
+        hrs.textContent = fmtHeroHours(hoursText);
+        p.appendChild(hrs);
+    }
+    if (chip && chip.text) {
+        const c = document.createElement('span');
+        c.id = 'hero-countdown';
+        c.className = 'hero-countdown' + (chip.kind ? ' ' + chip.kind : '');
+        c.textContent = chip.text;
+        p.appendChild(c);
+    }
+}
+
+// buildChip(now) -> {text, kind} | null. Khi trả null (tới mốc) => render lại hero để chuyển trạng thái.
+function startHeroTick(buildChip) {
+    stopHeroTick();
+    const tick = () => {
+        paintHeroBreaks(new Date());
+        const el = document.getElementById('hero-countdown');
+        const chip = el ? buildChip(new Date()) : null;
+        if (!chip) {
+            stopHeroTick();
+            if (heroLastArgs) {
+                const before = heroSubjectId;
+                renderHero(new Date(), heroLastArgs.weekIndex, heroLastArgs.examsData);
+                if (heroSubjectId !== before) refreshActiveWidget();
+            }
+            return;
+        }
+        el.textContent = chip.text;
+        el.className = 'hero-countdown' + (chip.kind ? ' ' + chip.kind : '');
+    };
+    heroTickFn = tick;
+    // Tab ẩn thì không cần vẽ lại (đỡ tốn pin); khi hiện lại sẽ vẽ bù ngay ở listener bên dưới.
+    heroTickTimer = setInterval(() => { if (!document.hidden) tick(); }, 30000);
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden && heroTickFn) heroTickFn(); });
+
+function classCountdownChip(status, range, d) {
+    const cur = d.getHours() * 60 + d.getMinutes() + d.getSeconds() / 60;
+    if (status === 'ongoing') {
+        const left = range.endMin - cur;
+        if (left <= 0) return null;
+        return { text: `Kết thúc sau ${fmtHeroDuration(left)}`, kind: 'live' };
+    }
+    if (status === 'today') {
+        const until = range.startMin - cur;
+        return until > 0 ? { text: `Bắt đầu sau ${fmtHeroDuration(until)}`, kind: until <= 15 ? 'soon' : '' } : null;
+    }
+    return null;
+}
+
+// Nhãn ngày: HÔM NAY / NGÀY MAI / THỨ X (· TUẦN N nếu không phải tuần này)
+function heroDayLabel(sessionDay, curDay, status, sessionWeek, weekIndex) {
+    if (status === 'ongoing' || status === 'today') return 'HÔM NAY';
+    const dayName = dayLabelVN(sessionDay, true);
+    const sameWeek = sessionWeek === weekIndex;
+    const tomorrow = (sameWeek && sessionDay === curDay + 1) ||
+                     (sessionWeek === weekIndex + 1 && curDay === 8 && sessionDay === 2);
+    if (tomorrow) return 'NGÀY MAI';
+    return sameWeek ? dayName : `${dayName} · TUẦN ${sessionWeek + 1}`;
+}
+
+function renderExamDayHero(exam, now) {
+    const rawName = (exam.subject_name || 'Môn thi').trim();
+
+    // Tính còn bao nhiêu phút tới giờ thi để quyết định mức độ khẩn cấp hiển thị
+    const examStart = examStartDate(exam); // null nếu không đọc được giờ thi
+    const minutesUntilExam = examStart ? (examStart.getTime() - now.getTime()) / 60000 : null;
+
+    const isUrgent = minutesUntilExam !== null && minutesUntilExam > 0 && minutesUntilExam <= 30;
+    const isPast = minutesUntilExam !== null && minutesUntilExam <= 0;
+
+    document.getElementById('mini-tkb-name').innerText = rawName;
+    const examChipFor = (d) => {
+        if (!examStart) return null;
+        const m = (examStart.getTime() - d.getTime()) / 60000;
+        return m > 0 ? { text: `Thi sau ${fmtHeroDuration(m)}`, kind: m <= 30 ? 'soon' : '' } : null;
+    };
+    setHeroTime(isPast ? 'ĐÃ THI XONG' : 'HÔM NAY', exam.exam_time || '', isPast ? null : examChipFor(now));
+    if (!isPast && examStart) startHeroTick(examChipFor);
+    document.getElementById('mini-tkb-room').innerText = exam.room || "N/A";
+    document.getElementById('mini-tkb-gv').innerText = exam.course_code || "—";
+    document.getElementById('val-bg-text').innerText = exam.course_code || "THI";
+    document.getElementById('hero-status').innerText = isUrgent
+        ? `⚠ CÒN ${Math.ceil(minutesUntilExam)} PHÚT NỮA!`
+        : (isPast ? "ĐÃ THI XONG HÔM NAY" : "LỊCH THI HÔM NAY");
+
+    // Nhãn "Giảng viên" vốn dùng cho lớp học thường -> đổi nhãn cho đúng ngữ cảnh thi
+    const gvLabel = document.getElementById('mini-tkb-gv-label');
+    if (gvLabel) gvLabel.innerText = 'Mã MH:';
+
+    const finalColor = isUrgent ? '#ff1744' : '#FF3366';
+    document.documentElement.style.setProperty('--accent', finalColor);
+    applyAmbientTint(finalColor);
+}
+
+// Tuần học hiện tại (0-indexed, -1 = kỳ chưa bắt đầu) TÍNH LẠI từ `now` mỗi lần — trước đây tính 1 lần lúc khởi tạo rồi đóng băng
+// trong heroLastArgs, nên để tab mở qua nửa đêm Chủ nhật -> Thứ Hai thì hero + ô "buổi học tuần này" vẫn của tuần cũ.
+// (calcCurrentWeekNumber là 1-indexed nên trừ 1 — cùng công thức với trang TKB.)
+function currentWeekIndex(now) {
+    return calendarDayDiff(now, semesterStartDate) >= 0 ? calcCurrentWeekNumber(now, semesterStartDate) - 1 : -1;
+}
+
+function paintStats(weekIndex, examsData) {
+    const active = weekIndex >= 0 ? dashSubjects.filter(sub => isSubjectActiveInWeek(sub, weekIndex)).length : 0;
+    document.getElementById('stat-total-subs').innerText = String(new Set(dashSubjects.map(s => baseSubjectKey(s.name))).size);
+    document.getElementById('stat-tkb-count').innerText = String(active);
+    document.getElementById('stat-exam-count').innerText = (examsData || []).length;
+}
+
+function renderHero(now, _ignoredWeekIndex, examsData) {
+    const weekIndex = currentWeekIndex(now);
+    paintStats(weekIndex, examsData);
+    const nextLineEl = document.getElementById('tkb-next-line');
+    const nextTextEl = document.getElementById('tkb-next-text');
+    if (nextLineEl) nextLineEl.style.display = 'none'; // mặc định ẩn, chỉ bật khi có dữ liệu thật
+    heroLastArgs = { examsData };
+    resetHeroTimeRow(); // dừng đếm ngược cũ + bỏ kiểu "giờ lớn" cho các trạng thái chỉ có chữ
+
+    // Reset nhãn về mặc định "Giảng viên:" trước, tránh dính chữ "Mã MH:" từ lần render lịch thi trước đó
+    const gvLabelReset = document.getElementById('mini-tkb-gv-label');
+    if (gvLabelReset) gvLabelReset.innerText = 'Giảng viên:';
+
+    // ƯU TIÊN HÀNG ĐẦU: nếu HÔM NAY có lịch thi, hiện ngay thông tin đó ở hero,
+    // bất kể lịch học bình thường còn hay đã hết (thi quan trọng hơn lớp học thường)
+    const todayExam = findTodayExam(examsData, now);
+    if (todayExam) {
+        setHeroSubjects([]); // ngày thi không gắn với 1 "subject_details.subject_id" cụ thể
+        renderExamDayHero(todayExam, now);
+        return;
+    }
+
+    if (!dashSubjects.length) {
+        setHeroSubjects([]);
+        document.getElementById('mini-tkb-name').innerText = "TRỐNG LỊCH HỌC";
+        document.getElementById('mini-tkb-time').innerText = "Click icon TKB bên phải để tải dữ liệu";
+        document.getElementById('val-bg-text').innerText = "SGU";
+        document.getElementById('hero-status').innerText = "CHƯA CÓ DỮ LIỆU";
+        
+        // Màu accent khi chưa nhập TKB — ưu tiên màu người dùng tự chọn ở Cài Đặt,
+        // nếu chưa có thì rơi về hash ổn định theo tài khoản (xem shared.js)
+        const randomColor = resolveAccentForUser(currentUserId);
+        document.documentElement.style.setProperty('--accent', randomColor);
+        applyAmbientTint(randomColor);
+        return;
+    }
+
+    const curDay = now.getDay() === 0 ? 8 : now.getDay() + 1;
+    const curMins = now.getHours() * 60 + now.getMinutes();
+
+    let upcoming = null;   // buổi học đầu tiên của khối đang hiển thị
+    let block = null;      // khối đã gộp các buổi cùng môn liền nhau (giờ, ra chơi, phòng, GV)
+    let status = 'future'; // 'ongoing' (đang học) | 'today' (chưa tới giờ, học hôm nay) | 'future' (ngày khác)
+    let dayBlocks = [];    // các khối của ngày đang hiển thị (để biết có nghỉ trưa không)
+    let nextAfter = null;  // khối học kế tiếp { block, day }, để hiển thị khi lớp hiện tại kết thúc
+    let upcomingWeek = weekIndex; // tuần (0-indexed) của buổi học đang hiển thị
+
+    // Khối học kế tiếp ở ngày/tuần khác (đã gộp), hoặc null
+    const nextFutureAfter = () => {
+        const f = findNearestFutureSession(weekIndex, curDay);
+        return f ? { block: blockForSession(f.sub, f.w, f.day), day: f.day } : null;
+    };
+
+    if (weekIndex >= 0) {
+        // Gộp các tiết cùng môn nằm liền nhau (vd C# 13:00–15:50 rồi 15:50–17:30 -> 13:00–17:30)
+        const activeToday = buildBlocks(daySessions(weekIndex, curDay));
+        dayBlocks = activeToday;
+
+        // 1. Có lớp nào ĐANG diễn ra đúng lúc này không? (so theo giờ thật, không chỉ theo ngày)
+        // Giờ ra chơi nằm trong khối nên vẫn tính là đang học, không nhảy sang "lớp tiếp theo".
+        const ongoingIdx = activeToday.findIndex(x => curMins >= x.startMin && curMins < x.endMin);
+        if (ongoingIdx !== -1) {
+            block = activeToday[ongoingIdx];
+            status = 'ongoing';
+            const nextToday = activeToday[ongoingIdx + 1];
+            nextAfter = nextToday ? { block: nextToday, day: curDay } : nextFutureAfter();
+        } else {
+            // 2. Chưa tới giờ nhưng vẫn còn lớp hôm nay phía trước
+            const todayUpcoming = activeToday.find(x => x.startMin > curMins);
+            if (todayUpcoming) {
+                block = todayUpcoming;
+                status = 'today';
+            }
+        }
+
+        // 3. Hôm nay hết lịch (hoặc chưa có lịch hôm nay) -> tìm buổi gần nhất trong tương lai
+        if (!block) {
+            const found = findNearestFutureSession(weekIndex, curDay);
+            if (found) {
+                dayBlocks = buildBlocks(daySessions(found.w, found.day));
+                block = dayBlocks.find(b => b.subs.includes(found.sub)) || blockForSession(found.sub, found.w, found.day);
+                upcomingWeek = found.w;
+                status = 'future';
+            }
+        }
+        upcoming = block ? block.sub : null;
+    }
+
+    // ĐÃ SỬA: Khi lịch học kết thúc, background cũng sẽ random thay vì chỉ là màu Đỏ mặc định
+    if (!upcoming) {
+        setHeroSubjects([]);
+        if (weekIndex < 0) {
+            // weekIndex = -1 nghĩa là semesterStartDate còn nằm trong TƯƠNG LAI -> kỳ CHƯA bắt đầu,
+            // không phải đã kết thúc. Tách nhánh riêng để không hiển thị nhầm "KỲ HỌC KẾT THÚC".
+            // diffDays được tính riêng trong initDashboard() nên KHÔNG tồn tại ở đây -> phải tự
+            // tính lại từ (now, semesterStartDate) là 2 biến sẵn có trong phạm vi renderHero.
+            const diffDaysLocal = calendarDayDiff(now, semesterStartDate);
+            const daysLeft = Math.abs(diffDaysLocal);
+            document.getElementById('mini-tkb-name').innerText = "KỲ HỌC CHƯA BẮT ĐẦU";
+            document.getElementById('mini-tkb-time').innerText = `Còn ${daysLeft} ngày nữa tới khai giảng`;
+            document.getElementById('mini-tkb-room').innerText = "—";
+            document.getElementById('mini-tkb-gv').innerText = "—";
+            document.getElementById('val-bg-text').innerText = "SOON";
+            document.getElementById('hero-status').innerText = "SẮP KHAI GIẢNG";
+        } else {
+            // weekIndex >= 0 nhưng vẫn không tìm được buổi học nào trong toàn bộ chuỗi weeks
+            // -> đây mới là trường hợp thực sự đã học hết lịch (KỲ HỌC KẾT THÚC).
+            document.getElementById('mini-tkb-name').innerText = "KỲ HỌC KẾT THÚC";
+            document.getElementById('mini-tkb-time').innerText = "Lịch học chính thức đã hoàn thành!";
+            document.getElementById('mini-tkb-room').innerText = "Tại Gia";
+            document.getElementById('mini-tkb-gv').innerText = "Tự Ôn Tập";
+            document.getElementById('val-bg-text').innerText = "FINISH";
+            document.getElementById('hero-status').innerText = "CHÚC BẠN THI TỐT";
+        }
+
+        // Màu accent khi chưa/đã hết kỳ học — ưu tiên màu người dùng tự chọn ở Cài Đặt,
+        // nếu chưa có thì rơi về hash ổn định theo tài khoản (xem shared.js)
+        const randomColor = resolveAccentForUser(currentUserId);
+        document.documentElement.style.setProperty('--accent', randomColor);
+        applyAmbientTint(randomColor);
+        return;
+    }
+
+    // FIX: lưu lại đúng id môn học đang hiển thị ở Hero, để widget BÀI TẬP/GHI CHÚ bên dưới lọc
+    // đúng theo môn này (xem switchWidget) thay vì gộp chung ghi chú của mọi môn học lại.
+    setHeroSubjects(block.subs);
+
+    const rawName = block.name;
+    document.getElementById('mini-tkb-name').innerText = rawName;
+    // block có startMin/endMin/breaks -> dùng thẳng làm "range" cho chip đếm ngược (tính tới hết CẢ khối gộp)
+    const classRange = block.endMin > block.startMin ? block : null;
+    const classChipFor = (d) => classRange ? classCountdownChip(status, classRange, d) : null;
+    setHeroTime(
+        heroDayLabel(upcoming.day, curDay, status, upcomingWeek, weekIndex),
+        block.hoursText,
+        classChipFor(now)
+    );
+    setHeroBreaks(heroBreakChips(block, dayBlocks, status));
+    if (status === 'ongoing' || status === 'today') startHeroTick(classChipFor);
+    document.getElementById('mini-tkb-room').innerText = block.room || "N/A";
+    document.getElementById('mini-tkb-gv').innerText = block.lecturer || "N/A";
+    document.getElementById('val-bg-text').innerText = upcoming.course_code || "SGU";
+    document.getElementById('hero-status').innerText =
+        status === 'ongoing' ? "ĐANG DIỄN RA" :
+        status === 'today' ? "SẮP DIỄN RA" : "LỚP TIẾP THEO";
+
+    // Hiển thị "lớp kế tiếp" khi lớp hiện tại đang diễn ra, để dù hết tiết sớm vẫn biết tiết sau là gì
+    if (status === 'ongoing' && nextAfter && nextLineEl && nextTextEl) {
+        const dayLabel = nextAfter.day === curDay ? "hôm nay" : dayLabelVN(nextAfter.day);
+        nextTextEl.innerText = `${nextAfter.block.name} • ${dayLabel}, ${nextAfter.block.hoursText}`;
+        nextLineEl.style.display = 'flex';
+    }
+
+    const colorMap = buildSubjectColorMap(dashSubjects); // cùng bảng màu + cùng thứ tự gán với trang TKB (shared.js)
+
+    const savedColors = getSavedSubjectColors();
+    // GIỮ NGUYÊN THEO YÊU CẦU: màu ở đây LUÔN theo đúng môn học đang hiển thị (không bị màu
+    // 'customAccent' ở Cài Đặt ghi đè), để nhìn màu là biết ngay sắp học môn gì. "Đổi màu Accent
+    // hệ thống" ở Cài Đặt chỉ có tác dụng ở các màn hình KHÔNG có môn học cụ thể để tô theo
+    // (chưa nhập TKB, kỳ học chưa bắt đầu/đã kết thúc) — xem nhánh "if (!upcoming)" phía trên.
+    const subjectKey = baseSubjectKey(rawName);
+    const finalColor = savedColors[subjectKey] || (colorMap[subjectKey] && colorMap[subjectKey][0]) || SUBJECT_GRADIENTS[0][0];
+
+    document.documentElement.style.setProperty('--accent', finalColor);
+    applyAmbientTint(finalColor);
+}
+
+window.switchWidget = function(idx, btn) {
+    if(btn) {
+        btn.parentElement.querySelectorAll('button').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+    }
+    const box = document.getElementById('widget-dynamic-content');
+    if(!box) return;
+
+    // TAB 3 "SẮP TỚI HẠN": gộp chung Bài Tập + Ghi Chú có đặt Hạn (due_date) thành 1 danh sách
+    // DUY NHẤT, sắp theo hạn gần nhất lên đầu — kiểu "Agenda view" của Google Calendar. Khác 2 tab
+    // kia, danh sách này KHÔNG lọc theo môn đang hiển thị ở Hero (heroSubjectId): mục đích là luôn
+    // thấy được việc nào sắp tới hạn nhất trên toàn bộ workspace, bất kể Hero đang hiện môn nào.
+    if (idx === 2) {
+        const merged = [...(window.allTasks || []), ...(window.allNotes || [])]
+            .filter(d => d.due_date);
+        // Việc CÒN HẠN lên trước (gần nhất trước); việc TRỄ HẠN xếp sau (mới trễ trước) — trước đây sort tăng dần chung nên việc trễ
+        // từ lâu chiếm hết 5 chỗ và đẩy việc sắp tới ra ngoài danh sách.
+        const _today = fmtLocalDate(new Date());
+        const _days = (d) => daysBetweenDateStrings(_today, d.due_date);
+        merged.sort((a, b) => {
+            const da = _days(a), db = _days(b);
+            if ((da < 0) !== (db < 0)) return da < 0 ? 1 : -1;
+            return da < 0 ? db - da : da - db;
+        });
+
+        if (!merged.length) {
+            box.innerHTML = `<div class="empty-state"><i class="fas fa-calendar-check"></i> Không có việc/ghi chú nào sắp tới hạn.</div>`;
+            return;
+        }
+
+        const todayStr = fmtLocalDate(new Date()); // ngày LOCAL (toISOString là UTC: 00:00–07:00 sáng ở VN còn ra "hôm qua")
+        box.innerHTML = merged.slice(0, 5).map(item => {
+            const daysUntil = daysBetweenDateStrings(todayStr, item.due_date);
+            const dueLabel = daysUntil < 0 ? `Trễ ${-daysUntil} ngày` : (daysUntil === 0 ? 'Hôm nay' : `Còn ${daysUntil} ngày`);
+            const typeLabel = item.type === 'task' ? 'Bài tập' : 'Ghi chú';
+            const dotColor = getPriorityInfo(item.priority).color;
+            return `
+            <div class="list-item" onclick="window.goToTab('timetable')">
+                <div class="list-icon" style="color:${dotColor};"><i class="fas fa-circle" style="font-size:8px;"></i></div>
+                <div class="list-text"><h4>${item.content ? escapeHtml(item.content) : "Trống"}</h4><p>${typeLabel} · ${dueLabel}</p></div>
+            </div>`;
+        }).join('');
+        return;
+    }
+
+    const rawData = idx === 0 ? (window.allTasks || []) : (window.allNotes || []);
+    // FIX: CHỈ hiện đúng bài tập/ghi chú của MÔN đang hiển thị ở Hero phía trên (so theo
+    // subject_details.subject_id), thay vì gộp ghi chú của TẤT CẢ môn học lại — trước đây hero
+    // đang hiện "Cầu Lông 1" mà widget dưới lại lòi ra ghi chú của môn hoàn toàn khác, gây hiểu
+    // lầm là ghi chú đó thuộc về môn đang hiển thị.
+    const data = heroSubjectIds.length ? rawData.filter(d => heroSubjectIds.includes(d.subject_id)) : [];
+    const icon = idx === 0 ? 'fa-tasks' : 'fa-pen';
+
+    if (!data.length) {
+        const emptyMsg = !heroSubjectIds.length
+            ? "Không có môn học cụ thể đang hiển thị."
+            : (idx === 0 ? "Xong hết bài tập môn này!" : "Chưa có ghi chú nào cho môn này.");
+        box.innerHTML = `<div class="empty-state"><i class="fas ${idx === 0 ? 'fa-check-circle' : 'fa-sticky-note'}"></i> ${emptyMsg}</div>`;
+        return;
+    }
+
+    box.innerHTML = data.slice(0, 3).map(item => `
+        <div class="list-item" onclick="window.goToTab('timetable')">
+            <div class="list-icon" style="color: var(--accent);"><i class="fas ${icon}"></i></div>
+            <div class="list-text"><h4>${item.content ? escapeHtml(item.content) : "Trống"}</h4><p>Click mở Workspace</p></div>
+        </div>
+    `).join('');
+};
+
+// Vẽ lại nội dung của TAB ĐANG ĐƯỢC CHỌN (không ép về tab 0) — dùng sau khi hero đổi môn.
+function refreshActiveWidget() {
+    const btn = document.querySelector('.widget-tabs button.active');
+    const idx = btn ? Array.prototype.indexOf.call(btn.parentElement.children, btn) : 0;
+    window.switchWidget(Math.max(0, idx), btn);
+}
+
+// Tab nền bị trình duyệt làm chậm/đóng băng timer -> quay lại tab thì đếm ngược/hero có thể cũ cả
+// phút. Vẽ lại ngay khi tab hiện trở lại.
+document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState !== 'visible' || !heroLastArgs || !dashSubjects) return;
+    const before = heroSubjectId;
+    renderHero(new Date(), heroLastArgs.weekIndex, heroLastArgs.examsData);
+    if (heroSubjectId !== before) refreshActiveWidget();
+});

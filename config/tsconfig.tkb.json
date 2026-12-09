@@ -1,0 +1,31 @@
+{
+  "compilerOptions": {
+    "allowJs": true,
+    "checkJs": false,
+    "noEmit": true,
+    "target": "es2022",
+    "lib": [
+      "es2022",
+      "dom",
+      "dom.iterable"
+    ],
+    "types": []
+  },
+  "files": [
+    "../core/globals.d.ts",
+    "../core/supabase-config.js",
+    "../core/shared.js",
+    "../core/bg-sync.js",
+    "../tkb/js/calendar-1-core.js",
+    "../tkb/js/calendar-1b-tabs-week.js",
+    "../tkb/js/calendar-2-timetable.js",
+    "../tkb/js/calendar-2b-subject-modal.js",
+    "../tkb/js/calendar-3-personalization.js",
+    "../tkb/js/calendar-4-planner-notify.js",
+    "../tkb/js/calendar-5-planner-ui.js",
+    "../tkb/js/calendar-5a-planner-drag-editor.js",
+    "../tkb/js/calendar-5b-planner-overview.js",
+    "../tkb/js/calendar-6-export-capture.js",
+    "../tkb/js/calendar-7-wallpaper.js"
+  ]
+}
