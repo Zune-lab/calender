@@ -2,4 +2,4 @@
 supabase/.temp/
 .DS_Store
 node_modules/
-*.patch
+*.patch_site/

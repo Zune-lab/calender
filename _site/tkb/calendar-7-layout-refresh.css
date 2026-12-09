@@ -1,0 +1,174 @@
+/* ===== calendar-7-layout-refresh.css =====
+   Nạp CUỐI CÙNG (sau calendar-4-planner-overview.css) nên các rule ở đây thắng khi cùng độ đặc hiệu.
+   Mục tiêu: nhường chỗ cho lưới TKB (nội dung là trung tâm), bớt lớp kính lồng nhau,
+   gọn header, thẻ môn học dễ đọc. Chỉ đụng tới desktop (>=1181px) + vài tinh chỉnh dùng chung
+   cho cột "Tiết" mới (đã gộp giờ vào, bỏ cột "Giờ" bên phải). */
+
+/* ---------- Dùng chung mọi kích thước ---------- */
+
+/* Cột "Tiết N" + giờ bắt đầu (thay cho cột "Giờ" cũ) */
+.timetable-table th:first-child { width: clamp(54px, 5.2cqw, 76px) !important; }
+.timetable-table td.grid-time {
+    display: table-cell;
+    line-height: 1.2;
+    font-size: clamp(0.58rem, 1.05cqw, 0.78rem);
+}
+.timetable-table td.grid-time .tiet-n { display: block; font-weight: 700; }
+.timetable-table td.grid-time .tiet-time {
+    display: block;
+    margin-top: 2px;
+    font-weight: 500;
+    font-size: 0.92em;
+    font-variant-numeric: tabular-nums;
+    opacity: 0.78;
+}
+
+/* Tăng tương phản cho ngày/tiết (trước đây gần chìm vào nền tím) */
+.date-sub { color: rgba(255, 255, 255, 0.82); }
+.timetable-table td.grid-time { color: rgba(255, 255, 255, 0.95); }
+
+/* Ô trống: bỏ viền nét đứt (60+ ô nét đứt tạo cảm giác "lưới rỗng"), chỉ còn nền rất mờ */
+.empty-td,
+body.light-mode .empty-td {
+    border: 0;
+    background: rgba(255, 255, 255, 0.035);
+    border-radius: 12px;
+}
+body.light-mode .empty-td { background: rgba(0, 0, 0, 0.025); }
+
+/* Tô nhẹ cả CỘT của hôm nay (trước đây chỉ có gạch chân nhỏ dưới tên Thứ) */
+.empty-td.today-col,
+body.light-mode .empty-td.today-col {
+    background: color-mix(in srgb, var(--accent) 9%, transparent);
+}
+
+/* Hàng tiết thấp lại để thấy được nhiều tiết hơn mà không phải cuộn (là mức TỐI THIỂU: thẻ môn
+   nhiều dòng vẫn tự cao theo nội dung) */
+.timetable-table tbody tr { height: clamp(54px, 6.4vh, 70px); }
+
+/* Thẻ môn học: giữ nguyên thiết kế gốc (đủ tên môn, có chip giờ) — không rút gọn nội dung. */
+
+/* ---------- Mobile / tablet (<=1180px): cột Tiết cần rộng hơn 38px cũ để chứa cả giờ ---------- */
+@media (max-width: 1180px) {
+    .timetable-table th:first-child { width: 54px !important; }
+}
+
+/* ---------- Desktop (>=1181px) ---------- */
+@media (min-width: 1181px) {
+
+    /* 1) Trả lại chỗ cho khung chính: dock đã nằm bên PHẢI nên không cần chừa 132px bên trái nữa;
+          giảm padding trên/dưới; khung cao hơn. */
+    .desktop-environment { padding: 24px 150px 24px 44px; }
+    .main-glass-dashboard {
+        width: 100%;
+        height: calc(100vh - 48px);
+        padding: 18px 26px 20px;
+        gap: 12px;
+        border-radius: 36px;
+    }
+
+    /* 2) Header gọn một hàng ~56px: đồng hồ + ngày cùng hàng, tiêu đề nhỏ lại, nút/avatar nhỏ lại */
+    .dashboard-topbar { min-height: 56px; gap: 14px; }
+    .clock-widget { padding-left: 8px; display: flex; align-items: baseline; gap: 14px; }
+    .clock-widget h1 { font-size: clamp(1.7rem, 1.1rem + 1vw, 2.2rem); }
+    .clock-widget p { margin: 0; font-size: 0.9rem; }
+    .center-title span { margin-bottom: 2px; font-size: 0.66rem; letter-spacing: 0.14em; }
+    .center-title h2 { font-size: clamp(1.25rem, 0.9rem + 0.8vw, 1.6rem); }
+    .import-btn { min-height: 40px; padding: 0 16px; font-size: 0.9rem; }
+    .custom-avatar-img { width: 40px; height: 40px; }
+
+    /* 3) Bớt lớp kính lồng nhau: thanh chọn tuần + khung lưới không còn là 2 tấm kính riêng bên trong
+          tấm kính chính — chỉ còn tấm kính ngoài + các thẻ môn. */
+    .desktop-environment .timetable-controls {
+        background: none !important;
+        border: 0 !important;
+        box-shadow: none !important;
+        backdrop-filter: none !important;
+        -webkit-backdrop-filter: none !important;
+        padding: 0 4px !important;
+        margin-bottom: 8px;
+    }
+    .desktop-environment .timetable-wrapper,
+    body.light-mode .desktop-environment .timetable-wrapper {
+        background: transparent !important;
+        border: 0 !important;
+        box-shadow: none !important;
+        backdrop-filter: none !important;
+        -webkit-backdrop-filter: none !important;
+    }
+}
+
+/* Giờ học: pill tối nhỏ gọn, 1 dòng, tách hẳn khỏi các dòng thông tin.
+   - width:fit-content + overflow:hidden -> nền luôn bọc đúng chữ, không bao giờ tràn ra ngoài nền
+   - margin-left âm = bù đúng padding ngang của pill -> chữ vẫn thẳng hàng với các dòng trên,
+     còn nền pill được "thò" nhẹ ra lề để không bị chật. */
+.subject-card-td .time-text,
+.subject-card-td.large .time-text {
+    display: block;
+    width: fit-content;
+    max-width: calc(100% + 12px);
+    margin: clamp(6px, 1cqw, 10px) 0 0 -6px;
+    padding: 3px 6px;
+    background: rgba(0, 0, 0, 0.32);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    border-radius: 8px;
+    box-shadow: none;
+    text-shadow: none;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-variant-numeric: tabular-nums;
+    font-weight: 700;
+    letter-spacing: 0.2px;
+    font-size: clamp(0.5rem, 1cqw, 0.66rem);
+}
+.subject-card-td .time-text svg { display: none; }
+
+/* =========================================================
+   Ảnh nền màn hình khoá (Cài Đặt) — khung điện thoại xem trước + điều khiển
+   ========================================================= */
+.wallpaper-layout { display: flex; gap: 28px; margin-top: 16px; align-items: flex-start; flex-wrap: wrap; }
+.wallpaper-phone { width: 210px; flex: 0 0 auto; padding: 8px; border-radius: 34px; background: #0b0d12; border: 2px solid rgba(255,255,255,0.18); box-shadow: 0 10px 30px rgba(0,0,0,0.45); }
+.wallpaper-phone-screen { position: relative; width: 100%; aspect-ratio: 1179 / 2556; border-radius: 26px; overflow: hidden; background: #07090f; }
+.wallpaper-phone-screen img { display: block; width: 100%; height: 100%; object-fit: cover; transition: opacity .3s; }
+.wallpaper-preview-msg { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center; padding: 16px; font-size: 0.78rem; line-height: 1.4; color: rgba(255,255,255,0.7); }
+.wallpaper-controls { flex: 1 1 280px; min-width: 0; max-width: 520px; }
+.wallpaper-label { display: block; margin: 12px 0 6px; font-size: 0.8rem; color: var(--text-muted); }
+.wallpaper-label:first-child { margin-top: 0; }
+.wallpaper-input { width: 100%; box-sizing: border-box; padding: 9px 12px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.18); background: rgba(255,255,255,0.07); color: inherit; font-size: 0.82rem; }
+.wallpaper-input option { color: #000; }
+.wallpaper-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+.wallpaper-help { margin-top: 16px; font-size: 0.82rem; color: var(--text-muted); }
+.wallpaper-help summary { cursor: pointer; color: inherit; }
+.wallpaper-help ol { margin: 8px 0 8px 18px; padding: 0; }
+.wallpaper-help li { margin-bottom: 4px; }
+
+/* =========================================================
+   FIX BỐ CỤC ĐIỆN THOẠI (iPhone/Android, ≤760px) — 2 lỗi gốc:
+   (1) "Kéo lên thấy khoảng trắng": .desktop-environment có min-height:100vh CỘNG thêm padding (content-box) nên cao hơn màn hình
+       ~130px -> trang cuộn được, kéo lên là lộ phần nền trống bên dưới/trên khung. 100vh trên iOS còn lớn hơn vùng thấy được.
+   (2) "Nav sát khung Lịch": chiều cao khung tính calc(100dvh - 130px) KHÔNG trừ vùng an toàn (tai thỏ + thanh home) nên đáy khung
+       đè xuống thanh nav nổi.
+   Cách sửa: khoá đúng 1 màn hình (100dvh, border-box), tự chừa vùng an toàn trên + chừa chỗ rõ ràng cho nav ở dưới, khung chính
+   lấp đầy phần còn lại; chặn kéo-giãn (overscroll) và luôn có nền tối để nếu có giãn cũng không lộ khoảng trắng.
+   ========================================================= */
+html { background-color: #08090c; overscroll-behavior-y: none; }
+html:has(body.light-mode) { background-color: #eef0f5; }
+@media (max-width: 1180px) {
+    .desktop-environment { box-sizing: border-box; min-height: 100vh; min-height: 100dvh; }
+}
+@media (max-width: 760px) {
+    /* Nav nổi chỉ cách mép dưới ~24px trên iPhone (vùng an toàn 34px - 10px: thanh home chồng nhẹ lên lề của nav, giống tab bar iOS),
+       thay vì 14px + 34px = 48px như trước -> bớt dải trống bên dưới nav. Máy không có thanh home: 10px. */
+    :root { --nav-bottom: max(10px, calc(env(safe-area-inset-bottom, 0px) - 10px)); --nav-h: 78px; --nav-gap: 10px; }
+    .mobile-bottom-nav { bottom: var(--nav-bottom); }
+    html, body { height: 100%; overscroll-behavior: none; }
+    body { overflow: hidden; }
+    .desktop-environment {
+        height: 100vh; height: 100dvh; min-height: 0;
+        align-items: stretch;
+        /* trên: vùng an toàn + 6px | dưới: đúng chỗ nav nổi (lề + cao) + 10px hở -> khung TKB kéo xuống sát nav, không còn khoảng trống thừa */
+        padding: calc(env(safe-area-inset-top, 0px) + 6px) 12px calc(var(--nav-bottom) + var(--nav-h) + var(--nav-gap));
+    }
+    .main-glass-dashboard { height: 100%; max-height: none; min-height: 0; }
+}
