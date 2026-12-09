@@ -311,15 +311,7 @@ body.light-mode .tkb-next-line { background: rgba(255,255,255,0.6); }
    giờ dài hơn khung) — nhưng overflow-y:auto lại áp dụng chung cho cả 2, nên khung thống kê vẫn
    hiện thanh cuộn dù chẳng có gì để cuộn. Tắt hẳn overflow cho riêng .stat-body. */
 .stat-body { flex-direction: row !important; align-items: center; justify-content: space-between; padding: 0 10px; overflow: visible; }
-.stat-item { display: flex; flex-direction: column; align-items: center; justify-content: center; }
-.stat-item h2 { font-weight: 800; color: var(--accent); line-height: 1; margin-bottom: 5px; text-shadow: 0 0 30px rgba(0,0,0,0.5);}
-.stat-item p { font-size: 0.85rem; font-weight: 600; color: var(--text-muted); letter-spacing: 1px; }
 
-.main-stat h2 { font-size: clamp(2.6rem, 2rem + 2.4vw, 5rem); }
-.stat-divider { width: 1px; height: 70%; background: var(--panel-border); margin: 0 clamp(10px, 1.5vw, 20px); }
-.stat-group-right { display: flex; flex-direction: column; gap: 15px; flex: 1;}
-.stat-item.mini h2 { font-size: clamp(1.6rem, 1.2rem + 1.2vw, 2.5rem); color: var(--text-main); text-shadow: none; }
-.stat-item.mini { flex-direction: row; justify-content: space-between; align-items: center;}
 
 /* --- 3. GÓC PHẢI (PROFILE + ICONS) --- */
 .top-right-profile {
@@ -419,7 +411,6 @@ body.light-mode .top-right-profile { background: rgba(255,255,255,0.8); box-shad
 body.light-mode .profile-avatar { background: rgba(0,0,0,0.05); }
 body.light-mode .widget-tabs { background: rgba(0,0,0,0.05); }
 body.light-mode .widget-tabs button.active { background: #fff; box-shadow: 0 2px 5px rgba(0,0,0,0.05); }
-body.light-mode .stat-item h2 { text-shadow: none; }
 
 /* =========================================
    ẢNH NỀN TUỲ CHỈNH — MÀU CHỮ TỰ ĐỘNG THEO ĐỘ SÁNG ẢNH THẬT (không phụ thuộc đang bật
@@ -520,9 +511,6 @@ body.has-custom-bg.bg-photo-light .badge-status { background: rgba(255,255,255,0
     .widget-tabs button { padding: 10px 16px; } /* tăng vùng chạm cho ngón tay */
 }
 
-@media (max-width: 380px) {
-    .stat-divider { margin: 0 12px; }
-}
 
 /* =========================================================================
    HERO REFRESH — chỉnh thứ bậc thông tin (nạp CUỐI file nên thắng các rule cũ cùng độ đặc hiệu)
