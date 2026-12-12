@@ -181,7 +181,7 @@ html:has(body.light-mode) { background-color: #eef0f5; }
     body.light-mode .desktop-environment .main-glass-dashboard {
         background: none !important; border: 0 !important; box-shadow: none !important;
         backdrop-filter: none !important; -webkit-backdrop-filter: none !important;
-        padding: 8px 0 0 !important;
+        padding: 8px 4px 0 !important;
     }
     .main-glass-dashboard::before { display: none; }
 
@@ -201,4 +201,11 @@ html:has(body.light-mode) { background-color: #eef0f5; }
     body.has-photo-bg:not(.has-photo-light) .center-title span {
         color: #fff; text-shadow: 0 1px 6px rgba(0, 0, 0, 0.45);
     }
+}
+
+/* iOS mở từ Màn hình chính (status bar trong suốt) tính khung trang thấp hơn màn hình đúng bằng thanh giờ
+   -> hở 1 dải màu nền ở đáy. Kéo <html> cao thêm đúng phần đó. */
+@media (display-mode: standalone) and (orientation: portrait) and (max-width: 850px) {
+    html { min-height: calc(100% + env(safe-area-inset-top, 0px)); }
+    .desktop-environment { height: 100vh; }
 }

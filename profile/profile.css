@@ -283,3 +283,8 @@ body.light-mode .slider { background: rgba(0,0,0,0.12); }
     .avatar-btn-row .btn-pill { padding: 8px 14px; font-size: 0.8rem; }
     .toggle-inner-box { flex-direction: column; align-items: flex-start; gap: 12px; }
 }
+/* iOS mở từ Màn hình chính (status bar trong suốt) tính khung trang thấp hơn màn hình đúng bằng thanh giờ
+   -> hở 1 dải màu nền ở đáy. Kéo <html> cao thêm đúng phần đó. */
+@media (display-mode: standalone) and (orientation: portrait) and (max-width: 850px) {
+    html { min-height: calc(100% + env(safe-area-inset-top, 0px)); }
+}
