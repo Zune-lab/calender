@@ -253,9 +253,8 @@ if (window.matchMedia) {
 
 // ---------------------------------------------------------
 // VÙNG TRÊN CÙNG (thanh trạng thái / tai thỏ trên iPhone) — NGUỒN DUY NHẤT cho cả 3 trang.
-// Dải xám/trắng ở trên cùng có 2 nguyên nhân: (1) thiếu apple-mobile-web-app-status-bar-style=black-translucent
-// (iOS tự tô thanh trạng thái, đã thêm meta ở 3 file HTML); (2) <html> có background-color sáng riêng nên nền của body
-// không lan ra dưới thanh trạng thái (bg-sync.js giờ gán cùng ảnh cho <html>).
+// Thanh trạng thái để "default" (iOS tự tô, không phủ dải mờ): màu lấy theo <html> và theme-color, nên
+// cập nhật cả 2 theo ảnh nền để thanh liền màu với trang.
 // Hàm này chỉ lo phần màu: theme-color + màu nền <html> theo chế độ sáng/tối, rồi theo MÀU TRUNG BÌNH dải trên cùng của
 // ảnh nền tuỳ chỉnh nếu có (bg-sync.js -> measureImageStats) để lúc ảnh chưa tải / khi kéo giãn vẫn liền màu với ảnh.
 // KHÔNG còn lớp mờ riêng đè lên thanh trạng thái (lớp đó chính là "mảng" lạ ở trên).

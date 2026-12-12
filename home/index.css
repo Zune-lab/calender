@@ -688,8 +688,3 @@ body.has-custom-bg .bg-text { opacity: 0.14; }
 .hero-countdown.live,
 .hero-countdown.soon,
 .hero-break.now { border-color: color-mix(in srgb, var(--accent) 55%, var(--hero-ink)); }
-/* iOS mở từ Màn hình chính (status bar trong suốt) tính khung trang thấp hơn màn hình đúng bằng thanh giờ
-   -> hở 1 dải màu nền ở đáy. Kéo <html> cao thêm đúng phần đó. */
-@media (display-mode: standalone) and (orientation: portrait) and (max-width: 850px) {
-    html { min-height: calc(100% + env(safe-area-inset-top, 0px)); }
-}

@@ -207,10 +207,3 @@ html:has(body.light-mode) { background-color: #eef0f5; }
     .desktop-environment .dashboard-topbar .center-title h2 { color: var(--text-main) !important; text-shadow: none !important; }
     .desktop-environment .dashboard-topbar .clock-widget p { color: var(--text-muted) !important; text-shadow: none !important; }
 }
-
-/* iOS mở từ Màn hình chính (status bar trong suốt) tính khung trang thấp hơn màn hình đúng bằng thanh giờ
-   -> hở 1 dải màu nền ở đáy. Kéo <html> cao thêm đúng phần đó. */
-@media (display-mode: standalone) and (orientation: portrait) and (max-width: 850px) {
-    html { min-height: calc(100% + env(safe-area-inset-top, 0px)); }
-    .desktop-environment { height: 100vh; }
-}
