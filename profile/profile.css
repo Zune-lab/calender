@@ -58,8 +58,15 @@ body {
    giữ dính thì chữ sẽ đè lên nội dung khi cuộn. */
 @media (max-width: 850px) {
     .profile-topbar { position: relative; background: none; }
-    /* Chữ tiêu đề trắng như Trang chủ, trừ khi ảnh rất sáng (!important để thắng màu profile.js gán inline) */
-    body.has-photo-bg:not(.has-photo-light) { --topbar-text: #ffffff !important; --topbar-muted: rgba(255, 255, 255, 0.8) !important; }
+    /* Tiêu đề nằm trên 1 thẻ kính -> chữ đọc được trên mọi ảnh nền (!important để thắng màu profile.js gán inline) */
+    .profile-topbar {
+        width: 90%; margin: calc(env(safe-area-inset-top, 0px) + 12px) auto 0; padding: 14px;
+        border-radius: 24px; background: rgba(20, 22, 28, 0.62); border: 1px solid rgba(255, 255, 255, 0.14);
+        backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+    }
+    body.light-mode .profile-topbar { background: rgba(255, 255, 255, 0.78); border-color: rgba(255, 255, 255, 0.9); }
+    body { --topbar-text: var(--text-main) !important; --topbar-muted: var(--text-muted) !important; }
+    .topbar-titles h1, .topbar-titles p { text-shadow: none; }
 }
 .topbar-left { display: flex; align-items: center; gap: 16px; }
 .topbar-shortcuts { display: flex; align-items: center; gap: 10px; }
@@ -275,7 +282,7 @@ body.light-mode .slider { background: rgba(0,0,0,0.12); }
 }
 
 @media (max-width: 480px) {
-    .profile-topbar { padding: calc(18px + env(safe-area-inset-top, 0px)) 5% 18px; flex-wrap: wrap; gap: 12px; }
+    .profile-topbar { padding: 14px; flex-wrap: wrap; gap: 12px; }
     .topbar-shortcuts { order: 3; width: 100%; justify-content: flex-start; gap: 8px; }
     .profile-shell { padding: 10px 5% 60px; gap: 16px; }
     .profile-card { padding: 20px; }

@@ -27,9 +27,6 @@
 
     function notifyChange(active, isLightBg) {
         cachedIsLightBg = !!active && !!isLightBg;
-        // Cho CSS của Lịch/Hồ Sơ (điện thoại) chọn màu chữ tiêu đề giống Trang chủ.
-        document.body.classList.toggle('has-photo-bg', !!active);
-        document.body.classList.toggle('has-photo-light', cachedIsLightBg);
         window.dispatchEvent(new CustomEvent('customBackgroundChange', { detail: { active: !!active, isLightBg: cachedIsLightBg } }));
     }
 

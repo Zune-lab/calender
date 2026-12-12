@@ -194,13 +194,18 @@ html:has(body.light-mode) { background-color: #eef0f5; }
     body.light-mode #tab-planner.tab-pane,
     body.light-mode #tab-settings.tab-pane { background: rgba(255, 255, 255, 0.65); }
 
-    /* Đồng hồ + tiêu đề nằm thẳng trên nền: chữ trắng như Trang chủ, trừ khi ảnh rất sáng */
-    body.has-photo-bg:not(.has-photo-light) .clock-widget h1,
-    body.has-photo-bg:not(.has-photo-light) .clock-widget p,
-    body.has-photo-bg:not(.has-photo-light) .center-title h2,
-    body.has-photo-bg:not(.has-photo-light) .center-title span {
-        color: #fff; text-shadow: 0 1px 6px rgba(0, 0, 0, 0.45);
+    /* Đầu trang nằm trên 1 thẻ kính như thẻ chọn tuần -> chữ đọc được trên mọi ảnh nền.
+       Kính đặt ở ::before để menu tài khoản bên trong không bị nhốt/che. */
+    .desktop-environment .dashboard-topbar { position: relative; z-index: 120; isolation: isolate; padding: 10px 12px; }
+    .desktop-environment .dashboard-topbar::before {
+        content: ''; position: absolute; inset: 0; z-index: -1; border-radius: 24px;
+        background: rgba(20, 22, 28, 0.62); border: 1px solid rgba(255, 255, 255, 0.14);
+        backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
     }
+    body.light-mode .desktop-environment .dashboard-topbar::before { background: rgba(255, 255, 255, 0.78); border-color: rgba(255, 255, 255, 0.9); }
+    .desktop-environment .dashboard-topbar .clock-widget h1,
+    .desktop-environment .dashboard-topbar .center-title h2 { color: var(--text-main) !important; text-shadow: none !important; }
+    .desktop-environment .dashboard-topbar .clock-widget p { color: var(--text-muted) !important; text-shadow: none !important; }
 }
 
 /* iOS mở từ Màn hình chính (status bar trong suốt) tính khung trang thấp hơn màn hình đúng bằng thanh giờ
