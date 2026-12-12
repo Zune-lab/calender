@@ -54,6 +54,13 @@ body {
        scrim như ban đầu — màu/độ đậm của lớp này đã được profile.js tính theo ảnh nền rồi. */
     background: linear-gradient(to bottom, var(--topbar-scrim) 65%, transparent);
 }
+/* Điện thoại: giống Trang chủ — không có dải tối riêng ở trên. Bỏ sticky vì không còn nền che,
+   giữ dính thì chữ sẽ đè lên nội dung khi cuộn. */
+@media (max-width: 850px) {
+    .profile-topbar { position: relative; background: none; }
+    /* Chữ tiêu đề trắng như Trang chủ, trừ khi ảnh rất sáng (!important để thắng màu profile.js gán inline) */
+    body.has-photo-bg:not(.has-photo-light) { --topbar-text: #ffffff !important; --topbar-muted: rgba(255, 255, 255, 0.8) !important; }
+}
 .topbar-left { display: flex; align-items: center; gap: 16px; }
 .topbar-shortcuts { display: flex; align-items: center; gap: 10px; }
 /* CÙNG CÔNG THỨC NEO 2 ĐIỂM VỚI index.css/calendar-*.css: sàn tại ~500px, trần tại ~2200px —

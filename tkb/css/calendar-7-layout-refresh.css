@@ -172,3 +172,33 @@ html:has(body.light-mode) { background-color: #eef0f5; }
     }
     .main-glass-dashboard { height: 100%; max-height: none; min-height: 0; }
 }
+
+/* =========================================================
+   ĐIỆN THOẠI: đồng bộ với Trang chủ — không có tấm kính lớn bọc ngoài, chỉ còn các thẻ nằm thẳng trên nền
+   ========================================================= */
+@media (max-width: 760px) {
+    .desktop-environment .main-glass-dashboard,
+    body.light-mode .desktop-environment .main-glass-dashboard {
+        background: none !important; border: 0 !important; box-shadow: none !important;
+        backdrop-filter: none !important; -webkit-backdrop-filter: none !important;
+        padding: 8px 0 0 !important;
+    }
+    .main-glass-dashboard::before { display: none; }
+
+    /* Các tab không có thẻ riêng -> mỗi tab là 1 thẻ, để chữ vẫn đọc được */
+    #tab-exams.tab-pane, #tab-planner.tab-pane, #tab-settings.tab-pane {
+        background: rgba(20, 22, 28, 0.6); border-radius: 28px;
+        backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+    }
+    body.light-mode #tab-exams.tab-pane,
+    body.light-mode #tab-planner.tab-pane,
+    body.light-mode #tab-settings.tab-pane { background: rgba(255, 255, 255, 0.65); }
+
+    /* Đồng hồ + tiêu đề nằm thẳng trên nền: chữ trắng như Trang chủ, trừ khi ảnh rất sáng */
+    body.has-photo-bg:not(.has-photo-light) .clock-widget h1,
+    body.has-photo-bg:not(.has-photo-light) .clock-widget p,
+    body.has-photo-bg:not(.has-photo-light) .center-title h2,
+    body.has-photo-bg:not(.has-photo-light) .center-title span {
+        color: #fff; text-shadow: 0 1px 6px rgba(0, 0, 0, 0.45);
+    }
+}
