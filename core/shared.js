@@ -272,6 +272,15 @@ function setThemeColorMeta(color) {
     if (meta.getAttribute('content') !== color) meta.setAttribute('content', color);
 }
 
+// iOS (status bar "default") tô thanh trạng thái theo màu nền <body>, nên phải gán cả <body> lẫn <html>.
+// '' = trả về màu trong CSS. 'important' để thắng rule nền của chế độ sáng/tối.
+function setPageBaseColor(color) {
+    [document.documentElement, document.body].forEach((el) => {
+        if (color) el.style.setProperty('background-color', color, 'important');
+        else el.style.removeProperty('background-color');
+    });
+}
+
 function syncStatusBarArea() {
     if (!document.body) { document.addEventListener('DOMContentLoaded', syncStatusBarArea, { once: true }); return; }
     const isLight = document.body.classList.contains('light-mode');
@@ -279,15 +288,15 @@ function syncStatusBarArea() {
     const seq = ++_statusBarSeq;
 
     setThemeColorMeta(isLight ? STATUS_BAR_THEME_COLOR.light : STATUS_BAR_THEME_COLOR.dark);
-    // Không có ảnh nền tuỳ chỉnh: trả màu nền <html> về CSS (tối/sáng theo theme).
-    if (!bgUrl) document.documentElement.style.backgroundColor = '';
+    // Không có ảnh nền tuỳ chỉnh: trả màu nền về CSS (tối/sáng theo theme).
+    if (!bgUrl) setPageBaseColor('');
 
     if (bgUrl && typeof window.measureImageStats === 'function') {
         window.measureImageStats(bgUrl, 0.06).then((st) => { // 6% trên cùng của ảnh = đúng phần nằm dưới thanh trạng thái
             if (seq !== _statusBarSeq || !st) return;
             const c = 'rgb(' + st.r + ', ' + st.g + ', ' + st.b + ')';
             setThemeColorMeta(c);
-            document.documentElement.style.backgroundColor = c;
+            setPageBaseColor(c);
         });
     }
 }
