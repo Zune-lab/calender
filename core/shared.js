@@ -107,8 +107,12 @@ function defaultSemesterStartDate() {
 
 // Tên môn gốc (bỏ phần "- nhóm", "(thực hành)"...) viết thường — dùng làm khoá gộp môn/màu môn.
 // Trước đây đoạn split('-')[0].split('(')[0].trim().toLowerCase() bị chép tay ở ~10 chỗ.
+// Chỉ bỏ hậu tố thực hành / lý thuyết / nhóm / tổ. GIỮ "(1)", "(2)", "- an ninh II" vì đó là các môn khác nhau.
+const SUBJECT_SUFFIX_RE = /\s*(?:\(\s*(?:thực hành|lý thuyết|th|lt|nhóm[^)]*|tổ[^)]*)\s*\)|-\s*(?:thực hành|lý thuyết|th|lt|n\d+|nhóm\s*\d+|tổ\s*\d+))\s*$/i;
 function baseSubjectLabel(name) {
-    return String(name || '').split('-')[0].split('(')[0].trim();
+    let label = String(name || '').normalize('NFC').trim();
+    while (SUBJECT_SUFFIX_RE.test(label)) label = label.replace(SUBJECT_SUFFIX_RE, '').trim();
+    return label;
 }
 function baseSubjectKey(name) {
     return baseSubjectLabel(name).toLowerCase();
@@ -471,7 +475,6 @@ const STORAGE_KEYS = {
     wallpaperSize: 'wallpaperSize',
     plannerNotifLeadMin: 'plannerNotifLeadMin',
     plannerNotifEnabled: 'plannerNotifEnabled',
-    plannerCleanupDay: 'plannerCleanupDay',
     plannerNotifiedIds: 'plannerNotifiedIds',
     plannerAlarmFiredIds: 'plannerAlarmFiredIds',
     deadlineNotifiedIds: 'deadlineNotifiedIds',

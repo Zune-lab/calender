@@ -16,5 +16,5 @@ alter table public.wallpaper_tokens enable row level security;
 drop policy if exists "wallpaper_tokens_own" on public.wallpaper_tokens;
 create policy "wallpaper_tokens_own" on public.wallpaper_tokens
     for all to authenticated
-    using (auth.uid() = user_id)
-    with check (auth.uid() = user_id);
+    using (user_id = (select auth.uid()))
+    with check (user_id = (select auth.uid()));

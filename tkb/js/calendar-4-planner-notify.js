@@ -59,6 +59,18 @@ async function plannerSyncLeadToServer() {
     } catch (e) { /* bỏ qua */ }
 }
 
+// Lúc mở app: số đã lưu trên server là bản đúng -> kéo về máy. Chỉ đẩy lên khi server chưa có mà máy này đã từng chọn,
+// kẻo máy chưa chọn gì ghi đè mặc định 5 phút lên lựa chọn làm ở máy khác.
+async function plannerPullLeadFromServer() {
+    try {
+        if (typeof currentUser === 'undefined' || !currentUser || !sbClient) return;
+        const { data, error } = await sbClient.from('user_settings').select('notif_lead_min').eq('user_id', currentUser.id).maybeSingle();
+        if (error) return;
+        if (data && data.notif_lead_min > 0) lsSet(STORAGE_KEYS.plannerNotifLeadMin, data.notif_lead_min);
+        else if (lsGet(STORAGE_KEYS.plannerNotifLeadMin)) await plannerSyncLeadToServer();
+    } catch (e) { /* bỏ qua */ }
+}
+
 // iPhone chỉ cho web push khi app được "Thêm vào Màn hình chính" và mở từ icon đó (iOS 16.4+).
 function plannerIsIOS() {
     return /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
@@ -85,7 +97,6 @@ window.sendTestPush = async function() {
     try {
         const ok = await plannerSubscribePush(); // đảm bảo thiết bị này đã nằm trong push_subscriptions
         if (!ok) { say('Không đăng ký được thiết bị nhận push (xem Console). Thử tắt rồi bật lại công tắc Thông báo.'); return; }
-        await plannerSyncLeadToServer();
         const { data, error } = await sbClient.functions.invoke('planner-push-cron', { body: { test: true } });
         if (error) {
             say('Không gọi được máy chủ push: ' + (error.message || error) + '. Có thể chưa deploy function "planner-push-cron" (xem supabase/push_setup.sql).');
@@ -185,7 +196,7 @@ async function plannerSubscribePush() {
             auth: json.keys.auth,
         }, { onConflict: 'endpoint' });
         if (error) { console.warn('[PlannerPush] Lỗi lưu subscription:', error.message); return false; }
-        plannerSyncLeadToServer();
+        await plannerPullLeadFromServer();
         return true;
     } catch (e) {
         console.warn('[PlannerPush] Không đăng ký được push:', e.message);

@@ -41,7 +41,13 @@ fun parsePeriodRange(timeSlot: String): PeriodRange? {
     return PeriodRange(s, e)
 }
 
-fun baseSubjectLabel(name: String): String = name.split("-")[0].split("(")[0].trim()
+// Cùng quy tắc với web (core/shared.js): chỉ bỏ hậu tố thực hành / lý thuyết / nhóm / tổ.
+private val subjectSuffix = Regex("""\s*(?:\(\s*(?:thực hành|lý thuyết|th|lt|nhóm[^)]*|tổ[^)]*)\s*\)|-\s*(?:thực hành|lý thuyết|th|lt|n\d+|nhóm\s*\d+|tổ\s*\d+))\s*${'$'}""", RegexOption.IGNORE_CASE)
+fun baseSubjectLabel(name: String): String {
+    var label = java.text.Normalizer.normalize(name, java.text.Normalizer.Form.NFC).trim()
+    while (subjectSuffix.containsMatchIn(label)) label = label.replace(subjectSuffix, "").trim()
+    return label
+}
 fun baseSubjectKey(name: String): String = baseSubjectLabel(name).lowercase()
 
 /** Thứ theo quy ước web: Thứ 2 = 2 ... Thứ 7 = 7, Chủ nhật = 8. */

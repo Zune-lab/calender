@@ -52,8 +52,13 @@ func parsePeriodRange(_ timeSlot: String) -> PeriodRange? {
 }
 
 func baseSubjectLabel(_ name: String) -> String {
-    let first = name.components(separatedBy: "-")[0].components(separatedBy: "(")[0]
-    return first.trimmingCharacters(in: .whitespacesAndNewlines)
+    // Cùng quy tắc với web (core/shared.js): chỉ bỏ hậu tố thực hành / lý thuyết / nhóm / tổ.
+    let suffix = #"\s*(?:\(\s*(?:thực hành|lý thuyết|th|lt|nhóm[^)]*|tổ[^)]*)\s*\)|-\s*(?:thực hành|lý thuyết|th|lt|n\d+|nhóm\s*\d+|tổ\s*\d+))\s*$"#
+    var label = name.precomposedStringWithCanonicalMapping.trimmingCharacters(in: .whitespacesAndNewlines)
+    while let r = label.range(of: suffix, options: [.regularExpression, .caseInsensitive]) {
+        label = String(label[..<r.lowerBound]).trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+    return label
 }
 func baseSubjectKey(_ name: String) -> String { baseSubjectLabel(name).lowercased() }
 

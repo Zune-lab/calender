@@ -41,7 +41,7 @@ alter table public.push_log enable row level security;
 alter table public.push_subscriptions enable row level security;
 drop policy if exists "own_rows" on public.push_subscriptions;
 create policy "own_rows" on public.push_subscriptions for all to authenticated
-  using (user_id = auth.uid()) with check (user_id = auth.uid());
+  using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()));
 
 -- Lịch chạy: MỖI PHÚT gọi Edge Function. (anon key là public, đủ để qua kiểm tra JWT của Edge Function.)
 select cron.unschedule(jobid) from cron.job where jobname = 'planner-push-cron';
