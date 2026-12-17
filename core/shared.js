@@ -604,6 +604,24 @@ async function getSessionOrOffline(client) {
     return { session: null, offline: false };
 }
 
+// Mật khẩu có nằm trong danh sách đã bị lộ không (HaveIBeenPwned). Chỉ gửi 5 ký tự đầu của mã băm SHA-1, mật khẩu không
+// rời khỏi máy. Lỗi mạng -> coi như không lộ để không chặn đăng ký. (Supabase chỉ có sẵn tính năng này từ gói Pro.)
+async function isPasswordLeaked(password) {
+    try {
+        const buf = await crypto.subtle.digest('SHA-1', new TextEncoder().encode(password));
+        const hash = [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('').toUpperCase();
+        const ctl = new AbortController();
+        const timer = setTimeout(() => ctl.abort(), 4000);
+        try {
+            const res = await fetch('https://api.pwnedpasswords.com/range/' + hash.slice(0, 5), { signal: ctl.signal, headers: { 'Add-Padding': 'true' } });
+            if (!res.ok) return false;
+            const suffix = hash.slice(5);
+            // dòng "HẬU_TỐ:SỐ_LẦN"; dòng đệm có số lần = 0
+            return (await res.text()).split('\n').some((line) => { const [s, n] = line.trim().split(':'); return s === suffix && Number(n) > 0; });
+        } finally { clearTimeout(timer); }
+    } catch (e) { return false; }
+}
+
 // Số tuần tối đa của 1 học kỳ (lưới chọn tuần, mảng bitmap tuần của import Excel...).
 const MAX_SEMESTER_WEEKS = 20;
 

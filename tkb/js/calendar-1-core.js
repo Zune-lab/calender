@@ -401,6 +401,10 @@ window.handleAuth = async function(e) {
     let result;
     try {
         const cleanEmail = email.trim();
+        if (authMode === 'register' && await isPasswordLeaked(password)) {
+            errorEl.innerText = 'Mật khẩu này đã từng bị lộ trên mạng. Hãy chọn mật khẩu khác.';
+            return;
+        }
         result = authMode === 'login' ? await sbClient.auth.signInWithPassword({ email: cleanEmail, password }) : await sbClient.auth.signUp({ email: cleanEmail, password });
     } catch (err) {
         result = { error: { message: 'Không kết nối được máy chủ. Vui lòng kiểm tra mạng rồi thử lại.' } };
