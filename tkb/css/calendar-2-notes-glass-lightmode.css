@@ -503,6 +503,15 @@ body.light-mode .planner-day-col.is-past-col::before { background: rgba(0,0,0,0.
 }
 .planner-editor-dur-row button:hover { background: rgba(255,255,255,0.12); color: var(--text-main); }
 .planner-editor-dur-row button.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+.planner-editor-repeat { display: flex; flex-direction: column; gap: 6px; }
+.planner-editor-repeat [hidden], .planner-series-apply[hidden] { display: none !important; }
+.planner-repeat-days button { padding: 7px 0; font-size: 0.7rem; }
+.planner-repeat-weeks { display: flex; align-items: center; gap: 8px; color: var(--text-muted); font-size: 0.78rem; font-weight: 700; }
+.planner-repeat-weeks select { flex: 1; width: auto; }
+.planner-series-apply { display: flex; align-items: center; gap: 8px; color: var(--text-muted); font-size: 0.78rem; font-weight: 700; cursor: pointer; }
+.planner-series-apply input { accent-color: var(--accent); }
+.planner-block-repeat { opacity: 0.7; margin-left: 4px; font-size: 0.85em; }
+body.light-mode .planner-repeat-weeks, body.light-mode .planner-series-apply { color: #475569; }
 .planner-quick-actions .glass-btn { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
 .planner-quick-add-btn { background: var(--accent) !important; color: #fff !important; border-color: transparent !important; }
 @media (max-width: 850px) {

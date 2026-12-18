@@ -95,6 +95,29 @@ function parseLocalDateStr(str) {
     return m ? new Date(parseInt(m[1], 10), parseInt(m[2], 10) - 1, parseInt(m[3], 10)) : null;
 }
 
+// ---------------------------------------------------------
+// VIỆC LẶP LẠI trong Kế Hoạch Ngày: sinh danh sách ngày (YYYY-MM-DD) từ ngày bắt đầu, trong `weeks` tuần.
+// mode 'daily' = mọi ngày; 'weekly' = chỉ các thứ trong `weekdays` (T2=1 ... CN=7, cùng quy ước DOW của lưới tuần).
+// Mỗi ngày là 1 dòng daily_plans riêng (cùng series_id) nên push/hình nền/lịch 5 tuần không cần biết gì về lặp lại.
+// Chặn ở PLANNER_MAX_REPEAT_ROWS dòng để 1 lần bấm không tạo ra hàng nghìn bản ghi.
+// ---------------------------------------------------------
+const PLANNER_MAX_REPEAT_ROWS = 200;
+const PLANNER_MAX_REPEAT_WEEKS = 26;
+function expandRepeatDates(startStr, mode, weekdays, weeks) {
+    const start = parseLocalDateStr(startStr);
+    if (!start) return [];
+    if (mode !== 'daily' && mode !== 'weekly') return [startStr];
+    const days = new Set(weekdays || []);
+    const totalDays = Math.min(Math.max(1, Math.floor(Number(weeks)) || 1), PLANNER_MAX_REPEAT_WEEKS) * 7;
+    const out = [];
+    for (let i = 0; i < totalDays && out.length < PLANNER_MAX_REPEAT_ROWS; i++) {
+        const d = new Date(start.getFullYear(), start.getMonth(), start.getDate() + i);
+        const dow = d.getDay() === 0 ? 7 : d.getDay();
+        if (mode === 'daily' || days.has(dow)) out.push(fmtLocalDate(d));
+    }
+    return out;
+}
+
 // Mốc bắt đầu học kỳ mặc định — 1 nơi duy nhất cho cả Dashboard và TKB. TRƯỚC ĐÂY cứng 18/05/2026 nên tài khoản
 // chưa có cài đặt bị tính tuần từ tháng 5 (đã quá 20 tuần). Giờ mặc định là THỨ HAI CỦA TUẦN HIỆN TẠI; khi nhập TKB,
 // mốc thật được dò từ file Excel và lưu vào user_settings (xem calendar-1-core.js).

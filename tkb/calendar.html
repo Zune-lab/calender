@@ -417,6 +417,39 @@
                             <button type="button" class="priority-btn active" data-priority="normal" style="--p-color:#ffb020">Bình thường</button>
                             <button type="button" class="priority-btn" data-priority="low" style="--p-color:#8b96a5">Không quan trọng lắm</button>
                         </div>
+                        <!-- LẶP LẠI (chỉ hiện khi tạo việc mới): mỗi lần lặp là 1 việc riêng, cùng series_id -->
+                        <div class="planner-editor-repeat" id="planner-editor-repeat">
+                            <div class="planner-editor-dur-row" id="planner-repeat-mode">
+                                <button type="button" data-mode="none" class="active">Không lặp</button>
+                                <button type="button" data-mode="daily">Hằng ngày</button>
+                                <button type="button" data-mode="weekly">Theo thứ</button>
+                            </div>
+                            <div class="planner-editor-dur-row planner-repeat-days" id="planner-repeat-days" hidden>
+                                <button type="button" data-dow="1">T2</button>
+                                <button type="button" data-dow="2">T3</button>
+                                <button type="button" data-dow="3">T4</button>
+                                <button type="button" data-dow="4">T5</button>
+                                <button type="button" data-dow="5">T6</button>
+                                <button type="button" data-dow="6">T7</button>
+                                <button type="button" data-dow="7">CN</button>
+                            </div>
+                            <label class="planner-repeat-weeks" id="planner-repeat-weeks-row" hidden>
+                                <span>Lặp trong</span>
+                                <select id="planner-repeat-weeks" class="planner-editor-time-input">
+                                    <option value="2">2 tuần</option>
+                                    <option value="4" selected>4 tuần</option>
+                                    <option value="8">8 tuần</option>
+                                    <option value="12">12 tuần</option>
+                                    <option value="16">16 tuần</option>
+                                    <option value="26">26 tuần</option>
+                                </select>
+                            </label>
+                        </div>
+                        <!-- Việc thuộc 1 chuỗi lặp: sửa/xoá có thể áp cho cả các lần sau -->
+                        <label class="planner-series-apply" id="planner-series-apply" hidden>
+                            <input type="checkbox" id="planner-apply-series">
+                            <span>Áp dụng cho các lần lặp sau</span>
+                        </label>
                         <div class="planner-editor-actions">
                             <button type="button" class="planner-editor-delete" id="planner-editor-delete" title="Xóa việc này">
                                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path><path d="M10 11v6M14 11v6"></path></svg>

@@ -75,6 +75,21 @@ function initDayPlanner() {
             });
         }
 
+        // Lặp lại: chọn chế độ (không/hằng ngày/theo thứ) + các thứ trong tuần
+        const repeatWrap = document.getElementById('planner-editor-repeat');
+        if (repeatWrap) {
+            repeatWrap.addEventListener('click', (e) => {
+                const btn = /** @type {HTMLElement | null} */ (/** @type {Element} */ (e.target).closest('button'));
+                if (!btn) return;
+                if (btn.dataset.mode) {
+                    repeatWrap.querySelectorAll('#planner-repeat-mode button').forEach(b => b.classList.toggle('active', b === btn));
+                    plannerSyncRepeatUi(btn.dataset.mode);
+                } else if (btn.dataset.dow) {
+                    btn.classList.toggle('active');
+                }
+            });
+        }
+
         const saveBtn = document.getElementById('planner-editor-save');
         const delBtn = document.getElementById('planner-editor-delete');
         const titleInput = document.getElementById('planner-editor-title');
@@ -270,7 +285,7 @@ async function loadPlannerBlocks() {
         (data || []).forEach(r => {
             const key = r.plan_date;
             if (!plannerBlocksByDate[key]) plannerBlocksByDate[key] = [];
-            plannerBlocksByDate[key].push({ id: r.id, title: r.title || '', start_min: r.start_min, end_min: r.end_min, color: r.color || PLANNER_COLORS[0], priority: r.priority || 'normal', is_done: !!r.is_done });
+            plannerBlocksByDate[key].push({ id: r.id, title: r.title || '', start_min: r.start_min, end_min: r.end_min, color: r.color || PLANNER_COLORS[0], priority: r.priority || 'normal', is_done: !!r.is_done, series_id: r.series_id || null });
         });
     }
     renderPlannerBlocks();
@@ -441,7 +456,7 @@ function buildPlannerBlockEl(b, dateStr) {
         </button>
         <div class="planner-block-body">
             <span class="planner-block-time">${plannerFmtHM(b.start_min)} - ${plannerFmtHM(b.end_min)}</span>
-            <span class="planner-block-title"><span class="priority-dot" style="background:${getPriorityInfo(b.priority).color}" title="${getPriorityInfo(b.priority).label}"></span>${escapeHtml(b.title) || 'Việc chưa đặt tên'}</span>
+            <span class="planner-block-title"><span class="priority-dot" style="background:${getPriorityInfo(b.priority).color}" title="${getPriorityInfo(b.priority).label}"></span>${escapeHtml(b.title) || 'Việc chưa đặt tên'}${b.series_id ? '<span class="planner-block-repeat" title="Việc lặp lại">↻</span>' : ''}</span>
         </div>
         <div class="planner-block-handle bottom" data-handle="bottom"></div>
     `;
