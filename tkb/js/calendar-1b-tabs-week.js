@@ -41,9 +41,7 @@ window.logout = async function() {
         lsSet(STORAGE_KEYS.targetTab, /** @type {HTMLElement} */ (activeTabLi).dataset.tab || 'timetable');
     }
 
-    await removePushSubscriptionFor(sbClient); // trước signOut để còn quyền xoá subscription
-    OfflineStore.clear(); // xoá bản sao dữ liệu offline TRƯỚC signOut (để sự kiện hết phiên không bị coi là "mất mạng")
-    await sbClient.auth.signOut(); 
+    await signOutAndClear(sbClient);
 }
 
 // Tiêu đề header theo từng tab (trước đây khai báo riêng trong applyTargetTabInstant, còn switchTab

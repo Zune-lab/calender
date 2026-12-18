@@ -12,12 +12,8 @@ window.goToTab = function(tabName) {
 
 window.logout = async () => {
     try {
-        if (dashClient) {
-            await removePushSubscriptionFor(dashClient); // trước signOut, khi còn quyền xoá dòng subscription
-            await dashClient.auth.signOut();
-        }
+        await signOutAndClear(dashClient);
     } catch (e) { console.warn('[Dashboard] Đăng xuất gặp lỗi (vẫn chuyển trang):', e && e.message); }
-    OfflineStore.clear(); // xoá bản sao dữ liệu offline của tài khoản này khỏi thiết bị
     navigateWithFade(appUrl('calendar'));
 };
 

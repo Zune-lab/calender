@@ -285,6 +285,13 @@ function setPageBaseColor(color) {
     });
 }
 
+// URL ảnh nền đang áp trên <body> (computed style có thể có NHIỀU lớp: gradient + url ảnh; lấy url() CUỐI CÙNG), hoặc null.
+// Dùng chung cho tính độ tương phản topbar ở TKB và Hồ sơ (trước đây mỗi nơi tự bóc bằng regex riêng).
+function bodyBackgroundImageUrl() {
+    const matches = [...getComputedStyle(document.body).backgroundImage.matchAll(/url\((['"]?)(.*?)\1\)/g)];
+    return matches.length ? matches[matches.length - 1][2] : null;
+}
+
 function syncStatusBarArea() {
     if (!document.body) { document.addEventListener('DOMContentLoaded', syncStatusBarArea, { once: true }); return; }
     const isLight = document.body.classList.contains('light-mode');
@@ -388,6 +395,15 @@ async function removePushSubscriptionFor(client) {
         })();
         await Promise.race([work, new Promise((r) => setTimeout(r, 2500))]);
     } catch (e) { console.warn('[Push] Không gỡ được subscription khi đăng xuất:', e.message); }
+}
+
+// Đăng xuất dùng chung cho Dashboard / TKB / Hồ sơ (trước đây mỗi trang tự viết 1 bản, thứ tự hơi khác nhau):
+// 1) gỡ push subscription khi còn quyền, 2) xoá bản sao offline TRƯỚC signOut (để sự kiện hết phiên không bị coi là
+// "mất mạng"), 3) signOut. Lỗi signOut được ném ra để từng trang tự quyết định (đa số vẫn chuyển trang).
+async function signOutAndClear(client) {
+    if (client) await removePushSubscriptionFor(client);
+    OfflineStore.clear();
+    if (client) await client.auth.signOut();
 }
 
 // ---------------------------------------------------------

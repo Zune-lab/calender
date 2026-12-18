@@ -1,0 +1,68 @@
+/* Bouncing loader dùng chung cho Dashboard và TKB (trước đây chép riêng ở home/index.css và tkb/css/calendar-1-base.css) */
+:root {
+    --dot-size: 20px;
+    --dot-base: #ffffff;
+    --dot-highlight: #ffffff;
+    --shadow-color: rgba(255, 255, 255, 0.35);
+    --shadow-blur: 1px;
+    --cycle: 0.5s;
+    --ease: ease;
+}
+
+.global-loader {
+    position: fixed; inset: 0; width: 100%; height: 100%;
+    z-index: 99999; display: flex; align-items: center; justify-content: center;
+    background: rgba(8, 9, 12, 0.92);
+    contain: strict;
+    transition: opacity 0.3s ease, visibility 0.3s;
+}
+.global-loader.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+.global-loader.hidden .loader__dot, .global-loader.hidden .loader__shadow { animation-play-state: paused; }
+
+.loader { width: 200px; height: 60px; position: relative; z-index: 1; }
+/* FIX "BOUNCE ĐÔI KHI ĐỨNG HÌNH": bản cũ animate trực tiếp `top` + `height` mỗi khung hình ->
+   2 thuộc tính này bắt trình duyệt LAYOUT LẠI (reflow) trên main thread ở từng frame. Khi lúc
+   loading có JS đang bận xử lý (fetch Supabase, dựng TKB...) chiếm main thread, animation kiểu
+   này bị giật/đứng khựng vì phải tranh chấp main thread với JS. Đổi hẳn sang chỉ dùng `transform`
+   (translateY + scale) — thuộc tính này chạy trên compositor/GPU riêng, không phụ thuộc main
+   thread bận hay rảnh, nên dù JS đang xử lý nặng thì các chấm vẫn nảy mượt bình thường.
+   `top: 0` giữ cố định làm vị trí gốc (đỉnh), dùng translateY(45px) để "hạ" đáy chấm xuống 65px
+   (đúng như bản gốc top:60px + height:5px) thay vì đổi top; scale thay cho đổi height. */
+.loader__dot {
+    width: var(--dot-size); height: var(--dot-size); position: absolute; top: 0; border-radius: 50%;
+    background: linear-gradient(135deg, var(--dot-highlight), var(--dot-base));
+    left: 15%; transform-origin: 50% 0;
+    animation: bounce-dot-y var(--cycle) alternate infinite var(--ease),
+               bounce-dot-s var(--cycle) alternate infinite var(--ease);
+    box-shadow: 0 1px 10px rgba(255, 255, 255, 0.35);
+    will-change: transform;
+}
+/* Bản gốc animate top (easing cả chu kỳ) + height (easing 40% đầu) -> 2 easing khác nhau nên 1 thuộc tính
+   transform không tái tạo đúng. Tách 2 animation: `translate` (thay top) + `scale` (thay height),
+   cả hai chạy trên compositor/GPU, không layout lại -> mượt mà chuyển động khớp 100% bản gốc. */
+@keyframes bounce-dot-y {
+    0% { translate: 0 60px; }
+    100% { translate: 0 0; }
+}
+@keyframes bounce-dot-s {
+    0% { scale: 1.7 0.25; }
+    40% { scale: 1 1; }
+    100% { scale: 1 1; }
+}
+.loader__dot:nth-child(2) { left: 45%; animation-delay: 0.2s; }
+.loader__dot:nth-child(3) { left: auto; right: 15%; animation-delay: 0.3s; }
+
+.loader__shadow {
+    width: var(--dot-size); height: 4px; border-radius: 50%; background: var(--shadow-color);
+    position: absolute; top: 62px; transform-origin: 50%; z-index: -1; left: 15%;
+    filter: blur(var(--shadow-blur));
+    animation: bounce-shadow var(--cycle) alternate infinite var(--ease);
+    will-change: transform;
+}
+@keyframes bounce-shadow {
+    0% { transform: scaleX(1.5); }
+    40% { transform: scaleX(1); opacity: .7; }
+    100% { transform: scaleX(.2); opacity: .4; }
+}
+.loader__shadow:nth-child(4) { left: 45%; animation-delay: 0.2s; }
+.loader__shadow:nth-child(5) { left: auto; right: 15%; animation-delay: 0.3s; }

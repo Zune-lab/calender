@@ -17,7 +17,7 @@ Original repository: https://github.com/Zune-lab/calender
 
 ```
 index.html, sw.js, manifest.json   # phải nằm ở gốc: URL trang chủ + phạm vi (scope) của service worker
-core/      # dùng chung mọi trang: shared.js, bg-sync.js, supabase-config.js, fonts.css, globals.d.ts (kiểu, chỉ để typecheck)
+core/      # dùng chung mọi trang: shared.js, bg-sync.js, supabase-config.js, fonts.css, loader.css (loader dùng chung), globals.d.ts (kiểu, chỉ để typecheck)
 assets/    # icon ứng dụng (192/512/maskable)
 home/      # trang Dashboard: index.css + index*.js (chia theo mảng: schedule, shell, hero, boot)
 tkb/       # trang Thời khóa biểu: calendar.html, js/, css/, assets/ (ảnh công tắc), 404-error-face.html

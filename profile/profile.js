@@ -93,10 +93,9 @@ window.addEventListener('customBackgroundChange', () => {
 // không đụng vào màu thanh.
 // ==========================================
 function updateTopbarScrimFromBg() {
-    const bgImage = getComputedStyle(document.body).backgroundImage;
-    const match = bgImage.match(/url\(["']?(.*?)["']?\)/);
+    const bgUrl = bodyBackgroundImageUrl();
 
-    if (!match) {
+    if (!bgUrl) {
         // Không có ảnh nền tuỳ chỉnh (chỉ có gradient hoặc trống) -> bỏ override, trả lại
         // đúng giá trị mặc định theo theme mà :root / .light-mode đã định nghĩa sẵn.
         document.body.style.removeProperty('--topbar-scrim');
@@ -107,7 +106,7 @@ function updateTopbarScrimFromBg() {
 
     if (!window.measureImageStats) return;
     // Ảnh CORS không đọc được pixel -> null -> giữ nguyên màu scrim mặc định thay vì làm vỡ trang.
-    window.measureImageStats(match[1]).then((st) => {
+    window.measureImageStats(bgUrl).then((st) => {
         if (!st) return;
         // Thanh topbar = đúng màu trung bình của ảnh, không pha gì thêm.
         document.body.style.setProperty('--topbar-scrim', `rgba(${st.r}, ${st.g}, ${st.b}, 0.6)`);
@@ -234,13 +233,7 @@ window.logoutFromProfile = async function() {
     const msg = profileDirty ? 'Bạn có thay đổi chưa lưu. Vẫn đăng xuất?' : 'Đăng xuất khỏi tài khoản?';
     if (!confirm(msg)) return;
     profileDirty = false; // bỏ cảnh báo beforeunload vì người dùng đã chủ động xác nhận
-    try {
-        if (window._sbClient) {
-            await removePushSubscriptionFor(window._sbClient);
-            OfflineStore.clear(); // xoá bản sao dữ liệu offline của tài khoản này
-            await window._sbClient.auth.signOut();
-        }
-    } catch (e) {}
+    try { await signOutAndClear(window._sbClient); } catch (e) {}
     window.location.href = appUrl('calendar');
 };
 window.addEventListener('beforeunload', (e) => {

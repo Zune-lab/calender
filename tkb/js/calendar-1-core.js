@@ -233,16 +233,12 @@ function scheduleTopbarContrastUpdate() {
 }
 
 function updateTopbarContrast() {
-    const bgImage = getComputedStyle(document.body).backgroundImage;
-    // backgroundImage có thể là NHIỀU lớp (gradient trang trí mặc định + url ảnh người dùng),
-    // url() luôn nằm cuối cùng nếu bg-sync.js chèn thêm layer/ hoặc là lớp duy nhất nếu ảnh
-    // được gán trực tiếp thay thế toàn bộ -> tìm match url(...) CUỐI CÙNG trong chuỗi cho chắc.
-    const matches = [...bgImage.matchAll(/url\((['"]?)(.*?)\1\)/g)];
-    if (matches.length === 0) {
+    // bodyBackgroundImageUrl() (shared.js): lấy url() CUỐI CÙNG trong backgroundImage (có thể nhiều lớp).
+    const url = bodyBackgroundImageUrl();
+    if (!url) {
         document.body.classList.remove('bg-is-light');
         return;
     }
-    const url = matches[matches.length - 1][2];
 
     // Dùng chung bộ đo của bg-sync.js (chỉ lấy dải TRÊN CÙNG ~28% — đúng chỗ .dashboard-topbar nằm đè).
     // Ảnh CORS không đọc được pixel / ảnh lỗi -> null -> giữ màu chữ mặc định.
