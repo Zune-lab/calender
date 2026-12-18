@@ -68,6 +68,7 @@ actor SupabaseAPI {
         let (code, data) = try await send(try authRequest("/auth/v1/token?grant_type=refresh_token", ["refresh_token": cur.refreshToken]))
         switch code {
         case 200..<300: return try parseSession(data)
+        case 408, 429: throw APIError.network // bị giới hạn tốc độ: giữ phiên, thử lại sau
         case 400..<500: signOutLocal(); throw APIError.authExpired
         default: throw APIError.network
         }

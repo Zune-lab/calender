@@ -70,6 +70,7 @@ class SupabaseApi(private val store: SessionStore) {
             .header("apikey", Config.SUPABASE_KEY).post(body).build())
         return when {
             code in 200..299 -> parseSession(text)
+            code == 408 || code == 429 -> throw NetworkException("Máy chủ đang giới hạn tốc độ ($code), thử lại sau")
             code in 400..499 -> { signOutLocal(); throw AuthExpiredException() }
             else -> throw NetworkException("Máy chủ tạm thời gián đoạn ($code)")
         }

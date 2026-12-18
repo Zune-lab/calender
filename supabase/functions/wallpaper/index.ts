@@ -52,7 +52,8 @@ Deno.serve(async (req) => {
 
     const width = clamp(parseInt(url.searchParams.get("w") || "1170", 10) || 1170, 600, 3000);
     const height = clamp(parseInt(url.searchParams.get("h") || "2532", 10) || 2532, 800, 4000);
-    const tz = clamp(parseFloat(url.searchParams.get("tz") || "7"), -12, 14);
+    const tzRaw = parseFloat(url.searchParams.get("tz") || "7");
+    const tz = clamp(Number.isFinite(tzRaw) ? tzRaw : 7, -12, 14); // tz không phải số -> mặc định UTC+7 thay vì lỗi 500
     const accentParam = (url.searchParams.get("accent") || "").replace("#", "");
     const accent = /^[0-9a-fA-F]{6}$/.test(accentParam) ? "#" + accentParam : undefined;
 

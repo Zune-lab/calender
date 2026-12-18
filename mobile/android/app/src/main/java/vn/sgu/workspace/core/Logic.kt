@@ -26,7 +26,7 @@ fun sguPeriodEndMin(p: Int): Int? = SGU_PERIOD_TIMES[p]?.let { hmToMinutes(it.se
 
 fun fmtMinutesHM(min: Int): String {
     val m = min.coerceIn(0, 1440)
-    return "%02d:%02d".format(m / 60, m % 60)
+    return "%02d:%02d".format(java.util.Locale.ROOT, m / 60, m % 60)
 }
 
 private val PERIOD_RE = Regex("""Tiết\s*(\d+)(?:\s*-\s*(\d+))?""", RegexOption.IGNORE_CASE)
