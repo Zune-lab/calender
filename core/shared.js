@@ -570,7 +570,6 @@ function showOfflineBadge() {
     _offlineBadgeEl.classList.remove('online');
     _offlineBadgeEl.textContent = '⚠ Đang offline — xem dữ liệu đã lưu (chỉ đọc)';
 }
-function hideOfflineBadge() { if (_offlineBadgeEl) { _offlineBadgeEl.remove(); _offlineBadgeEl = null; } }
 window.addEventListener('offline', () => { if (OfflineStore.getUser()) showOfflineBadge(); });
 window.addEventListener('online', () => {
     if (!_offlineBadgeEl) return;

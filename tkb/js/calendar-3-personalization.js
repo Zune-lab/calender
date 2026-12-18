@@ -200,14 +200,18 @@ window.changeWeek = function(step) {
     }
 }
 
-document.addEventListener('click', function(e) {
-    const container = document.getElementById('week-dropdown-container');
-    const dropdown = document.getElementById('week-options-list');
-    if (container && dropdown && !container.contains(/** @type {Node} */ (e.target))) {
-        dropdown.classList.add('hidden-dropdown');
-        container.classList.remove('open');
-    }
-});
+// Đóng dropdown tuỳ chỉnh khi bấm ra ngoài (dùng chung cho ô chọn Tuần học và ô Báo trước)
+function closeDropdownOnOutsideClick(containerId, listId) {
+    document.addEventListener('click', function(e) {
+        const container = document.getElementById(containerId);
+        const list = document.getElementById(listId);
+        if (container && list && !container.contains(/** @type {Node} */ (e.target))) {
+            list.classList.add('hidden-dropdown');
+            container.classList.remove('open');
+        }
+    });
+}
+closeDropdownOnOutsideClick('week-dropdown-container', 'week-options-list');
 
 // =========================================
 // 8.1. CUSTOM DROPDOWN CHO "THỜI GIAN BÁO TRƯỚC" (thay <select> mặc định xấu)
@@ -293,14 +297,7 @@ window.selectNotifLeadOption = function(val) {
     if (container) container.classList.remove('open');
 };
 
-document.addEventListener('click', function(e) {
-    const container = document.getElementById('notif-lead-dropdown-container');
-    const list = document.getElementById('notif-lead-options-list');
-    if (container && list && !container.contains(/** @type {Node} */ (e.target))) {
-        list.classList.add('hidden-dropdown');
-        container.classList.remove('open');
-    }
-});
+closeDropdownOnOutsideClick('notif-lead-dropdown-container', 'notif-lead-options-list');
 
 // =========================================
 // 8.2. CUSTOM DATE PICKER (thay <input type="date"> mặc định xấu — lịch xám do trình duyệt/
