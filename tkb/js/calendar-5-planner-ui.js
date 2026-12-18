@@ -148,7 +148,27 @@ function plannerApplyInitialScroll(smooth) {
         const isThisWeek = plannerIsSameDate(plannerGetMonday(new Date()), plannerWeekStart);
         const now = new Date();
         plannerScrollToMinute(isThisWeek ? now.getHours() * 60 + now.getMinutes() : 7 * 60, { smooth });
+        plannerScrollToDayColumn(isThisWeek ? fmtLocalDate(now) : null, smooth);
     });
+}
+
+// Cuộn NGANG để cột của ngày `dateStr` hiện đủ trong khung (điện thoại chỉ thấy ~3 cột/lần).
+// dateStr = null -> về đầu tuần (Thứ 2).
+function plannerScrollToDayColumn(dateStr, smooth) {
+    const wrapper = document.getElementById('planner-wrapper');
+    if (!wrapper || !wrapper.clientWidth) return;
+    let left = 0;
+    if (dateStr) {
+        const col = /** @type {HTMLElement|null} */ (wrapper.querySelector(`.planner-day-col[data-date="${dateStr}"]`));
+        if (col) {
+            const hours = document.getElementById('planner-hours-col');
+            const hoursW = hours ? hours.offsetWidth : 0;
+            const colLeft = col.getBoundingClientRect().left - wrapper.getBoundingClientRect().left + wrapper.scrollLeft;
+            // đặt cột hôm nay vào giữa vùng nhìn thấy (bên phải cột giờ)
+            left = colLeft - hoursW - Math.max(0, (wrapper.clientWidth - hoursW - col.offsetWidth) / 2);
+        }
+    }
+    wrapper.scrollTo({ left: Math.max(0, left), behavior: smooth ? 'smooth' : 'auto' });
 }
 
 window.goToPlannerNow = function () {

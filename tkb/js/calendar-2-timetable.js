@@ -35,7 +35,7 @@ const STICKY_TINT_MIN_INTERVAL_MS = 90;
 let _lastTintRunAt = 0;
 let _tintTrailingTimer = null;
 
-function updateStickyTint() {
+function updateStickyTint(skipCells) {
     const wrapper = document.getElementById('timetable-wrapper');
     const bar = document.getElementById('sticky-header-bg');
     const table = wrapper && wrapper.querySelector('.timetable-table');
@@ -72,7 +72,10 @@ function updateStickyTint() {
         }
 
         // ---- 2) Cột "Tiết" sticky bên trái (chỉ có tác dụng khi bảng đang cuộn ngang trên mobile) ----
-        firstCells.forEach(cell => {
+        // FIX nhấp nháy: khi đang cuộn, điểm dò bên phải cột Tiết liên tục rơi vào thẻ/khe hở/ô trống
+        // xen kẽ -> màu nhảy 'có màu' <-> 'trong suốt' ~11 lần/giây. Đang cuộn thì GIỮ NGUYÊN màu cũ,
+        // chỉ dò lại 1 lần khi cuộn dừng (xem requestTintUpdate).
+        if (!skipCells) firstCells.forEach(cell => {
             const r = cell.getBoundingClientRect();
             if (r.bottom < wrapRect.top || r.top > wrapRect.bottom) { /** @type {HTMLElement} */ (cell).style.setProperty('--auto-tint-cell', 'transparent'); return; }
             const x = r.right + 8; // nhìn ngay sang nội dung đang cuộn tới ngay sau cột Tiết
@@ -80,7 +83,9 @@ function updateStickyTint() {
             const el = document.elementFromPoint(x, y);
             const cardTd = el ? el.closest('.subject-card-td') : null;
             const c1 = cardTd ? (/** @type {HTMLElement} */ (cardTd).dataset.c1 || getComputedStyle(cardTd).getPropertyValue('--c1')) : '';
-            /** @type {HTMLElement} */ (cell).style.setProperty('--auto-tint-cell', cardTd ? hexToRgba(c1, 0.1) : 'transparent');
+            const next = cardTd ? hexToRgba(c1, 0.1) : 'transparent';
+            const cellEl = /** @type {HTMLElement} */ (cell);
+            if (cellEl.style.getPropertyValue('--auto-tint-cell') !== next) cellEl.style.setProperty('--auto-tint-cell', next);
         });
     } finally {
         toggled.forEach(el => { /** @type {HTMLElement} */ (el).style.pointerEvents = ''; });
@@ -88,7 +93,12 @@ function updateStickyTint() {
 }
 
 let _tintRaf = null;
+let _tintIdleTimer = null;
+const STICKY_TINT_IDLE_MS = 140;
 function requestTintUpdate() {
+    // Cột Tiết chỉ cập nhật khi cuộn đã dừng ~140ms (mỗi lần cuộn lại thì hẹn lại).
+    clearTimeout(_tintIdleTimer);
+    _tintIdleTimer = setTimeout(() => { _lastTintRunAt = performance.now(); updateStickyTint(false); }, STICKY_TINT_IDLE_MS);
     if (_tintRaf) return;
     _tintRaf = requestAnimationFrame(() => {
         _tintRaf = null;
@@ -98,11 +108,11 @@ function requestTintUpdate() {
             // (clearTimeout/setTimeout lại mỗi lần vào đây), để không bao giờ bị "kẹt" ở màu cũ
             // ngay tại vị trí dừng cuộn.
             clearTimeout(_tintTrailingTimer);
-            _tintTrailingTimer = setTimeout(() => { _lastTintRunAt = performance.now(); updateStickyTint(); }, STICKY_TINT_MIN_INTERVAL_MS);
+            _tintTrailingTimer = setTimeout(() => { _lastTintRunAt = performance.now(); updateStickyTint(true); }, STICKY_TINT_MIN_INTERVAL_MS);
             return;
         }
         _lastTintRunAt = now;
-        updateStickyTint();
+        updateStickyTint(true); // đang cuộn: chỉ cập nhật thanh Thứ, cột Tiết đợi lúc dừng
     });
 }
 

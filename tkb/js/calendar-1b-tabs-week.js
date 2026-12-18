@@ -84,6 +84,8 @@ function applyTabState(tabId, titleText) {
     }
 
     if (tabId === 'planner' && typeof initDayPlanner === 'function') {
+        // Vào tab luôn bắt đầu từ TUẦN HIỆN TẠI (trước đây giữ tuần đã xem lần trước / tuần lúc tải trang)
+        plannerWeekStart = plannerGetMonday(new Date());
         initDayPlanner();
         loadPlannerBlocks();
     }
