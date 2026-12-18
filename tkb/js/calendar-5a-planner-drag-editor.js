@@ -250,9 +250,8 @@ async function onPlannerBlockPointerUp(e) {
     // layout cột (khi trùng giờ với việc khác) khớp chính xác với dữ liệu vừa cập nhật.
     renderPlannerBlocks();
 
-    // push_notified:false — dời giờ/ngày mà không reset cờ thì server KHÔNG BAO GIỜ đẩy thông báo ở giờ mới
-    // (khác với popup sửa, vốn đã reset). Xoá luôn mốc "đã báo/đã reo" cục bộ cho việc này.
-    const updatePayload = { start_min: start, end_min: end, push_notified: false };
+    // Cờ push_notified do trigger trong DB tự reset khi đổi giờ/ngày; ở đây chỉ xoá mốc "đã báo/đã reo" cục bộ.
+    const updatePayload = { start_min: start, end_min: end };
     if (dateChanged) updatePayload.plan_date = finalDateStr;
     plannerClearNotifiedFor(dateStr, blockId);
 
@@ -444,7 +443,7 @@ async function savePlannerEditor() {
             if (plannerBlocksByDate[newDate]) plannerBlocksByDate[newDate].push(local);
         }
         renderPlannerBlocks();
-        const updatePayload = { title, color, start_min: start, end_min: end, priority, push_notified: false };
+        const updatePayload = { title, color, start_min: start, end_min: end, priority };
         if (dateChanged) updatePayload.plan_date = newDate;
         const { error } = await sbClient.from('daily_plans').update(updatePayload).eq('id', draft.id).eq('user_id', currentUser.id);
         if (error) {
@@ -453,7 +452,7 @@ async function savePlannerEditor() {
             loadPlannerBlocks();
             return;
         }
-        plannerClearNotifiedFor(draft.dateStr, draft.id); // giờ vừa đổi -> cho phép báo lại nếu lọt khung 5 phút
+        if (dateChanged || start !== draft.start_min) plannerClearNotifiedFor(draft.dateStr, draft.id); // chỉ khi giờ/ngày đổi mới cho báo lại
         if (dateChanged && !plannerBlocksByDate[newDate]) await plannerShowWeekOf(newDate); // ngày mới ngoài tuần đang xem -> nhảy tới đó
     } else {
         const { data, error } = await sbClient.from('daily_plans').insert([{

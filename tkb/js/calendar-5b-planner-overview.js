@@ -48,8 +48,10 @@ function renderPlannerYearCard() {
 }
 
 // ---------- Tải dữ liệu 5 tuần ----------
+let plannerOverviewSeq = 0;
 async function loadPlannerOverview() {
     if (!currentUser) return;
+    const seq = ++plannerOverviewSeq;
     const dates = plannerOverviewDates();
     const startStr = fmtLocalDate(dates[0]);
     const endStr = fmtLocalDate(dates[dates.length - 1]);
@@ -68,6 +70,7 @@ async function loadPlannerOverview() {
             .gte('due_date', startStr).lte('due_date', endStr))
     ]);
 
+    if (seq !== plannerOverviewSeq) return; // đã có lần tải mới hơn (đổi tuần nhanh) -> bỏ kết quả cũ
     plannerOverviewByDate = {};
     dates.forEach(d => { plannerOverviewByDate[fmtLocalDate(d)] = []; });
 

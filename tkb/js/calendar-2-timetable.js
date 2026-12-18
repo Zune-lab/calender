@@ -267,7 +267,7 @@ function renderTimetable() {
                 const c2 = savedSubjectColors[baseName] || defC2;
                 
                 const customColorStyle = `style="--c1: ${escapeHtml(c1)}; --c2: ${escapeHtml(c2)};" data-c1="${escapeHtml(c1)}"`;
-                const rawName = sub.name.split('(')[0].trim();
+                const rawName = baseSubjectLabel(sub.name);
                 // FIX: ngưỡng cũ là 70 -> môn như "Phân tích thiết kế hướng đối tượng" + phòng + GV
                 // (~46 ký tự) KHÔNG BAO GIỜ được xếp vào .large dù tên đã khá dài. Hạ ngưỡng xuống 45
                 // để các môn tên dài tầm trung cũng được áp style .large (chữ nhỏ, gọn hơn).

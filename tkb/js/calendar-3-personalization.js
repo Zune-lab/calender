@@ -498,7 +498,7 @@ document.getElementById('excel-exam-file').addEventListener('change', async func
 
             const oldExamIds = (oldExamRows || []).map(r => r.id);
             if (oldExamIds.length) {
-                const { error: deleteErr } = await sbClient.from('exams').delete().in('id', oldExamIds);
+                const { error: deleteErr } = await sbClient.from('exams').delete().in('id', oldExamIds).eq('user_id', currentUser.id);
                 if (deleteErr) {
                     console.warn('[Import] Đã lưu Lịch Thi mới nhưng chưa xóa được bản cũ (có thể hiện trùng, thử nhập lại lần nữa):', deleteErr.message);
                 }
