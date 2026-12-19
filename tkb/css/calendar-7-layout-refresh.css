@@ -253,8 +253,9 @@ html:has(body.light-mode) { background-color: #eef0f5; }
 }
 .timetable-table th { font-weight: 600; letter-spacing: 0.6px; font-size: clamp(0.68rem, 1.4cqw, 0.9rem); }
 .timetable-table th .date-sub { font-weight: 600; color: rgba(255, 255, 255, 0.92); }
-body.light-mode .timetable-table th { color: #1e293b; font-weight: 700; }
-body.light-mode .timetable-table th .date-sub { color: rgba(15, 23, 42, 0.72); }
+/* Đồng bộ với Dark: cùng font-weight 600 + cùng độ đậm date-sub (0.92), chỉ đảo màu trắng -> slate để đọc được trên nền sáng */
+body.light-mode .timetable-table th { color: #0f172a; }
+body.light-mode .timetable-table th .date-sub { color: rgba(15, 23, 42, 0.92); }
 
 @media (max-width: 1180px) {
     .timetable-table td:first-child { background: rgba(18, 20, 26, 0.3); border-radius: 14px; }
@@ -270,24 +271,27 @@ body.light-mode .timetable-table th .date-sub { color: rgba(15, 23, 42, 0.72); }
    (Dark mode dùng rule riêng ở phần trên của file, không bị ảnh hưởng.)
    ========================================================= */
 body.light-mode {
-    --bar-white: 0.10;  /* độ trắng của thanh: 0 = trong hẳn, 0.10 = nhạt, 0.30 = mờ đục */
-    --bar-blur: 1px;    /* độ nhòe nền phía sau: 0px = nét hoàn toàn, 8px = nhòe nhiều */
-    --bar-sat: 70%;     /* độ rực màu lọt qua kính: thấp = đỡ neon, 100% = giữ nguyên màu */
+    /* ĐỒNG BỘ VỚI DARK THEO CẢM NHẬN THỊ GIÁC: giữ blur (8px) + saturate (50%) như dark để che chữ thẻ phía sau,
+       nhưng lớp trắng nhẹ hơn dark (0.10 vs 0.25) vì trắng phủ lên nền tối nhìn đục hơn nhiều so với đen phủ lên nền tối. */
+    --bar-white: 0.5;  /* độ trắng của thanh: 0 = trong hẳn, 0.10 = nhạt, 0.25 = đục sữa */
+    --bar-blur: 0.1px;    /* = blur của dark */
+    --bar-sat: 50%;     /* = saturate của dark */
 }
 body.light-mode .sticky-glass-bar.scrolled {
-    background: var(--auto-tint, transparent), rgba(255, 255, 255, var(--bar-white));
+    /* Giống hệt dark: lớp tint (--auto-tint, JS tính alpha 0.1) + lớp nền trung tính; fallback khi chưa có JS cũng
+       không trong suốt hẳn (dark: 0.5 đen, light: 0.5 trắng). */
+    background: var(--auto-tint, linear-gradient(rgba(255, 255, 255, 0.25), rgba(255, 255, 255, 0.25))), rgba(255, 255, 255, var(--bar-white));
     -webkit-backdrop-filter: blur(var(--bar-blur)) saturate(var(--bar-sat));
     backdrop-filter: blur(var(--bar-blur)) saturate(var(--bar-sat));
-    border-bottom: 1px solid rgba(15, 23, 42, 0.08);
+    border-bottom: 1px solid rgba(15, 23, 42, 0.12); /* dark: rgba(255,255,255,0.12) */
     box-shadow: none;
 }
-body.light-mode .timetable-table th,
+/* Chữ THỨ nổi lên giống dark: dark = chữ trắng + quầng đen (0 2px 8px .75 + 0 0 3px .6); light = chữ tối + quầng TRẮNG cùng cấu trúc.
+   date-sub kế thừa text-shadow từ th. (current-day-th vẫn tự tắt shadow bằng !important ở calendar-1-base.css.) */
+body.light-mode .timetable-table th { text-shadow: 0 2px 8px rgba(255, 255, 255, 0.75), 0 0 3px rgba(255, 255, 255, 0.6); }
 body.light-mode .timetable-table td.grid-time { text-shadow: none; }
 @media (max-width: 1180px) {
-    body.light-mode .timetable-table td:first-child { background: rgba(255, 255, 255, var(--bar-white)); }
-    body.light-mode .timetable-table td:first-child::before {
-        background: var(--auto-tint-cell, transparent);
-        -webkit-backdrop-filter: blur(var(--bar-blur)) saturate(var(--bar-sat));
-        backdrop-filter: blur(var(--bar-blur)) saturate(var(--bar-sat));
-    }
+    /* Cột Tiết (mobile): nền trắng nhẹ hơn dark (0.15 vs 0.3) cùng lý do ở trên. ::before (tint + blur 8px/saturate 45%)
+       dùng chung rule gốc ở calendar-3a-responsive-layout.css cho cả 2 mode. */
+    body.light-mode .timetable-table td:first-child { background: rgba(255, 255, 255, 0.15); }
 }

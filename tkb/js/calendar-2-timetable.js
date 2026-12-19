@@ -63,8 +63,8 @@ function updateStickyTint(skipCells) {
         // (c) chỉ ghi khi giá trị thật sự đổi.
         if (ths.length) {
             const sampleY = wrapRect.top + 46; // ngay dưới mép thanh mờ, nơi đỉnh thẻ môn học lộ ra
-            const light = document.body.classList.contains('light-mode');
-            const alpha = light ? 0.04 : 0.1;
+            // Light mode: lớp trắng nổi hơn lớp đen trên nền tối nên alpha tint thấp hơn dark (0.05 vs 0.1) để nhìn nhẹ tương đương.
+            const alpha = document.body.classList.contains('light-mode') ? 0.05 : 0.1;
             const pos = [];
             ths.forEach((th, i) => {
                 const r = th.getBoundingClientRect();
@@ -96,7 +96,7 @@ function updateStickyTint(skipCells) {
             const el = document.elementFromPoint(x, y);
             const cardTd = el ? el.closest('.subject-card-td') : null;
             const c1 = cardTd ? (/** @type {HTMLElement} */ (cardTd).dataset.c1 || getComputedStyle(cardTd).getPropertyValue('--c1')) : '';
-            const next = cardTd ? hexToRgba(c1, document.body.classList.contains('light-mode') ? 0.04 : 0.1) : 'rgba(0, 0, 0, 0)';
+            const next = cardTd ? hexToRgba(c1, document.body.classList.contains('light-mode') ? 0.05 : 0.1) : 'rgba(0, 0, 0, 0)';
             const cellEl = /** @type {HTMLElement} */ (cell);
             if (cellEl.style.getPropertyValue('--auto-tint-cell') !== next) cellEl.style.setProperty('--auto-tint-cell', next);
         });

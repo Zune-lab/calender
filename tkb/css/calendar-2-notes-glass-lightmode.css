@@ -174,14 +174,12 @@ body.light-mode .clock-widget p,
 body.light-mode .center-title span {
     text-shadow: 0 1px 3px rgba(255, 255, 255, 0.5);
 }
-body.light-mode .timetable-table td.grid-time { color: #64748b; font-weight: 600; }
+/* Đồng bộ Dark: dark dùng chữ gần như trắng tuyệt đối (0.95) + weight 700 -> light dùng slate đậm cùng độ tương phản, weight kế thừa 700 */
+body.light-mode .timetable-table td.grid-time { color: #1e293b; }
 
 /* Thanh Header Kính mờ lúc cuộn */
-body.light-mode .sticky-glass-bar.scrolled {
-    /* Rule này nằm SAU rule cùng tên ở trên trong cascade nên thắng -> phải dùng lại đúng
-       var(--auto-tint) ở đây, nếu không sẽ đè mất màu JS vừa tính ra bằng 1 lớp trắng cứng. */
-    transition: background 0.45s ease-out, background-color 0.45s ease-out;
-}
+/* (Đã bỏ rule transition riêng của light mode: nó đè mất transition --t0..--t9 + border-bottom-color mượt
+   của dark ở calendar-7-layout-refresh.css, khiến light mode đổi màu giật hơn. Giờ dùng chung transition với dark.) */
 
 body.light-mode .subject-card-td {
     /* Tăng opacity của màu trắng lên 0.95 và 0.85 để nền đục hơn, tách bạch khỏi background */

@@ -344,7 +344,7 @@ body.light-mode .sticky-glass-bar.scrolled {
     margin: 4px auto 0;
 }
 .timetable-table th.current-day-th .date-sub { color: color-mix(in srgb, var(--accent) 85%, rgba(255, 255, 255, 0.5)); }
-body.light-mode .timetable-table th.current-day-th .date-sub { color: color-mix(in srgb, var(--accent) 80%, rgba(15, 23, 42, 0.4)); }
+body.light-mode .timetable-table th.current-day-th .date-sub { color: color-mix(in srgb, var(--accent) 85%, rgba(15, 23, 42, 0.5)); }
 
 .timetable-table td.grid-time { font-weight: 700; background: transparent; text-align: center; text-shadow: 0 1px 4px rgba(0,0,0,0.3); padding: 0 2px; }
 /* Thanh Điều khiển Tuần học (Glassmorphism) */
