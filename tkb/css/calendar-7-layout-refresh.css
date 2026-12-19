@@ -234,7 +234,7 @@ html:has(body.light-mode) { background-color: #eef0f5; }
 .sticky-glass-bar { height: 56px; margin-bottom: -78px; } /* cao thêm 6px để che trọn hàng Thứ + ngày; margin bù đúng để không xê dịch bảng */
 .sticky-glass-bar.scrolled {
     background: var(--auto-tint, linear-gradient(rgba(20, 20, 24, 0.5), rgba(20, 20, 24, 0.5))), rgba(18, 20, 26, 0.5);
-    -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(5px); backdrop-filter: blur(14px);
 }
 body.light-mode .sticky-glass-bar.scrolled {
     background: var(--auto-tint, linear-gradient(rgba(255, 255, 255, 0.6), rgba(255, 255, 255, 0.6))), rgba(255, 255, 255, 0.62);

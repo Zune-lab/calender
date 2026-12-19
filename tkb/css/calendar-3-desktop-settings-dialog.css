@@ -274,7 +274,7 @@ body.bg-is-light .center-title span {
        hình vừa (761-1180px) vẫn cần cuộn ngang nhưng chưa được bật overflow-x/cột dính, nên cột Tiết
        KHÔNG đi theo khi cuộn. Chuyển hẳn nhóm rule cuộn ngang + dính cột Tiết vào đúng breakpoint
        ≤1180px để áp dụng cho mọi kích thước máy cần cuộn ngang, không riêng gì điện thoại nhỏ. */
-    .timetable-table { width: auto; min-width: 100%; table-layout: auto; border-spacing: 6px; }
+    .timetable-table { width: auto; min-width: 100%; table-layout: auto; border-spacing: 9px; }
     .timetable-table th:not(:first-child) { width: auto; min-width: 118px; }
     .timetable-table th:first-child { width: 38px !important; }
     /* Bảng có thể rộng hơn khung nhìn (8 cột x 118px+) -> cần cuộn ngang thật */
@@ -300,7 +300,7 @@ body.bg-is-light .center-title span {
         position: absolute;
         inset: 0;
         background: var(--auto-tint-cell, transparent);
-        backdrop-filter: blur(20px) saturate(100%);
+        backdrop-filter: blur(7px) saturate(100%);
         -webkit-backdrop-filter: blur(20px) saturate(100%);
         transition: background 0.45s ease-out, background-color 0.45s ease-out;
         z-index: -1;
