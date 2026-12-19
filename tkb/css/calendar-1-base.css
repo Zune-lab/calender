@@ -232,9 +232,7 @@ body.light-mode .timetable-wrapper::-webkit-scrollbar-thumb:hover { background: 
     width: 100%; 
     margin-top: 0px; 
     
-    /* FIX: Tăng chiều cao lên 75px để che lấp trọn vẹn cả 2 dòng Thứ + Ngày */
-    height: 50px; 
-    margin-bottom: -72px; 
+    /* height + margin-bottom của thanh này được đặt ở calendar-7-layout-refresh.css (file nạp sau cùng) */
     
     z-index: 45; 
     background: transparent; border-bottom: 1px solid transparent;
@@ -258,7 +256,6 @@ body.light-mode .timetable-wrapper::-webkit-scrollbar-thumb:hover { background: 
        hạ về saturate(100%) cho dịu mắt hơn. Thêm transition cho background để khi cuộn qua thẻ
        màu khác, thanh CHUYỂN MÀU TỪ TỪ (mờ dần sang màu mới) thay vì đổi màu giật cục theo từng
        khung hình cuộn. */
-    background: var(--auto-tint, rgba(20, 20, 24, 0.55));
     transition: background 0.45s ease-out, background-color 0.45s ease-out, border-bottom-color 0.5s ease-out;
     
     /* Viền sáng mỏng bên dưới tạo cảm giác cắt vát cạnh kính */
@@ -268,9 +265,6 @@ body.light-mode .timetable-wrapper::-webkit-scrollbar-thumb:hover { background: 
 body.light-mode .sticky-glass-bar.scrolled {
     /* Cùng biến --auto-tint như bản dark (đã tính theo màu thẻ thật), nếu JS chưa kịp gán thì
        fallback về trắng mờ như trước đây thay vì tím. */
-    background: var(--auto-tint, rgba(255, 255, 255, 0.65));
-    transition: background 0.45s ease-out, background-color 0.45s ease-out;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.9);
 }
 
 .timetable-table {
@@ -302,16 +296,13 @@ body.light-mode .sticky-glass-bar.scrolled {
     color: #fff; text-shadow: 0 2px 8px rgba(0,0,0,0.75), 0 0 3px rgba(0,0,0,0.6);
     /* FIX SCALE (container query): chữ "THỨ X" co theo bề rộng THẬT của khung bảng (cqw),
        không phải bề rộng cả trang -> luôn co giãn đúng dù main-dashboard/sidebar/mobile
-       có ép khung bảng hẹp lại cỡ nào. */
-    font-size: clamp(0.6rem, 1.3cqw, 0.85rem); font-weight: 400; text-transform: uppercase; letter-spacing: 1px;
+       có ép khung bảng hẹp lại cỡ nào. */ text-transform: uppercase;
 }
-body.light-mode .timetable-table th { text-shadow: none; }
 
 /* Ép cột Tiết và Giờ cực nhỏ để nhường chỗ cho thẻ môn học, đồng thời vẫn co nhẹ theo container */
 /* FIX: cột "Tiết" và "Giờ" chỉ cần hiển thị vài ký tự ngắn (vd "Tiết 1", "07:00"), không cần
    chiếm nhiều chỗ như trước -> ép nhỏ lại tối đa để nhường phần lớn bề rộng bảng cho 7 cột
-   Thứ 2 → Chủ Nhật (nơi thật sự cần chỗ hiển thị tên môn/phòng/GV). */
-.timetable-table th:first-child { width: clamp(34px, 4.2cqw, 42px) !important; } 
+   Thứ 2 → Chủ Nhật (nơi thật sự cần chỗ hiển thị tên môn/phòng/GV). */ 
 /* (đã bỏ cột "Giờ" bên phải: giờ bắt đầu nay nằm ngay trong ô "Tiết N" ở cột trái) */
 
 /* FIX: 2 chữ tiêu đề "Tiết" (đầu hàng) và "Giờ" (cuối hàng) không cần dính theo khi cuộn dọc
@@ -357,8 +348,7 @@ body.light-mode .timetable-table th { text-shadow: none; }
 .timetable-table th.current-day-th .date-sub { color: color-mix(in srgb, var(--accent) 85%, rgba(255, 255, 255, 0.5)); }
 body.light-mode .timetable-table th.current-day-th .date-sub { color: color-mix(in srgb, var(--accent) 80%, rgba(15, 23, 42, 0.4)); }
 
-.timetable-table td.grid-time { color: rgba(255, 255, 255, 0.9); font-weight: 700; font-size: clamp(0.54rem, 1.1cqw, 0.75rem); background: transparent; text-align: center; text-shadow: 0 1px 4px rgba(0,0,0,0.3); line-height: 1.25; padding: 0 2px; }
-.timetable-table td.time-col { font-size: clamp(0.54rem, 1.1cqw, 0.78rem); background: rgba(255, 255, 255, 0.1); color: #fff; border-radius: 14px; border: 1px solid rgba(255, 255, 255, 0.2); }
+.timetable-table td.grid-time { font-weight: 700; background: transparent; text-align: center; text-shadow: 0 1px 4px rgba(0,0,0,0.3); padding: 0 2px; }
 /* Thanh Điều khiển Tuần học (Glassmorphism) */
 .timetable-controls {
     /* FIX BUG DROPDOWN BỊ CHE: Nâng toàn bộ thanh này lên lớp trên cùng */
@@ -380,7 +370,6 @@ body.light-mode .timetable-table th.current-day-th .date-sub { color: color-mix(
     display: block;
     font-size: clamp(0.52rem, 1.05cqw, 0.68rem);
     font-weight: 500;
-    color: rgba(255, 255, 255, 0.6);
     margin-top: 2px;
     text-transform: none;
     letter-spacing: 0.5px;
@@ -389,10 +378,7 @@ body.light-mode .timetable-controls { background: rgba(255, 255, 255, 0.65); bor
 body.light-mode .date-sub { color: rgba(15, 23, 42, 0.5); }
 body.light-mode #week-selector { color: #1e293b; }
 /* Ô Trống */
-.empty-td {
-    background: transparent;
-    border: 1px dashed rgba(255, 255, 255, 0.15);
-    border-radius: 18px; pointer-events: none;
+.empty-td { pointer-events: none;
 }
 
 /* Thẻ Môn Học - Bồng bềnh và bóng bẩy */
@@ -474,19 +460,13 @@ body.light-mode #week-selector { color: #1e293b; }
     color: #fff; font-weight: 500; margin-bottom: 4px; text-shadow: 0 1px 3px rgba(0,0,0,0.3);
     overflow-wrap: break-word; word-break: break-word;
 }
-.subject-card-td .time-text {
-    background: rgba(0,0,0,0.25);
-    padding: clamp(2px, 0.55cqw, 5px) clamp(5px, 1.1cqw, 10px);
-    border-radius: 10px; color: #fff; margin-top: clamp(5px, 1.1cqw, 10px);
-    display: inline-flex; align-items: center; gap: 6px;
-    font-weight: 600; font-size: clamp(0.52rem, 1.1cqw, 0.72rem);
-    border: 1px solid rgba(255,255,255,0.15); box-shadow: inset 0 1px 0 rgba(255,255,255,0.1);
+.subject-card-td .time-text { color: #fff; margin-top: clamp(5px, 1.1cqw, 10px); align-items: center; gap: 6px;
     /* FIX "1 THẺ ĐẸP 1 THẺ VỠ": .time-text kế thừa overflow-wrap/word-break: break-word từ
        .info-text (dùng chung class) -> khi cột quá hẹp, nó bẻ gãy LUÔN cả số giờ (vd "09:50"
        vỡ thành "09:5" + "0") thay vì chỉ xuống dòng ở dấu cách/mũi tên "→" như thẻ rộng hơn.
        Ép lại overflow-wrap/word-break: normal để cụm giờ chỉ được xuống dòng ở khoảng trắng,
        không bao giờ cắt ngang một con số. */
-    overflow-wrap: normal; word-break: normal; white-space: normal;
+    overflow-wrap: normal; word-break: normal;
 }
 .subject-card-td .time-text svg { width: clamp(8px, 1.1cqw, 12px); height: clamp(8px, 1.1cqw, 12px); flex-shrink: 0; }
 
@@ -507,7 +487,6 @@ body.light-mode #week-selector { color: #1e293b; }
 }
 .subject-card-td.large .time-text {
     margin-top: clamp(3px, 0.8cqw, 7px);
-    padding: 2px clamp(4px, 0.9cqw, 8px);
 }
 
 /* Môn nội dung ngắn (.compact): giữ nguyên mức clamp mặc định ở trên, không cần thu nhỏ thêm —

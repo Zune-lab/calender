@@ -302,7 +302,7 @@ body.light-mode .tkb-next-line { background: rgba(255,255,255,0.6); }
        0.68rem ở đây vs 0.6rem bên kia -> cùng 1 menu nhưng nhảy cỡ chữ khi chuyển trang).
        Thêm vh vào công thức (giống .icon-btn bên dưới) để chữ co nhỏ cùng lúc với icon trên
        màn hình thấp, không bị lệch tỉ lệ so với icon phía trên nó. */
-    font-size: clamp(0.55rem, 1.3vh, 0.7rem); font-weight: 600; color: var(--text-muted);
+    font-size: clamp(0.55rem, 1.3vh, 0.7rem); font-weight: 600;
     letter-spacing: 0.3px; text-align: center; white-space: nowrap;
 }
 .icon-btn {
@@ -322,7 +322,7 @@ body.light-mode .tkb-next-line { background: rgba(255,255,255,0.6); }
     color: var(--text-main); background: rgba(255,255,255,0.08); border-color: rgba(255,255,255,0.22);
     transform: translateY(-2px); box-shadow: 0 10px 20px rgba(0,0,0,0.25);
 }
-.logout-btn { margin-top: clamp(6px, 2.4vh, 30px); border-color: rgba(255, 70, 85, 0.3); color: rgba(255, 70, 85, 0.7); }
+.logout-btn { border-color: rgba(255, 70, 85, 0.3); color: rgba(255, 70, 85, 0.7); }
 .logout-btn:hover { background: rgba(255, 70, 85, 0.15); color: #ff4655; border-color: rgba(255, 70, 85, 0.5); box-shadow: 0 14px 28px rgba(255, 70, 85, 0.15);}
 /* =========================================
    LIGHT MODE OVERRIDES
@@ -448,8 +448,6 @@ body.has-custom-bg.bg-photo-light .badge-status { background: rgba(255,255,255,0
     .tkb-content p { margin-bottom: 20px; }
 
     .widget-box { min-height: 220px; }
-
-    .logout-btn { margin-top: 0; }
     .widget-tabs button { padding: 10px 16px; } /* tăng vùng chạm cho ngón tay */
 }
 
@@ -463,8 +461,7 @@ body.has-custom-bg.bg-photo-light .badge-status { background: rgba(255,255,255,0
 
 /* --- 6a. Scrim mềm phía sau chữ (không có cạnh cứng; tắt khi đã có ảnh nền riêng/light mode) --- */
 .character-tkb-mini::before {
-    content: ''; position: absolute; inset: 0; z-index: 1; pointer-events: none;
-    background: radial-gradient(ellipse 85% 100% at 15% 50%, rgba(8, 9, 12, 0.5) 0%, rgba(8, 9, 12, 0.25) 55%, transparent 100%);
+    content: ''; position: absolute; z-index: 1; pointer-events: none;
 }
 body.light-mode .character-tkb-mini::before,
 body.has-custom-bg .character-tkb-mini::before { display: none; }

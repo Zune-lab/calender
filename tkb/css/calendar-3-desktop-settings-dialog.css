@@ -276,7 +276,6 @@ body.bg-is-light .center-title span {
        ≤1180px để áp dụng cho mọi kích thước máy cần cuộn ngang, không riêng gì điện thoại nhỏ. */
     .timetable-table { width: auto; min-width: 100%; table-layout: auto; border-spacing: 9px; }
     .timetable-table th:not(:first-child) { width: auto; min-width: 118px; }
-    .timetable-table th:first-child { width: 38px !important; }
     /* Bảng có thể rộng hơn khung nhìn (8 cột x 118px+) -> cần cuộn ngang thật */
     .timetable-wrapper { overflow-x: auto; }
 
@@ -286,7 +285,6 @@ body.bg-is-light .center-title span {
        như mọi tiêu đề cột khác, không sticky. */
     .timetable-table td:first-child {
         position: sticky; left: 0;
-        background: transparent;
         z-index: 12; /* nổi trên các thẻ môn/ô trống cuộn qua bên dưới nó khi cuộn ngang */
     }
     /* AUTO-ADAPT MÀU (v2): backdrop-filter blur thuần từng dùng ở đây không đủ che chữ đậm bên
@@ -300,8 +298,8 @@ body.bg-is-light .center-title span {
         position: absolute;
         inset: 0;
         background: var(--auto-tint-cell, transparent);
-        backdrop-filter: blur(7px) saturate(100%);
-        -webkit-backdrop-filter: blur(20px) saturate(100%);
+        backdrop-filter: blur(14px) saturate(100%);
+        -webkit-backdrop-filter: blur(14px) saturate(100%);
         transition: background 0.45s ease-out, background-color 0.45s ease-out;
         z-index: -1;
         pointer-events: none;
@@ -319,8 +317,7 @@ body.bg-is-light .center-title span {
        phía dưới -> card và nav gần như dính sát nhau (chỉ còn vài px), nhìn không có khoảng
        cách. Tăng lên 116px (và cập nhật lại số trừ trong calc height tương ứng: 14+116=130)
        để luôn chừa ra một khoảng hở rõ ràng giữa khung TKB và thanh nav, mọi kích thước máy. */
-    .desktop-environment { padding: 14px 12px 116px; }
-    .main-glass-dashboard { height: calc(100dvh - 130px); max-height: 720px; padding: 16px; border-radius: 28px; }
+    .main-glass-dashboard { height: calc(100dvh - 130px); padding: 16px; border-radius: 28px; }
     /* MỤC 4 - ĐÃ FIX TẬN GỐC Ở TRÊN (xem @media max-width:1180px): .dashboard-topbar giờ dùng
        grid 3 cột thật (auto | 1fr co giãn | auto) nên đồng hồ / tiêu đề / cụm nút+avatar tự nằm
        chung 1 hàng ngang, không cần position:absolute đoán độ rộng nữa -> hết cảnh xếp chồng dọc
@@ -369,7 +366,7 @@ body.bg-is-light .center-title span {
     .timetable-controls { padding: 12px 14px; flex-wrap: wrap; gap: 8px; }
     .week-label-text, .week-label-icon { display: none; }
     .week-controls-row { width: 100%; gap: 10px; }
-    .week-selector-wrapper { flex: 1; min-width: 0; }
+    .week-selector-wrapper { min-width: 0; }
     .custom-select-container { flex: 1; min-width: 0; }
 
     /* FIX: Thanh điều hướng tuần trong Kế Hoạch Ngày (nút lùi/tới + label "Tuần này, dd/mm - dd/mm"

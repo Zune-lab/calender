@@ -57,7 +57,7 @@ body {
 /* Điện thoại: giống Trang chủ — không có dải tối riêng ở trên. Bỏ sticky vì không còn nền che,
    giữ dính thì chữ sẽ đè lên nội dung khi cuộn. */
 @media (max-width: 850px) {
-    .profile-topbar { position: relative; background: none; }
+    .profile-topbar { position: relative; }
     /* Tiêu đề nằm trên 1 thẻ kính -> chữ đọc được trên mọi ảnh nền (!important để thắng màu profile.js gán inline) */
     .profile-topbar {
         width: 90%; margin: calc(env(safe-area-inset-top, 0px) + 12px) auto 0; padding: 14px;

@@ -44,7 +44,6 @@
 .trash-toggle { font-size: 0.75rem; color: var(--text-muted); cursor: pointer; display: flex; align-items: center; gap: 5px; padding: 6px 10px; border-radius: 8px; width: fit-content; transition: 0.2s; margin-bottom: 5px;}
 .trash-toggle:hover { background: rgba(255,255,255,0.05); color: var(--text-main); }
 .hidden-trash { display: none !important; }
-#notes-trash, #tasks-trash { border-top: 1px dashed rgba(255,255,255,0.1); padding-top: 10px; margin-bottom: 20px;}
 #notes-trash li, #tasks-trash li { opacity: 0.5; border-color: rgba(255,88,88,0.2); background: rgba(255,88,88,0.02);}
 
 .send-btn { width: 28px; height: 28px; border-radius: 50%; border: none; background: #0A84FF; color: white; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: all 0.2s cubic-bezier(0.25, 1, 0.5, 1); flex-shrink: 0; padding-right: 2px; box-shadow: 0 2px 8px rgba(10, 132, 255, 0.4); }
@@ -158,10 +157,6 @@ body.light-mode .timetable-wrapper {
 }
 
 /* FIX 1: KHÔI PHỤC LƯỚI TKB - Viền đứt nét màu chì mờ */
-body.light-mode .empty-td {
-    border: 1px dashed rgba(0, 0, 0, 0.12);
-    background: rgba(0, 0, 0, 0.015);
-}
 
 /* MỤC 5: BỎ GLOW CHỮ Ở LIGHT MODE — bản trước có thêm 1 lớp "glow" (halo sáng trắng toả ra,
    0 0 14px) cho chữ đồng hồ + tiêu đề để tránh chữ bị chìm khi nền là ảnh tuỳ chỉnh có vùng tối.
@@ -179,15 +174,13 @@ body.light-mode .clock-widget p,
 body.light-mode .center-title span {
     text-shadow: 0 1px 3px rgba(255, 255, 255, 0.5);
 }
-body.light-mode .timetable-table th { color: #334155; text-shadow: none; font-weight: 400; }
+body.light-mode .timetable-table th { text-shadow: none; }
 body.light-mode .timetable-table td.grid-time { color: #64748b; text-shadow: none; font-weight: 600; }
-body.light-mode .timetable-table td.time-col { background: rgba(0, 0, 0, 0.03); color: #475569; border-color: rgba(0, 0, 0, 0.05); text-shadow: none; }
 
 /* Thanh Header Kính mờ lúc cuộn */
 body.light-mode .sticky-glass-bar.scrolled {
     /* Rule này nằm SAU rule cùng tên ở trên trong cascade nên thắng -> phải dùng lại đúng
        var(--auto-tint) ở đây, nếu không sẽ đè mất màu JS vừa tính ra bằng 1 lớp trắng cứng. */
-    background: var(--auto-tint, rgba(255, 255, 255, 0.85));
     transition: background 0.45s ease-out, background-color 0.45s ease-out;
     border-bottom: 1px solid rgba(0, 0, 0, 0.05);
     box-shadow: 0 10px 24px rgba(0, 0, 0, 0.03);
