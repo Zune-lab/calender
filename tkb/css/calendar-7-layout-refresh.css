@@ -251,12 +251,6 @@ html:has(body.light-mode) { background-color: #eef0f5; }
     background: var(--auto-tint, linear-gradient(rgba(20, 20, 24, 0.5), rgba(20, 20, 24, 0.5))), rgba(18, 20, 26, 0.25);
     -webkit-backdrop-filter: blur(8px) saturate(50%); backdrop-filter: blur(8px) saturate(50%);
 }
-body.light-mode .sticky-glass-bar.scrolled {
-    background: var(--auto-tint, linear-gradient(rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0.05))), rgba(255, 255, 255, 0.03);
-    -webkit-backdrop-filter: blur(5px) saturate(40%); backdrop-filter: blur(5px) saturate(40%);
-    border-bottom: 1px solid rgba(255, 255, 255, 0.35);
-    box-shadow: none;
-}
 .timetable-table th { font-weight: 600; letter-spacing: 0.6px; font-size: clamp(0.68rem, 1.4cqw, 0.9rem); }
 .timetable-table th .date-sub { font-weight: 600; color: rgba(255, 255, 255, 0.92); }
 body.light-mode .timetable-table th { color: #1e293b; font-weight: 700; }
@@ -264,7 +258,6 @@ body.light-mode .timetable-table th .date-sub { color: rgba(15, 23, 42, 0.72); }
 
 @media (max-width: 1180px) {
     .timetable-table td:first-child { background: rgba(18, 20, 26, 0.3); border-radius: 14px; }
-    body.light-mode .timetable-table td:first-child { background: rgba(255, 255, 255, 0.12); }
     .timetable-table td:first-child::before { border-radius: inherit; }
     .timetable-table td.grid-time { color: #fff; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.55); }
     body.light-mode .timetable-table td.grid-time { color: #1e293b; text-shadow: none; }

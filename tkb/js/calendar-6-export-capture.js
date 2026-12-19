@@ -11,7 +11,7 @@
 //   - .tab-pane.active { height: 100%; overflow: hidden; }
 //   - .main-glass-dashboard { height: calc(100vh - 80px); overflow: hidden; }
 // (xem rule ".tab-pane.active" ở đầu calendar-1-base.css và mục 16 trong
-// calendar-3-desktop-settings-dialog.css)
+// calendar-3-desktop-layout.css)
 // -> dù wrapper có tự giãn cao/rộng ra bao nhiêu, 2 khối cha này vẫn CẮT PHẦN DƯ THỪA ở trên lẫn
 // dưới như cũ, nên ảnh chụp vẫn thiếu Tiết 1 và Tiết 10 (đúng ảnh lỗi thực tế). Đồng thời việc
 // tắt hẳn backdrop-filter (kính mờ) rồi thay bằng 1 màu nền ĐẶC PHẲNG khiến các thẻ môn học (vốn

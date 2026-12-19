@@ -224,7 +224,7 @@ function updateDesktopClock() {
 // hợp với nền tối mặc định, nhưng khi người dùng đổi ảnh nền tuỳ chỉnh (sáng màu, ví dụ ảnh
 // chụp ban ngày) thì chữ trắng dễ bị mờ/khó đọc. Đoạn dưới tự lấy MẪU vùng trên cùng của ảnh
 // nền hiện tại (đúng chỗ header nằm đè lên) để đo độ sáng trung bình, rồi gắn/gỡ class
-// "bg-is-light" trên <body> — CSS (xem calendar-3-desktop-settings-dialog.css) dựa vào class
+// "bg-is-light" trên <body> — CSS (xem calendar-3-desktop-layout.css) dựa vào class
 // này để tự chuyển chữ + text-shadow sang tông tối khi ảnh nền đủ sáng, và ngược lại.
 let _bgContrastRAF = null;
 function scheduleTopbarContrastUpdate() {

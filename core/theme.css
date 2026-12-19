@@ -1,0 +1,32 @@
+/* =========================================================================
+   core/theme.css — token + nền tảng DÙNG CHUNG cho trang Dashboard (index.html) và Hồ sơ
+   (profile.html). Trước đây 2 file CSS chép tay y hệt nhau và chú thích "đồng bộ" ở mỗi nơi;
+   giờ chỉ còn 1 nguồn. Nạp NGAY SAU core/fonts.css, TRƯỚC css riêng của từng trang.
+   (Trang TKB có bộ token riêng — --text-main/--text-muted khác giá trị — nên KHÔNG nạp file này.)
+   ========================================================================= */
+
+html {
+    /* CÔNG THỨC SCALE LIÊN TỤC TOÀN DẢI: neo giá trị SÀN (14px) tại ~500px (ngay trên mốc chuyển
+       layout mobile) và giá trị TRẦN (19px) tại ~2200px (PC lớn) -> từ 500px trở lên chữ lớn dần
+       đều theo từng px màn hình; dưới 500px giữ sàn 14px, trên 2200px giữ trần 19px (không phình
+       vô hạn trên 4K/ultrawide). Mọi kích thước khai báo bằng rem tự scale theo đây. */
+    font-size: clamp(14px, 12.5px + 0.29vw, 19px);
+}
+
+:root {
+    --bg-color: #08090c;
+    --text-main: #ffffff;
+    --text-muted: #8b949e; /* JS tự đổi màu theo môn / giảm sáng ở light-mode */
+    --panel-bg: rgba(20, 20, 25, 0.45);
+    --panel-border: rgba(255, 255, 255, 0.1);
+}
+
+body.light-mode {
+    --bg-color: #e2e8f0;
+    --text-main: #1f2328;
+    --text-muted: #656d76;
+    --panel-bg: rgba(255, 255, 255, 0.7);
+    --panel-border: rgba(0, 0, 0, 0.1);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }

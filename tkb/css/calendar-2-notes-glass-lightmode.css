@@ -174,16 +174,13 @@ body.light-mode .clock-widget p,
 body.light-mode .center-title span {
     text-shadow: 0 1px 3px rgba(255, 255, 255, 0.5);
 }
-body.light-mode .timetable-table th { text-shadow: none; }
-body.light-mode .timetable-table td.grid-time { color: #64748b; text-shadow: none; font-weight: 600; }
+body.light-mode .timetable-table td.grid-time { color: #64748b; font-weight: 600; }
 
 /* Thanh Header Kính mờ lúc cuộn */
 body.light-mode .sticky-glass-bar.scrolled {
     /* Rule này nằm SAU rule cùng tên ở trên trong cascade nên thắng -> phải dùng lại đúng
        var(--auto-tint) ở đây, nếu không sẽ đè mất màu JS vừa tính ra bằng 1 lớp trắng cứng. */
     transition: background 0.45s ease-out, background-color 0.45s ease-out;
-    border-bottom: 1px solid rgba(0, 0, 0, 0.05);
-    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.03);
 }
 
 body.light-mode .subject-card-td {

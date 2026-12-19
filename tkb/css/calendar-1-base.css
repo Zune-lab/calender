@@ -138,7 +138,7 @@ h2 { font-weight: 300; font-size: 2.2rem; letter-spacing: -0.5px; }
     /* FIX GỐC: trước đây chữ trong thẻ môn học dùng clamp(...vw...) tức là co theo bề rộng
        TOÀN MÀN HÌNH — nhưng .timetable-wrapper thực tế bị .main-glass-dashboard giới hạn
        max-width (trước là 1550px, giờ đã nâng lên 1900px — xem giải thích ở
-       calendar-3-desktop-settings-dialog.css), nên ở hầu hết màn hình desktop bình thường giá
+       calendar-3-desktop-layout.css), nên ở hầu hết màn hình desktop bình thường giá
        trị vw dễ CHẠM TRẦN ngay từ đầu -> chữ coi như không co tí nào, y hệt cỡ cũ.
        Đổi sang Container Query: biến .timetable-wrapper thành 1 "container" kích thước riêng,
        để các thẻ môn học bên trong co giãn chữ theo đúng bề rộng THẬT của chính khung bảng
@@ -237,8 +237,7 @@ body.light-mode .timetable-wrapper::-webkit-scrollbar-thumb:hover { background: 
     z-index: 45; 
     background: transparent; border-bottom: 1px solid transparent;
     pointer-events: none;
-    border-radius: 28px 28px 0 0 !important; 
-    transition: all 0.5s cubic-bezier(0.25, 1, 0.5, 1);
+    border-radius: 28px 28px 0 0 !important;
     backdrop-filter: blur(0px) saturate(100%);
     -webkit-backdrop-filter: blur(0px) saturate(100%);
 }
@@ -256,7 +255,6 @@ body.light-mode .timetable-wrapper::-webkit-scrollbar-thumb:hover { background: 
        hạ về saturate(100%) cho dịu mắt hơn. Thêm transition cho background để khi cuộn qua thẻ
        màu khác, thanh CHUYỂN MÀU TỪ TỪ (mờ dần sang màu mới) thay vì đổi màu giật cục theo từng
        khung hình cuộn. */
-    transition: background 0.45s ease-out, background-color 0.45s ease-out, border-bottom-color 0.5s ease-out;
     
     /* Viền sáng mỏng bên dưới tạo cảm giác cắt vát cạnh kính */
     border-bottom: 1px solid rgba(255, 255, 255, 0.12); 
@@ -439,7 +437,7 @@ body.light-mode #week-selector { color: #1e293b; }
 
 /* FIX GỐC (quan trọng nhất): trước dùng clamp(...vw...) -> co theo bề rộng CẢ TRANG, và ở đa
    số màn desktop bình thường giá trị đó CHẠM TRẦN max ngay từ đầu (vì main-dashboard giới hạn
-   max-width — lúc đó là 1550px, giờ đã nâng lên 1900px, xem calendar-3-desktop-settings-dialog.css)
+   max-width — lúc đó là 1550px, giờ đã nâng lên 1900px, xem calendar-3-desktop-layout.css)
    nên thực chất chữ KHÔNG co tí nào, y hệt cỡ cũ -> đây là lý do card vẫn vỡ
    y như trước dù đã "sửa". Giờ đổi hẳn sang cqw (container query width) — co theo đúng bề rộng
    THẬT của khung bảng .timetable-wrapper (đã bật container-type ở trên), tức là co theo đúng

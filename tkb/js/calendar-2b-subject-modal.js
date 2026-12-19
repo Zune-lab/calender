@@ -174,7 +174,7 @@ async function loadSubjectDetails(relatedSubjectIds) {
     // 1fr 1fr chiều cao popup — nếu 1 bên không có dữ liệu gì (VD "Tiến độ công việc" rỗng)
     // nó vẫn choán nửa khung trong khi bên còn lại có nội dung lại bị ép nhỏ lại. Gắn class
     // "section-empty" khi bên đó không có mục active nào (không tính thùng rác, vì thùng rác
-    // mặc định đang ẩn) để CSS (xem calendar-3-desktop-settings-dialog.css, khối
+    // mặc định đang ẩn) để CSS (xem calendar-3-desktop-layout.css, khối
     // @media max-width:760px) tự chuyển hàng đó về "auto" (co khít nội dung) và nhường phần
     // còn lại cho bên có dữ liệu.
     const noteSection = document.getElementById('note-section');

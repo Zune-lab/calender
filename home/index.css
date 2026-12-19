@@ -7,32 +7,12 @@ html {
        Font-size gốc co giãn mượt theo bề rộng màn hình (thay vì cố định 16px) —
        nhờ vậy MỌI kích thước khai báo bằng rem trong file này tự động scale mượt
        theo mọi kích thước màn hình, không chỉ nhảy bậc tại các @media breakpoint. */
-    /* CÔNG THỨC SCALE LIÊN TỤC TOÀN DẢI (không riêng PC nữa): neo đúng giá trị SÀN (14px) tại
-       ~500px (ngay trên mốc chuyển layout mobile) và giá trị TRẦN (19px) tại ~2200px (PC lớn) ->
-       từ 500px trở lên, chữ lớn dần đều đặn liên tục theo từng px màn hình, không còn đứng yên
-       giữa chừng rồi mới "chạy nước rút" tăng vọt gần cuối như công thức cũ. Dưới 500px vẫn giữ
-       nguyên sàn 14px (không đổi so với trước), trên 2200px vẫn giữ trần 19px (không phình vô hạn
-       trên màn 4K/ultrawide). */
-    font-size: clamp(14px, 12.5px + 0.29vw, 19px);
     -webkit-text-size-adjust: 100%; text-size-adjust: 100%;
-}
-
-:root {
-    --bg-color: #08090c;
-    --text-main: #ffffff;
-    --text-muted: #8b949e; /* JS tự động đổi màu theo môn */
-    --panel-bg: rgba(20, 20, 25, 0.45);
-    --panel-border: rgba(255, 255, 255, 0.1);
-
-    /* Motion token dùng chung toàn hệ thống (đồng bộ index.css / calendar.css / profile.css) */
-
 }
 
 /* Loader: xem core/loader.css */
 /* Loader đang hiện thì tạm dừng blob nền phía sau để nhường GPU cho animation bounce */
 .global-loader:not(.hidden) ~ .ambient-bg .ambient-blob { animation-play-state: paused; }
-
-* { box-sizing: border-box; margin: 0; padding: 0; }
 
 body {
     background-color: var(--bg-color);
@@ -327,13 +307,6 @@ body.light-mode .tkb-next-line { background: rgba(255,255,255,0.6); }
 /* =========================================
    LIGHT MODE OVERRIDES
 ========================================= */
-body.light-mode {
-    --bg-color: #e2e8f0;
-    --text-main: #1f2328;
-    --text-muted: #656d76;
-    --panel-bg: rgba(255, 255, 255, 0.7);
-    --panel-border: rgba(0, 0, 0, 0.1);
-}
 body.light-mode .tkb-content { text-shadow: none; }
 body.light-mode .tkb-content h1 { text-shadow: none; color: #1f2328; }
 /* BUG CÓ SẴN: .tkb-content p (dòng phụ đề, vd "Còn 5 ngày nữa tới khai giảng") hardcode màu

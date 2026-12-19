@@ -1,31 +1,14 @@
-/* FIX SCALE TOÀN TRANG: giống calendar.css — trang Hồ Sơ trước đây cũng không có rule set
-   font-size gốc, toàn bộ "rem" bị neo cứng 16px. Thêm vào để đồng bộ 3 trang. */
-html {
-    /* ĐỒNG BỘ CÔNG THỨC VỚI index.css (Dashboard) + calendar-1-base.css (TKB): trần cũ 17px bị
-       chạm ngay từ ~1111px chiều rộng màn hình. Đổi sang công thức neo 2 điểm — sàn 14px tại
-       ~500px, trần 19px tại ~2200px — để cả 3 trang scale chữ đồng nhất với nhau trên màn lớn. */
-    font-size: clamp(14px, 12.5px + 0.29vw, 19px);
-}
-
 /* =========================================
    DESIGN TOKEN — dùng chung với index.css / calendar.css
 ========================================= */
 :root {
-    --bg-color: #08090c;
-    --text-main: #ffffff;
-    --text-muted: #8b949e; /* JS random rồi tự giảm sáng ở light-mode */
-    --panel-bg: rgba(20, 20, 25, 0.45);
-    --panel-border: rgba(255, 255, 255, 0.1);
-
-    /* Motion token dùng chung toàn hệ thống */
-
     /* Scrim riêng cho topbar — nhạt hơn 1 chút so với --bg-color đặc trước đây, đỡ thành 1
        thanh đen quá gắt phía trên. Khi có ảnh nền tuỳ chỉnh, profile.js sẽ override biến này
        (màu đã pha theo tông nền sáng/tối của theme) để topbar luôn đủ tương phản. */
     --topbar-scrim: rgba(8, 9, 12, 0.8);
 }
 
-* { box-sizing: border-box; margin: 0; padding: 0; font-family: var(--font-sans); }
+* { font-family: var(--font-sans); }
 
 body {
     background-color: var(--bg-color);
@@ -233,11 +216,6 @@ input[type="file"] { display: none; }
    LIGHT MODE — y hệt index.css để đồng bộ toàn hệ thống
 ========================================= */
 body.light-mode {
-    --bg-color: #e2e8f0;
-    --text-main: #1f2328;
-    --text-muted: #656d76;
-    --panel-bg: rgba(255, 255, 255, 0.7);
-    --panel-border: rgba(0, 0, 0, 0.1);
     --topbar-scrim: rgba(226, 232, 240, 0.8);
 }
 body.light-mode .profile-card { box-shadow: 0 10px 30px rgba(0,0,0,0.05); }
