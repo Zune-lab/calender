@@ -46,7 +46,7 @@
 .hidden-trash { display: none !important; }
 #notes-trash li, #tasks-trash li { opacity: 0.5; border-color: rgba(255,88,88,0.2); background: rgba(255,88,88,0.02);}
 
-.send-btn { width: 28px; height: 28px; border-radius: 50%; border: none; background: #0A84FF; color: white; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: all 0.2s cubic-bezier(0.25, 1, 0.5, 1); flex-shrink: 0; padding-right: 2px; box-shadow: 0 2px 8px rgba(10, 132, 255, 0.4); }
+.send-btn { width: 28px; height: 28px; border-radius: 50%; border: none; background: #0A84FF; color: white; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: background 0.2s cubic-bezier(0.25, 1, 0.5, 1), transform 0.2s cubic-bezier(0.25, 1, 0.5, 1), box-shadow 0.2s cubic-bezier(0.25, 1, 0.5, 1); flex-shrink: 0; padding-right: 2px; box-shadow: 0 2px 8px rgba(10, 132, 255, 0.4); }
 .send-btn:hover { background: #0070DF; transform: scale(1.1); box-shadow: 0 4px 12px rgba(10, 132, 255, 0.6); }
 .send-btn:active { transform: scale(0.9); }
 
@@ -626,7 +626,7 @@ body.light-mode #notes-trash-wrapper, body.light-mode #tasks-trash-wrapper { bor
 .clear-all-btn {
     background: rgba(255, 88, 88, 0.08); color: #ff5858; border: 1px solid rgba(255, 88, 88, 0.2); border-radius: 8px;
     padding: 0 12px; height: 30px; font-size: 0.8rem; white-space: nowrap; flex-shrink: 0; 
-    display: flex; align-items: center; gap: 6px; cursor: pointer; font-weight: 500; transition: all 0.2s ease; margin: 0;
+    display: flex; align-items: center; gap: 6px; cursor: pointer; font-weight: 500; transition: background 0.2s ease, border-color 0.2s ease; margin: 0;
 }
 .clear-all-btn:hover { background: rgba(255, 88, 88, 0.15); border-color: rgba(255, 88, 88, 0.4); }
 .clear-all-btn svg { width: 14px; height: 14px; overflow: visible; position: relative; }
@@ -643,7 +643,7 @@ body.light-mode #notes-trash-wrapper, body.light-mode #tasks-trash-wrapper { bor
 ========================================= */
 .restore-all-btn {
     background: rgba(0, 230, 118, 0.08); color: #00e676; border: 1px solid rgba(0, 230, 118, 0.2); border-radius: 8px; 
-    width: 36px; height: 36px; padding: 0; flex-shrink: 0; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: all 0.2s ease; margin: 0;
+    width: 36px; height: 36px; padding: 0; flex-shrink: 0; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: background 0.2s ease, border-color 0.2s ease; margin: 0;
 }
 .restore-all-btn svg { width: 16px; height: 16px; }
 .restore-all-btn:hover { background: rgba(0, 230, 118, 0.15); border-color: rgba(0, 230, 118, 0.4); }

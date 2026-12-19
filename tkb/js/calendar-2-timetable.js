@@ -331,32 +331,34 @@ function renderTimetable() {
         _stickyBarResizeObserver.observe(tableEl);
     }
 
-    // Tiến độ cuộn 0→1 trong SCROLL_FADE_PX đầu tiên, ghi vào biến CSS --scroll-p trên wrapper (con cháu kế thừa).
-    // CSS dùng nó để thanh Thứ trượt/đậm dần và chữ "TIẾT" thu nhỏ/nhòe/mờ dần BÁM THEO ngón tay/con lăn,
-    // thay vì chạy theo 1 khoảng thời gian cố định sau khi qua ngưỡng (nhìn đều đều, thiếu sức sống).
-    const SCROLL_FADE_PX = 48;
-    const setScrollProgress = (/** @type {HTMLElement} */ el) => {
-        const p = Math.min(1, Math.max(0, el.scrollTop / SCROLL_FADE_PX));
-        el.style.setProperty('--scroll-p', p.toFixed(3));
+    // FIX GIẬT THANH THỨ TRÊN MOBILE: trước đây --scroll-p được ghi lại ở MỌI sự kiện scroll (0→1 trong 48px đầu)
+    // -> mỗi lần đổi 1 biến CSS kế thừa trên wrapper là trình duyệt phải tính lại style cho cả cây con (mọi thẻ/ô),
+    // lại cộng transition 0.12s bị khởi động lại liên tục + blur filter -> iOS giật, thanh Thứ nhấp nháy.
+    // Giờ chỉ là 2 trạng thái (0/1) có độ trễ (hysteresis, tránh dội qua lại ở mép scrollTop≈0 / rubber-band của iOS),
+    // chỉ ghi khi thật sự đổi trạng thái; độ mượt do transition theo thời gian trong CSS đảm nhiệm.
+    const SCROLL_ON_PX = 8, SCROLL_OFF_PX = 2;
+    const applyScrolledState = (/** @type {HTMLElement} */ el) => {
+        const bar = document.getElementById('sticky-header-bg');
+        const on = el.dataset.scrolled === '1';
+        const top = el.scrollTop;
+        let next = on;
+        if (!on && top > SCROLL_ON_PX) next = true;
+        else if (on && top <= SCROLL_OFF_PX) next = false;
+        if (next === on && el.style.getPropertyValue('--scroll-p') !== '') return;
+        el.dataset.scrolled = next ? '1' : '0';
+        el.style.setProperty('--scroll-p', next ? '1' : '0');
+        if (bar) bar.classList.toggle('scrolled', next);
     };
-    setScrollProgress(wrapper);
+    applyScrolledState(wrapper);
 
     wrapper.onscroll = function() {
-        setScrollProgress(/** @type {HTMLElement} */ (this));
-        const bar = document.getElementById('sticky-header-bg');
-        if (bar) {
-            if (/** @type {HTMLElement} */ (this).scrollTop > 2) bar.classList.add('scrolled');
-            else bar.classList.remove('scrolled');
-        }
+        applyScrolledState(/** @type {HTMLElement} */ (this));
         requestTintUpdate();
     };
 
     setTimeout(() => {
         const bar = document.getElementById('sticky-header-bg');
-        if (bar && wrapper.scrollTop > 2) {
-            bar.classList.add('scrolled');
-        }
-        setScrollProgress(wrapper);
+        applyScrolledState(wrapper);
         updateStickyTint();
     }, 50);
 

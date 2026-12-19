@@ -279,8 +279,7 @@ body.light-mode .sticky-glass-bar.scrolled {
     position: sticky; 
     top: 0; 
     line-height: 1.2;
-    /* ĐỒNG BỘ KÍCH THƯỚC VỚI KÍNH MỚI */
-    height: 60px; 
+    /* chiều cao hàng Thứ: đặt bằng var(--hdr-h) ở calendar-7-layout-refresh.css */
     padding-top: 0px; /* Xóa khoảng trống, thả chữ tự do để nó tự căn giữa tuyệt đối */
     vertical-align: middle; 
     
@@ -322,11 +321,10 @@ body.light-mode .sticky-glass-bar.scrolled {
 .timetable-table th:first-child {
     opacity: calc(1 - var(--scroll-p, 0));
     transform: translateY(calc(var(--scroll-p, 0) * -8px)) scale(calc(1 - var(--scroll-p, 0) * 0.16));
-    filter: blur(calc(var(--scroll-p, 0) * 3px));
-    transition: opacity 0.12s ease-out, transform 0.12s ease-out, filter 0.12s ease-out;
+    transition: opacity 0.22s ease-out, transform 0.22s ease-out;
 }
 @media (prefers-reduced-motion: reduce) {
-    .timetable-table th:first-child { transform: none; filter: none; transition: none; }
+    .timetable-table th:first-child { transform: none; transition: none; }
 }
 
 /* FIX: Đánh dấu cột "Thứ" của ngày hôm nay thật, để mở TKB lên là thấy ngay hôm nay là thứ mấy.

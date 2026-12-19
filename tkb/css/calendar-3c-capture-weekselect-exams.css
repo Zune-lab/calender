@@ -102,7 +102,7 @@ body.capture-preview-open .auth-ambient-bg * { animation-play-state: paused !imp
     display: flex; align-items: center; justify-content: center;
     background: transparent; border: none;
     color: rgba(255, 255, 255, 0.7); cursor: pointer;
-    transition: all 0.2s ease;
+    transition: background 0.2s ease, color 0.2s ease, transform 0.2s ease;
 }
 .week-nav-btn:hover { background: rgba(255, 255, 255, 0.15); color: #fff; transform: scale(1.05); }
 .week-nav-btn:active { transform: scale(0.95); }
@@ -113,7 +113,7 @@ body.capture-preview-open .auth-ambient-bg * { animation-play-state: paused !imp
     display: flex; align-items: center; justify-content: center;
     padding: 0 32px 0 12px; height: 28px; min-width: 220px;
     color: #fff; font-size: 0.85rem; font-weight: 600; letter-spacing: 0.3px;
-    cursor: pointer; user-select: none; transition: all 0.2s ease;
+    cursor: pointer; user-select: none; transition: color 0.2s ease;
 }
 .custom-select-display:hover { color: rgba(255, 255, 255, 0.8); }
 
