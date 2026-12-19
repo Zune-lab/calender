@@ -232,12 +232,30 @@ html:has(body.light-mode) { background-color: #eef0f5; }
      blur nhẹ (thanh nhỏ nên rẻ) và chữ Thứ đậm hơn.
    ========================================================= */
 .sticky-glass-bar { height: 56px; margin-bottom: -78px; } /* cao thêm 6px để che trọn hàng Thứ + ngày; margin bù đúng để không xê dịch bảng */
+/* FIX GIẬT MÀU: màu tint từng cột Thứ nằm ở --t0..--t9 (@property <color>) nên chuyển mượt thay vì bật/tắt cứng.
+   Light mode: lớp nền nhẹ hơn, blur/bóng/viền mảnh hơn cho đỡ đậm. */
+@property --t0 { syntax: '<color>'; inherits: false; initial-value: rgba(0, 0, 0, 0); }
+@property --t1 { syntax: '<color>'; inherits: false; initial-value: rgba(0, 0, 0, 0); }
+@property --t2 { syntax: '<color>'; inherits: false; initial-value: rgba(0, 0, 0, 0); }
+@property --t3 { syntax: '<color>'; inherits: false; initial-value: rgba(0, 0, 0, 0); }
+@property --t4 { syntax: '<color>'; inherits: false; initial-value: rgba(0, 0, 0, 0); }
+@property --t5 { syntax: '<color>'; inherits: false; initial-value: rgba(0, 0, 0, 0); }
+@property --t6 { syntax: '<color>'; inherits: false; initial-value: rgba(0, 0, 0, 0); }
+@property --t7 { syntax: '<color>'; inherits: false; initial-value: rgba(0, 0, 0, 0); }
+@property --t8 { syntax: '<color>'; inherits: false; initial-value: rgba(0, 0, 0, 0); }
+@property --t9 { syntax: '<color>'; inherits: false; initial-value: rgba(0, 0, 0, 0); }
+@property --auto-tint-cell { syntax: '<color>'; inherits: false; initial-value: rgba(0, 0, 0, 0); }
+.sticky-glass-bar,
+.sticky-glass-bar.scrolled { transition: --t0 .5s ease, --t1 .5s ease, --t2 .5s ease, --t3 .5s ease, --t4 .5s ease, --t5 .5s ease, --t6 .5s ease, --t7 .5s ease, --t8 .5s ease, --t9 .5s ease, border-bottom-color .5s ease-out; }
 .sticky-glass-bar.scrolled {
     background: var(--auto-tint, linear-gradient(rgba(20, 20, 24, 0.5), rgba(20, 20, 24, 0.5))), rgba(18, 20, 26, 0.25);
-    -webkit-backdrop-filter: blur(7px); backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(8px) saturate(50%); backdrop-filter: blur(8px) saturate(50%);
 }
 body.light-mode .sticky-glass-bar.scrolled {
-    background: var(--auto-tint, linear-gradient(rgba(255, 255, 255, 0.6), rgba(255, 255, 255, 0.6))), rgba(255, 255, 255, 0.25);
+    background: var(--auto-tint, linear-gradient(rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0.05))), rgba(255, 255, 255, 0.03);
+    -webkit-backdrop-filter: blur(5px) saturate(40%); backdrop-filter: blur(5px) saturate(40%);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.35);
+    box-shadow: none;
 }
 .timetable-table th { font-weight: 600; letter-spacing: 0.6px; font-size: clamp(0.68rem, 1.4cqw, 0.9rem); }
 .timetable-table th .date-sub { font-weight: 600; color: rgba(255, 255, 255, 0.92); }
@@ -246,10 +264,37 @@ body.light-mode .timetable-table th .date-sub { color: rgba(15, 23, 42, 0.72); }
 
 @media (max-width: 1180px) {
     .timetable-table td:first-child { background: rgba(18, 20, 26, 0.3); border-radius: 14px; }
-    body.light-mode .timetable-table td:first-child { background: rgba(255, 255, 255, 0.4); }
+    body.light-mode .timetable-table td:first-child { background: rgba(255, 255, 255, 0.12); }
     .timetable-table td:first-child::before { border-radius: inherit; }
     .timetable-table td.grid-time { color: #fff; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.55); }
     body.light-mode .timetable-table td.grid-time { color: #1e293b; text-shadow: none; }
     .timetable-table td.grid-time .tiet-n { font-weight: 800; }
     .timetable-table td.grid-time .tiet-time { font-weight: 600; opacity: 0.92; }
+}
+
+/* =========================================================
+   >>> CHỈNH ĐỘ TRONG / ĐẬM CỦA THANH THỨ + CỘT TIẾT (LIGHT MODE): sửa 3 số ngay dưới đây <<<
+   (Dark mode dùng rule riêng ở phần trên của file, không bị ảnh hưởng.)
+   ========================================================= */
+body.light-mode {
+    --bar-white: 0.10;  /* độ trắng của thanh: 0 = trong hẳn, 0.10 = nhạt, 0.30 = mờ đục */
+    --bar-blur: 1px;    /* độ nhòe nền phía sau: 0px = nét hoàn toàn, 8px = nhòe nhiều */
+    --bar-sat: 70%;     /* độ rực màu lọt qua kính: thấp = đỡ neon, 100% = giữ nguyên màu */
+}
+body.light-mode .sticky-glass-bar.scrolled {
+    background: var(--auto-tint, transparent), rgba(255, 255, 255, var(--bar-white));
+    -webkit-backdrop-filter: blur(var(--bar-blur)) saturate(var(--bar-sat));
+    backdrop-filter: blur(var(--bar-blur)) saturate(var(--bar-sat));
+    border-bottom: 1px solid rgba(15, 23, 42, 0.08);
+    box-shadow: none;
+}
+body.light-mode .timetable-table th,
+body.light-mode .timetable-table td.grid-time { text-shadow: none; }
+@media (max-width: 1180px) {
+    body.light-mode .timetable-table td:first-child { background: rgba(255, 255, 255, var(--bar-white)); }
+    body.light-mode .timetable-table td:first-child::before {
+        background: var(--auto-tint-cell, transparent);
+        -webkit-backdrop-filter: blur(var(--bar-blur)) saturate(var(--bar-sat));
+        backdrop-filter: blur(var(--bar-blur)) saturate(var(--bar-sat));
+    }
 }

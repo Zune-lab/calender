@@ -298,14 +298,14 @@ body.bg-is-light .center-title span {
         position: absolute;
         inset: 0;
         background: var(--auto-tint-cell, transparent);
-        backdrop-filter: blur(14px) saturate(100%);
-        -webkit-backdrop-filter: blur(14px) saturate(100%);
-        transition: background 0.45s ease-out, background-color 0.45s ease-out;
+        backdrop-filter: blur(8px) saturate(45%);
+        -webkit-backdrop-filter: blur(8px) saturate(45%);
+        transition: background 0.45s ease-out;
         z-index: -1;
         pointer-events: none;
     }
     body.light-mode .timetable-table td:first-child::before {
-        background: var(--auto-tint-cell, rgba(255, 255, 255, 0.7));
+        background: var(--auto-tint-cell, rgba(255, 255, 255, 0.1));
     }
     body.light-mode .timetable-table td:first-child {
         text-shadow: none;

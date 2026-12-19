@@ -31,9 +31,8 @@ function hexToRgba(hex, alpha) {
 // vẫn đủ mượt để mắt thấy màu bám theo cuộn (nhất là đã có transition 0.45s làm mềm), nhưng
 // giảm hẳn số lần hit-test. Vẫn đảm bảo có 1 lần chạy CUỐI CÙNG sau khi ngừng kéo (không bị bỏ
 // sót vị trí dừng) nhờ set thêm timeout riêng.
-const STICKY_TINT_MIN_INTERVAL_MS = 90;
 let _lastTintRunAt = 0;
-let _tintTrailingTimer = null;
+const _barTintMemo = []; // màu tint gần nhất của từng cột Thứ (giữ khi không dò được thẻ)
 
 function updateStickyTint(skipCells) {
     const wrapper = document.getElementById('timetable-wrapper');
@@ -56,19 +55,33 @@ function updateStickyTint(skipCells) {
     toggled.forEach(el => { /** @type {HTMLElement} */ (el).style.pointerEvents = 'none'; });
 
     try {
-        // ---- 1) Thanh "THỨ 2..CN": dò màu từng cột Thứ, ghép thành gradient ngang khớp vị trí ----
+        // ---- 1) Thanh "THỨ 2..CN": dò màu từng cột Thứ ----
+        // FIX GIẬT MÀU: (a) cột nào đang không có thẻ môn bên dưới thì GIỮ màu lần trước thay vì tụt về
+        // "trong suốt" (trước đây điểm dò rơi vào khe hở/ô trống xen kẽ -> màu nhảy qua lại liên tục);
+        // (b) màu ghi vào biến --t0..--tN đã khai báo @property <color> trong CSS nên trình duyệt chuyển
+        // màu MƯỢT (gradient thuần thì không thể transition, trước đây nó bật/tắt cứng);
+        // (c) chỉ ghi khi giá trị thật sự đổi.
         if (ths.length) {
             const sampleY = wrapRect.top + 46; // ngay dưới mép thanh mờ, nơi đỉnh thẻ môn học lộ ra
-            const stops = ths.map(th => {
+            const light = document.body.classList.contains('light-mode');
+            const alpha = light ? 0.04 : 0.1;
+            const pos = [];
+            ths.forEach((th, i) => {
                 const r = th.getBoundingClientRect();
                 const cx = Math.min(Math.max(r.left + r.width / 2, wrapRect.left + 1), wrapRect.right - 1);
                 const el = (sampleY >= wrapRect.top && sampleY <= wrapRect.bottom) ? document.elementFromPoint(cx, sampleY) : null;
                 const cardTd = el ? el.closest('.subject-card-td') : null;
-                const c1 = cardTd ? (/** @type {HTMLElement} */ (cardTd).dataset.c1 || getComputedStyle(cardTd).getPropertyValue('--c1')) : '';
-                const pct = ((cx - wrapRect.left) / wrapRect.width) * 100;
-                return `${hexToRgba(c1, 0.1)} ${pct.toFixed(1)}%`;
+                if (cardTd) {
+                    const c1 = /** @type {HTMLElement} */ (cardTd).dataset.c1 || getComputedStyle(cardTd).getPropertyValue('--c1');
+                    _barTintMemo[i] = hexToRgba(c1, alpha);
+                } else if (_barTintMemo[i] === undefined) {
+                    _barTintMemo[i] = 'rgba(0, 0, 0, 0)';
+                }
+                if (bar.style.getPropertyValue('--t' + i) !== _barTintMemo[i]) bar.style.setProperty('--t' + i, _barTintMemo[i]);
+                pos.push(`var(--t${i}) ${(((cx - wrapRect.left) / wrapRect.width) * 100).toFixed(1)}%`);
             });
-            bar.style.setProperty('--auto-tint', `linear-gradient(90deg, ${stops.join(', ')})`);
+            const grad = `linear-gradient(90deg, ${pos.join(', ')})`;
+            if (bar.style.getPropertyValue('--auto-tint') !== grad) bar.style.setProperty('--auto-tint', grad);
         }
 
         // ---- 2) Cột "Tiết" sticky bên trái (chỉ có tác dụng khi bảng đang cuộn ngang trên mobile) ----
@@ -77,13 +90,13 @@ function updateStickyTint(skipCells) {
         // chỉ dò lại 1 lần khi cuộn dừng (xem requestTintUpdate).
         if (!skipCells) firstCells.forEach(cell => {
             const r = cell.getBoundingClientRect();
-            if (r.bottom < wrapRect.top || r.top > wrapRect.bottom) { /** @type {HTMLElement} */ (cell).style.setProperty('--auto-tint-cell', 'transparent'); return; }
+            if (r.bottom < wrapRect.top || r.top > wrapRect.bottom) { /** @type {HTMLElement} */ (cell).style.setProperty('--auto-tint-cell', 'rgba(0, 0, 0, 0)'); return; }
             const x = r.right + 8; // nhìn ngay sang nội dung đang cuộn tới ngay sau cột Tiết
             const y = Math.min(Math.max(r.top + r.height / 2, wrapRect.top + 1), wrapRect.bottom - 1);
             const el = document.elementFromPoint(x, y);
             const cardTd = el ? el.closest('.subject-card-td') : null;
             const c1 = cardTd ? (/** @type {HTMLElement} */ (cardTd).dataset.c1 || getComputedStyle(cardTd).getPropertyValue('--c1')) : '';
-            const next = cardTd ? hexToRgba(c1, 0.1) : 'transparent';
+            const next = cardTd ? hexToRgba(c1, document.body.classList.contains('light-mode') ? 0.04 : 0.1) : 'rgba(0, 0, 0, 0)';
             const cellEl = /** @type {HTMLElement} */ (cell);
             if (cellEl.style.getPropertyValue('--auto-tint-cell') !== next) cellEl.style.setProperty('--auto-tint-cell', next);
         });
@@ -92,28 +105,13 @@ function updateStickyTint(skipCells) {
     }
 }
 
-let _tintRaf = null;
 let _tintIdleTimer = null;
 const STICKY_TINT_IDLE_MS = 140;
 function requestTintUpdate() {
-    // Cột Tiết chỉ cập nhật khi cuộn đã dừng ~140ms (mỗi lần cuộn lại thì hẹn lại).
+    // FIX GIẬT MÀU: cả thanh Thứ lẫn cột Tiết chỉ dò lại 1 lần khi cuộn đã dừng ~140ms (mỗi lần cuộn lại
+    // thì hẹn lại). Trước đây thanh Thứ dò ~11 lần/giây trong lúc cuộn -> đổi màu liên tục.
     clearTimeout(_tintIdleTimer);
     _tintIdleTimer = setTimeout(() => { _lastTintRunAt = performance.now(); updateStickyTint(false); }, STICKY_TINT_IDLE_MS);
-    if (_tintRaf) return;
-    _tintRaf = requestAnimationFrame(() => {
-        _tintRaf = null;
-        const now = performance.now();
-        if (now - _lastTintRunAt < STICKY_TINT_MIN_INTERVAL_MS) {
-            // Chưa đủ giãn cách -> bỏ qua lần này, nhưng vẫn hẹn chạy bù 1 lần khi kéo dừng lại
-            // (clearTimeout/setTimeout lại mỗi lần vào đây), để không bao giờ bị "kẹt" ở màu cũ
-            // ngay tại vị trí dừng cuộn.
-            clearTimeout(_tintTrailingTimer);
-            _tintTrailingTimer = setTimeout(() => { _lastTintRunAt = performance.now(); updateStickyTint(true); }, STICKY_TINT_MIN_INTERVAL_MS);
-            return;
-        }
-        _lastTintRunAt = now;
-        updateStickyTint(true); // đang cuộn: chỉ cập nhật thanh Thứ, cột Tiết đợi lúc dừng
-    });
 }
 
 
