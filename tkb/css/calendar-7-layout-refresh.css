@@ -231,7 +231,14 @@ html:has(body.light-mode) { background-color: #eef0f5; }
    - Thanh Thứ (#sticky-header-bg) trước đây chỉ tô 10% + blur(0) nên chữ thẻ môn đè lên chữ "THỨ x / dd/mm". Giờ có nền đặc hơn,
      blur nhẹ (thanh nhỏ nên rẻ) và chữ Thứ đậm hơn.
    ========================================================= */
-.sticky-glass-bar { height: 56px; margin-bottom: -78px; } /* cao thêm 6px để che trọn hàng Thứ + ngày; margin bù đúng để không xê dịch bảng */
+/* FIX "THANH THỨ BỊ DƯ": hàng Thứ trước đây cố định 60px (thanh kính 56px) cho MỌI cỡ màn hình, trong khi khối chữ "THỨ + ngày" chỉ cao
+   ~29px ở mobile (~41px ở desktop) -> thừa ~15px trống trên/dưới chữ. Giờ chiều cao hàng Thứ co theo cỡ chữ (3 dòng-chữ + 20px đệm,
+   tối đa 60px như cũ nên DESKTOP KHÔNG ĐỔI); thanh kính luôn ngắn hơn hàng 4px (như cũ: 56 so với 60) và margin-bottom bù đúng để
+   tổng (cao + margin) vẫn = -22px -> bảng không xê dịch. Cả 2 dùng chung 1 biến nên luôn khớp nhau (cqw tính theo .timetable-wrapper). */
+.timetable-table,
+.sticky-glass-bar { --hdr-h: min(60px, calc(3 * clamp(0.68rem, 1.4cqw, 0.9rem) + 20px)); }
+.timetable-table th { height: var(--hdr-h); }
+.sticky-glass-bar { height: calc(var(--hdr-h) - 4px); margin-bottom: calc(-18px - var(--hdr-h)); }
 /* FIX GIẬT MÀU: màu tint từng cột Thứ nằm ở --t0..--t9 (@property <color>) nên chuyển mượt thay vì bật/tắt cứng.
    Light mode: lớp nền nhẹ hơn, blur/bóng/viền mảnh hơn cho đỡ đậm. */
 @property --t0 { syntax: '<color>'; inherits: false; initial-value: rgba(0, 0, 0, 0); }
@@ -246,10 +253,27 @@ html:has(body.light-mode) { background-color: #eef0f5; }
 @property --t9 { syntax: '<color>'; inherits: false; initial-value: rgba(0, 0, 0, 0); }
 @property --auto-tint-cell { syntax: '<color>'; inherits: false; initial-value: rgba(0, 0, 0, 0); }
 .sticky-glass-bar,
-.sticky-glass-bar.scrolled { transition: --t0 .5s ease, --t1 .5s ease, --t2 .5s ease, --t3 .5s ease, --t4 .5s ease, --t5 .5s ease, --t6 .5s ease, --t7 .5s ease, --t8 .5s ease, --t9 .5s ease, border-bottom-color .5s ease-out; }
-.sticky-glass-bar.scrolled {
+.sticky-glass-bar.scrolled { transition: --t0 .5s ease, --t1 .5s ease, --t2 .5s ease, --t3 .5s ease, --t4 .5s ease, --t5 .5s ease, --t6 .5s ease, --t7 .5s ease, --t8 .5s ease, --t9 .5s ease, border-bottom-color .35s ease; }
+/* FIX "ĐỨNG YÊN -> CUỘN ĐỔI ĐỘT NGỘT": trước đây .scrolled bật thẳng background + backdrop-filter trên chính thanh (2 thuộc tính này
+   không transition được: gradient var() + blur không nằm trong danh sách transition) nên nền kính hiện ra trong 1 khung hình.
+   Giờ nền kính nằm ở ::before luôn tồn tại, mờ hẳn (opacity 0) lúc đứng yên và hiện dần khi .scrolled -> mượt, cùng nhịp 0.35s
+   với chữ "TIẾT" mờ đi (calendar-1-base.css) và viền dưới. Màu tint vẫn chuyển mượt nhờ --t0..--t9 (@property). */
+.sticky-glass-bar::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 -1px 0; /* -1px bù vạch viền dưới của thanh */
+    border-radius: inherit;
+    pointer-events: none;
     background: var(--auto-tint, linear-gradient(rgba(20, 20, 24, 0.5), rgba(20, 20, 24, 0.5))), rgba(18, 20, 26, 0.25);
     -webkit-backdrop-filter: blur(8px) saturate(50%); backdrop-filter: blur(8px) saturate(50%);
+    /* Bám theo tiến độ cuộn (--scroll-p, JS đặt trên wrapper): kính vừa đậm dần vừa trượt xuống vào đúng vị trí.
+       Transition 0.12s chỉ làm mượt nấc nhảy của con lăn chuột, không phải hiệu ứng theo thời gian. */
+    opacity: var(--scroll-p, 0);
+    transform: translateY(calc((1 - var(--scroll-p, 0)) * -10px));
+    transition: opacity .12s ease-out, transform .12s ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+    .sticky-glass-bar::before { transform: none; transition: none; }
 }
 .timetable-table th { font-weight: 600; letter-spacing: 0.6px; font-size: clamp(0.68rem, 1.4cqw, 0.9rem); }
 .timetable-table th .date-sub { font-weight: 600; color: rgba(255, 255, 255, 0.92); }
@@ -273,16 +297,18 @@ body.light-mode .timetable-table th .date-sub { color: rgba(15, 23, 42, 0.92); }
 body.light-mode {
     /* ĐỒNG BỘ VỚI DARK THEO CẢM NHẬN THỊ GIÁC: giữ blur (8px) + saturate (50%) như dark để che chữ thẻ phía sau,
        nhưng lớp trắng nhẹ hơn dark (0.10 vs 0.25) vì trắng phủ lên nền tối nhìn đục hơn nhiều so với đen phủ lên nền tối. */
-    --bar-white: 0.5;  /* độ trắng của thanh: 0 = trong hẳn, 0.10 = nhạt, 0.25 = đục sữa */
+    --bar-white: 0.6;  /* độ trắng của thanh: 0 = trong hẳn, 0.10 = nhạt, 0.25 = đục sữa */
     --bar-blur: 0.1px;    /* = blur của dark */
     --bar-sat: 50%;     /* = saturate của dark */
 }
-body.light-mode .sticky-glass-bar.scrolled {
-    /* Giống hệt dark: lớp tint (--auto-tint, JS tính alpha 0.1) + lớp nền trung tính; fallback khi chưa có JS cũng
-       không trong suốt hẳn (dark: 0.5 đen, light: 0.5 trắng). */
+body.light-mode .sticky-glass-bar::before {
+    /* Giống hệt dark: lớp tint (--auto-tint, JS tính alpha) + lớp nền trung tính; fallback khi chưa có JS cũng
+       không trong suốt hẳn (dark: 0.5 đen, light: 0.5 trắng). Hiện/ẩn bằng opacity (xem ::before ở trên). */
     background: var(--auto-tint, linear-gradient(rgba(255, 255, 255, 0.25), rgba(255, 255, 255, 0.25))), rgba(255, 255, 255, var(--bar-white));
     -webkit-backdrop-filter: blur(var(--bar-blur)) saturate(var(--bar-sat));
     backdrop-filter: blur(var(--bar-blur)) saturate(var(--bar-sat));
+}
+body.light-mode .sticky-glass-bar.scrolled {
     border-bottom: 1px solid rgba(15, 23, 42, 0.12); /* dark: rgba(255,255,255,0.12) */
     box-shadow: none;
 }

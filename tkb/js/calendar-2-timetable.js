@@ -331,7 +331,18 @@ function renderTimetable() {
         _stickyBarResizeObserver.observe(tableEl);
     }
 
+    // Tiến độ cuộn 0→1 trong SCROLL_FADE_PX đầu tiên, ghi vào biến CSS --scroll-p trên wrapper (con cháu kế thừa).
+    // CSS dùng nó để thanh Thứ trượt/đậm dần và chữ "TIẾT" thu nhỏ/nhòe/mờ dần BÁM THEO ngón tay/con lăn,
+    // thay vì chạy theo 1 khoảng thời gian cố định sau khi qua ngưỡng (nhìn đều đều, thiếu sức sống).
+    const SCROLL_FADE_PX = 48;
+    const setScrollProgress = (/** @type {HTMLElement} */ el) => {
+        const p = Math.min(1, Math.max(0, el.scrollTop / SCROLL_FADE_PX));
+        el.style.setProperty('--scroll-p', p.toFixed(3));
+    };
+    setScrollProgress(wrapper);
+
     wrapper.onscroll = function() {
+        setScrollProgress(/** @type {HTMLElement} */ (this));
         const bar = document.getElementById('sticky-header-bg');
         if (bar) {
             if (/** @type {HTMLElement} */ (this).scrollTop > 2) bar.classList.add('scrolled');
@@ -345,6 +356,7 @@ function renderTimetable() {
         if (bar && wrapper.scrollTop > 2) {
             bar.classList.add('scrolled');
         }
+        setScrollProgress(wrapper);
         updateStickyTint();
     }, 50);
 

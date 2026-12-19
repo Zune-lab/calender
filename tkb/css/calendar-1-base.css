@@ -238,8 +238,10 @@ body.light-mode .timetable-wrapper::-webkit-scrollbar-thumb:hover { background: 
     background: transparent; border-bottom: 1px solid transparent;
     pointer-events: none;
     border-radius: 28px 28px 0 0 !important;
-    backdrop-filter: blur(0px) saturate(100%);
-    -webkit-backdrop-filter: blur(0px) saturate(100%);
+    /* KHÔNG đặt backdrop-filter trên chính thanh: nền kính nằm ở ::before (xem calendar-7-layout-refresh.css) để fade
+       bằng opacity. Nếu thanh có backdrop-filter, nó thành "backdrop root" và lớp ::before bên trong sẽ không blur được gì. */
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
 }
 /* Kính khi cuộn */
 /* Hiệu ứng Kính mờ Nổi khối (Apple Style) khi cuộn xuống */
@@ -312,13 +314,19 @@ body.light-mode .sticky-glass-bar.scrolled {
    dần biến mất ngay khi vừa bắt đầu cuộn (dùng lại đúng class .scrolled đã có sẵn, được JS
    gắn vào #sticky-header-bg mỗi khi wrapper.scrollTop > 2), còn hàng Thứ vẫn hiện rõ, dính
    bình thường, không đụng gì tới cấu trúc sticky vốn có -> không còn vỡ viền. */
+/* Chữ "TIẾT" bám theo tiến độ cuộn (--scroll-p: 0→1, JS đặt trên wrapper): vừa cuộn vừa thu nhỏ, trượt lên, nhòe và mờ dần
+   (kiểu tiêu đề iOS thu lại) thay vì mờ theo thời gian cố định. Transition 0.12s chỉ để làm mượt các nấc nhảy của con lăn chuột. */
 .sticky-glass-bar.scrolled ~ #timetable-table-container .timetable-table th:first-child {
-    opacity: 0;
-    transition: opacity 0.1s ease-out;
     pointer-events: none;
 }
 .timetable-table th:first-child {
-    transition: opacity 0.1s ease-out;
+    opacity: calc(1 - var(--scroll-p, 0));
+    transform: translateY(calc(var(--scroll-p, 0) * -8px)) scale(calc(1 - var(--scroll-p, 0) * 0.16));
+    filter: blur(calc(var(--scroll-p, 0) * 3px));
+    transition: opacity 0.12s ease-out, transform 0.12s ease-out, filter 0.12s ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+    .timetable-table th:first-child { transform: none; filter: none; transition: none; }
 }
 
 /* FIX: Đánh dấu cột "Thứ" của ngày hôm nay thật, để mở TKB lên là thấy ngay hôm nay là thứ mấy.
