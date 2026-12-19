@@ -67,6 +67,15 @@ test('JS/CSS có ?v khác (HTML mới, cache cũ): phải lấy từ mạng, kh�
     assert.strictEqual(sw.fetched.length, 1);
 });
 
+test('icon/favicon có ?v khác (đổi icon): phải lấy từ mạng, không trả icon cũ', async () => {
+    const sw = makeSw();
+    put(sw, `${ORIGIN}/assets/icon-192.png?v=aaaa1111`, 'OLD-ICON');
+    assert.strictEqual(await sw.run(sw.request(`${ORIGIN}/assets/icon-192.png?v=aaaa1111`)), 'OLD-ICON');
+    assert.deepStrictEqual(sw.fetched, []);
+    assert.strictEqual(await sw.run(sw.request(`${ORIGIN}/assets/icon-192.png?v=bbbb2222`)), `NET:${ORIGIN}/assets/icon-192.png?v=bbbb2222`);
+    assert.strictEqual(sw.fetched.length, 1);
+});
+
 test('HTML: network-first, mất mạng mới dùng cache', async () => {
     const online = makeSw();
     put(online, `${ORIGIN}/index.html`, 'OLD-HTML');

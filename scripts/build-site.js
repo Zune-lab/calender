@@ -63,7 +63,7 @@ for (const page of PAGES) {
         .replace(/[ \t]+$/gm, '')
         .replace(/\n[ \t]+/g, '\n')
         .replace(/\n{2,}/g, '\n');
-    html = html.replace(/(<script\b[^>]*?\ssrc="|<link\b[^>]*?\srel="stylesheet"[^>]*?\shref=")([^"?#]+\.(?:js|css))"/g, (m, head, ref) => {
+    html = html.replace(/(<script\b[^>]*?\ssrc="|<link\b[^>]*?\srel="(?:stylesheet|icon|apple-touch-icon)"[^>]*?\shref=")([^"?#]+\.(?:js|css|png|svg|ico))"/g, (m, head, ref) => {
         if (/^(https?:|data:|\/\/)/.test(ref)) return m;
         const target = path.join(path.dirname(file), ref);
         if (!fs.existsSync(target)) return m;
@@ -73,6 +73,20 @@ for (const page of PAGES) {
     fs.writeFileSync(file, html);
     htmlBefore += Buffer.byteLength(src);
     htmlAfter += Buffer.byteLength(html);
+}
+
+// 1c) Icon trong manifest.json cũng gắn ?v=<hash nội dung>: đổi icon là URL đổi theo, nên trình duyệt/Android
+//     (WebAPK) nhận ra manifest đã đổi và tải icon mới, thay vì giữ icon cũ theo URL cũ. Cùng lý do với favicon ở trên.
+{
+    const mf = path.join(out, 'manifest.json');
+    const m = JSON.parse(fs.readFileSync(mf, 'utf8'));
+    for (const icon of m.icons || []) {
+        const target = path.join(out, icon.src);
+        if (!fs.existsSync(target)) continue;
+        versioned.add(rel(target));
+        icon.src = `${icon.src}?v=${shortHash(target)}`;
+    }
+    fs.writeFileSync(mf, JSON.stringify(m));
 }
 
 // 2) Service worker: precache = mọi file trong bản deploy (trừ chính sw.js, LICENSE, thư viện nạp lười);

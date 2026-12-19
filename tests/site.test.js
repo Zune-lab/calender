@@ -54,7 +54,7 @@ test('bản deploy: JS/CSS của app được minify nhưng giữ tên hàm toà
 test('bản deploy: manifest, icon thông báo và url() trong CSS đều trỏ tới file có thật', () => {
     const missing = [];
     const manifest = JSON.parse(fs.readFileSync(path.join(site, 'manifest.json'), 'utf8'));
-    for (const i of manifest.icons) if (!fs.existsSync(path.join(site, i.src))) missing.push(`manifest: ${i.src}`);
+    for (const i of manifest.icons) if (!fs.existsSync(path.join(site, i.src.split('?')[0]))) missing.push(`manifest: ${i.src}`);
     const sw = fs.readFileSync(path.join(site, 'sw.js'), 'utf8');
     for (const [, ref] of sw.matchAll(/scopedUrl\(["']([^"']+\.(?:png|html))["']\)/g)) {
         if (!fs.existsSync(path.join(site, ref))) missing.push(`sw.js: ${ref}`);

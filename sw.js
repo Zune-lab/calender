@@ -107,7 +107,7 @@ self.addEventListener('fetch', (event) => {
     if (isHTML) { event.respondWith(networkFirst(req, true)); return; }
 
     const url = new URL(req.url);
-    const hasVersion = url.searchParams.has('v') && /\.(?:js|css)$/.test(url.pathname);
+    const hasVersion = url.searchParams.has('v') && /\.(?:js|css|png|svg|ico)$/.test(url.pathname);
     event.respondWith(cacheFirst(req, hasVersion));
 });
 
