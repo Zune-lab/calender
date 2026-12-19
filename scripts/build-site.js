@@ -46,6 +46,35 @@ for (const file of walk(out)) {
     after += Buffer.byteLength(res.code);
 }
 
+// 1b) Minify HTML (bỏ comment + thụt lề; KHÔNG gộp khoảng trắng giữa các thẻ nên không đổi hiển thị) và gắn ?v=<hash nội dung>
+//     vào <script src> / <link rel=stylesheet> cục bộ. HTML luôn lấy mới từ mạng (network-first) còn JS/CSS đã có ?v thì service worker
+//     phục vụ THẲNG từ cache (cache-first) -> mở lại app không phải hỏi mạng ~30 file nữa, và vì URL đổi theo nội dung nên không bao giờ
+//     bị lệch phiên bản giữa HTML mới và JS/CSS cũ.
+const PAGES = ['index.html', 'tkb/calendar.html', 'profile/profile.html'];
+const shortHash = (file) => crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex').slice(0, 8);
+const versioned = new Set(); // đường dẫn (tương đối _site) của file được gắn ?v=
+let htmlBefore = 0;
+let htmlAfter = 0;
+for (const page of PAGES) {
+    const file = path.join(out, page);
+    const src = fs.readFileSync(file, 'utf8');
+    let html = src
+        .replace(/<!--(?!\[if)[\s\S]*?-->/g, '')
+        .replace(/[ \t]+$/gm, '')
+        .replace(/\n[ \t]+/g, '\n')
+        .replace(/\n{2,}/g, '\n');
+    html = html.replace(/(<script\b[^>]*?\ssrc="|<link\b[^>]*?\srel="stylesheet"[^>]*?\shref=")([^"?#]+\.(?:js|css))"/g, (m, head, ref) => {
+        if (/^(https?:|data:|\/\/)/.test(ref)) return m;
+        const target = path.join(path.dirname(file), ref);
+        if (!fs.existsSync(target)) return m;
+        versioned.add(rel(target));
+        return `${head}${ref}?v=${shortHash(target)}"`;
+    });
+    fs.writeFileSync(file, html);
+    htmlBefore += Buffer.byteLength(src);
+    htmlAfter += Buffer.byteLength(html);
+}
+
 // 2) Service worker: precache = mọi file trong bản deploy (trừ chính sw.js, LICENSE, thư viện nạp lười);
 //    version cache = hash nội dung -> đổi bất kỳ file nào là cache cũ tự bị dọn, không phải nhớ tăng số.
 const shell = walk(out).map(rel)
@@ -54,17 +83,19 @@ const shell = walk(out).map(rel)
 const hash = crypto.createHash('sha256');
 for (const r of shell) hash.update(r).update(fs.readFileSync(path.join(out, r)));
 const version = hash.digest('hex').slice(0, 10);
+// Mục precache của file có ?v phải KHỚP TỪNG KÝ TỰ URL mà trang yêu cầu thì cache-first mới trúng
+const shellUrls = shell.map((r) => (versioned.has(r) ? `${r}?v=${shortHash(path.join(out, r))}` : r));
 
 const swPath = path.join(out, 'sw.js');
 let sw = fs.readFileSync(swPath, 'utf8');
 const listRe = /APP_SHELL_RELATIVE\s*=\s*\[[\s\S]*?\];/;
 const nameRe = /CACHE_NAME\s*=\s*'[^']*';/;
 if (!listRe.test(sw) || !nameRe.test(sw)) throw new Error('sw.js: không tìm thấy APP_SHELL_RELATIVE / CACHE_NAME để tự sinh');
-sw = sw.replace(listRe, () => `APP_SHELL_RELATIVE = ${JSON.stringify(shell)};`)
+sw = sw.replace(listRe, () => `APP_SHELL_RELATIVE = ${JSON.stringify(shellUrls)};`)
     .replace(nameRe, `CACHE_NAME = 'sgu-workspace-${version}';`);
 const swMin = esbuild.transformSync(sw, { loader: 'js', minify: true, target: 'es2022', legalComments: 'none' }).code;
 fs.writeFileSync(swPath, swMin);
 before += Buffer.byteLength(sw);
 after += Buffer.byteLength(swMin);
 
-console.log(`Đã tạo _site/ (JS/CSS ${(before / 1024).toFixed(0)} KB -> ${(after / 1024).toFixed(0)} KB, precache ${shell.length} file, cache ${version})`);
+console.log(`Đã tạo _site/ (JS/CSS ${(before / 1024).toFixed(0)} KB -> ${(after / 1024).toFixed(0)} KB, HTML ${(htmlBefore / 1024).toFixed(0)} KB -> ${(htmlAfter / 1024).toFixed(0)} KB, precache ${shell.length} file, cache ${version})`);

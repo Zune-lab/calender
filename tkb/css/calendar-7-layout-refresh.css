@@ -207,3 +207,21 @@ html:has(body.light-mode) { background-color: #eef0f5; }
     .desktop-environment .dashboard-topbar .center-title h2 { color: var(--text-main) !important; text-shadow: none !important; }
     .desktop-environment .dashboard-topbar .clock-widget p { color: var(--text-muted) !important; text-shadow: none !important; }
 }
+
+/* =========================================================
+   TỐI ƯU HIỆU NĂNG (màn hình nhỏ / máy yếu)
+   - Blob nền trôi vô hạn nằm DƯỚI nhiều lớp kính backdrop-filter: mỗi khung hình trình duyệt phải làm mờ lại cả
+     vùng kính phía trên -> nguyên nhân chính gây giật khi cuộn/chạm trên điện thoại. Ở màn <=1024px và khi người
+     dùng bật "giảm chuyển động" thì để blob đứng yên (vẫn còn màu nền gradient, chỉ không trôi nữa).
+   - Mỗi thẻ môn học trước đây tự blur(20px) NẰM TRONG khung .timetable-wrapper đã blur sẵn: trình duyệt coi khung
+     cha là "backdrop root" nên blur của thẻ con chỉ làm mờ nền của chính khung -> gần như không khác gì về hình ảnh
+     nhưng tốn thêm 1 lượt blur cho TỪNG thẻ. Trên màn nhỏ bỏ hẳn (thẻ vẫn giữ nền gradient + viền kính).
+   ========================================================= */
+@media (max-width: 1024px) {
+    .blob { animation: none; will-change: auto; }
+    .subject-card-td { -webkit-backdrop-filter: none; backdrop-filter: none; }
+    .timetable-table td:first-child::before { -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .blob, .auth-avatar-wrapper { animation: none !important; will-change: auto; }
+}

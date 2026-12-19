@@ -1,5 +1,8 @@
 /* Inter (variable) — self-host, subset latin / latin-ext / vietnamese. Nguồn: @fontsource-variable/inter (OFL).
    Thay cho Google Fonts CDN: không cần mạng, được service worker precache. */
+/* TỐI ƯU: dải latin-ext đã LOẠI các ký tự tiếng Việt (ă đ ĩ ũ ơ ư, Ạ-ỹ, ₫) vì file `vietnamese` đã có đủ glyph cho chúng.
+   Trước đây ă/đ/ơ/ư khớp dải latin-ext (khai báo sau) nên mỗi lần mở app phải tải thêm file latin-ext 85 KB;
+   giờ chữ Việt chỉ cần latin (48 KB) + vietnamese (10 KB), latin-ext chỉ tải khi có ký tự Đông Âu thật sự. */
 @font-face {
   font-family: 'Inter';
   font-style: normal;
@@ -14,7 +17,7 @@
   font-display: swap;
   font-weight: 100 900;
   src: url(../vendor/fonts/inter-latin-ext-wght-normal.woff2) format('woff2-variations');
-  unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF;
+  unicode-range: U+0100-0101,U+0104-010F,U+0112-0127,U+012A-0167,U+016A-019F,U+01A2-01AE,U+01B1-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EFA-1EFF,U+2020,U+20A0-20AA,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF;
 }
 @font-face {
   font-family: 'Inter';

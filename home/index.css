@@ -630,3 +630,23 @@ body.has-custom-bg .bg-text { opacity: 0.14; }
 .hero-countdown.live,
 .hero-countdown.soon,
 .hero-break.now { border-color: color-mix(in srgb, var(--accent) 55%, var(--hero-ink)); }
+
+/* TỐI ƯU HIỆU NĂNG: blob nền trôi vô hạn nằm dưới các lớp kính backdrop-filter (.widget-box, .icon-btn, ...) nên mỗi khung hình
+   GPU phải làm mờ lại vùng kính phía trên. Ở màn nhỏ / khi bật "giảm chuyển động" cho blob đứng yên (vẫn giữ màu nền). */
+@media (max-width: 1024px), (prefers-reduced-motion: reduce) {
+    .ambient-blob { animation: none; will-change: auto; }
+}
+
+/* FIX "LỘ RÌA HERO": lớp phủ tối .character-tkb-mini::before là gradient phủ đúng khung (inset:0) nhưng gradient CHƯA trong suốt
+   tại mép khung -> hiện thành hình chữ nhật có cạnh cứng (rõ nhất ở mép trái) khi nền chưa có class has-custom-bg.
+   Cho lớp phủ tràn ra ngoài khung 44px (khung đã có overflow-clip-margin: 48px) rồi mờ dần ở cả 4 cạnh bằng mask;
+   phần nằm trong khung giữ nguyên độ tối cũ. */
+.character-tkb-mini::before {
+    inset: -44px;
+    -webkit-mask-image: linear-gradient(to right, transparent 0, #000 44px, #000 calc(100% - 44px), transparent 100%),
+                        linear-gradient(to bottom, transparent 0, #000 44px, #000 calc(100% - 44px), transparent 100%);
+    -webkit-mask-composite: source-in;
+    mask-image: linear-gradient(to right, transparent 0, #000 44px, #000 calc(100% - 44px), transparent 100%),
+                linear-gradient(to bottom, transparent 0, #000 44px, #000 calc(100% - 44px), transparent 100%);
+    mask-composite: intersect;
+}

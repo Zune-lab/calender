@@ -27,7 +27,8 @@ const jsFiles = (dir) => fs.readdirSync(path.join(site, dir)).filter((f) => f.en
 test('bản deploy: sw.js có version theo hash và precache đủ file mà các trang dùng', () => {
     const sw = fs.readFileSync(path.join(site, 'sw.js'), 'utf8');
     assert.match(sw, /sgu-workspace-[0-9a-f]{10}/);
-    const list = JSON.parse(sw.match(/APP_SHELL_RELATIVE\s*=\s*(\[[^\]]*\])/)[1]);
+    const entries = JSON.parse(sw.match(/APP_SHELL_RELATIVE\s*=\s*(\[[^\]]*\])/)[1]);
+    const list = entries.map((e) => e.split('?')[0]); // JS/CSS có hậu tố ?v=<hash nội dung>
     for (const f of ['index.html', 'tkb/calendar.html', 'profile/profile.html', 'tkb/js/calendar-1-core.js', 'assets/icon-192.png', 'core/shared.js', 'vendor/supabase.js']) {
         assert.ok(list.includes(f), `thiếu ${f} trong precache`);
     }

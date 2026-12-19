@@ -6,6 +6,9 @@
     <title>SGU Workspace Pro</title>
     <!-- calendar.css đã được chia thành 3 file nhỏ hơn (mỗi file < 1000 dòng) để tiện bảo hành.
          Thứ tự nạp phải giữ nguyên vì calendar-1-base.css chứa :root (biến CSS dùng chung). -->
+    <!-- Mở sẵn kết nối TLS tới Supabase song song với việc tải JS (tiết kiệm 1 vòng bắt tay mạng trước truy vấn đầu tiên) -->
+    <link rel="preconnect" href="https://sbefenwjwqoloeyvelmq.supabase.co" crossorigin>
+    <link rel="preload" href="../vendor/fonts/inter-vietnamese-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="../vendor/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="../vendor/fa/webfonts/fa-solid-900.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="../core/fonts.css">

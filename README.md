@@ -43,3 +43,11 @@ Chỉ cần không có code chạy ngay lúc nạp tham chiếu tới hàm/biế
 
 ## Thông báo push chạy nền (không cần mở app)
 Toàn bộ thông báo (báo trước N phút cho Kế Hoạch, chuông đúng giờ, báo Hạn công việc/ghi chú) do **server** gửi mỗi phút qua Edge Function `planner-push-cron` + pg_cron; app chỉ đăng ký thiết bị. Thiết lập 1 lần: chạy `supabase/push_setup.sql`, deploy function, đặt secrets `VAPID_PUBLIC_KEY / VAPID_PRIVATE_KEY / VAPID_SUBJECT` (email THẬT — iPhone từ chối subject giả). iPhone: phải "Thêm vào Màn hình chính" và mở app từ icon, rồi vào Cài đặt bấm **Gửi thông báo thử** để kiểm tra cả chuỗi. Test logic server: `supabase/functions/planner-push-cron/test/`.
+
+## Hiệu năng (đã tối ưu)
+
+- **Service worker**: HTML network-first; JS/CSS có `?v=<hash nội dung>` (do `npm run build` gắn vào HTML) và font/ảnh phục vụ **cache-first** -> mở lại app không còn phải hỏi mạng ~30 file. Có test mô phỏng ở `tests/sw.test.js`.
+- **Font Awesome đã cắt gọn** (chỉ còn các icon app dùng, ~23 KB thay vì ~260 KB). Khi thêm icon `fa-...` mới phải chạy lại `python3 scripts/subset-fa.py --src <thư mục FA đầy đủ>` (xem hướng dẫn đầu file script), nếu không icon mới sẽ hiện ô vuông.
+- **Font Inter**: dải `latin-ext` đã loại ký tự tiếng Việt (do file `vietnamese` đã đủ) nên chữ Việt không còn tải thêm file 85 KB.
+- HTML được minify khi build; có `preconnect` tới Supabase.
+- CSS: trên màn <=1024px hoặc khi bật "giảm chuyển động", blob nền đứng yên và bỏ blur lồng nhau trên từng thẻ môn (xem cuối `calendar-7-layout-refresh.css` và `home/index.css`).

@@ -57,36 +57,58 @@ self.addEventListener('activate', (event) => {
     );
 });
 
-// Chiến lược: NETWORK-FIRST cho mọi file cùng origin (HTML/CSS/JS/icon), fallback về cache khi
-// mất mạng. Dùng cache:'no-cache' để luôn hỏi lại server (304 nếu không đổi -> vẫn nhẹ) thay vì
-// bị HTTP cache của GitHub Pages (max-age 10 phút) trả bản cũ. Nhờ vậy push code xong chỉ cần
-// reload 1 lần là thấy bản mới; mở offline vẫn dùng được nhờ cache.
+// Chiến lược (đã tối ưu tốc độ mở app):
+//  - TRANG HTML: NETWORK-FIRST (cache:'no-cache' -> hỏi lại server, 304 nếu không đổi), fallback cache khi mất mạng / treo >4s.
+//    Nhờ vậy push code xong chỉ cần reload 1 lần là thấy bản mới.
+//  - JS/CSS có ?v=<hash> (build-site.js gắn vào HTML): CACHE-FIRST theo ĐÚNG url. URL đổi theo nội dung nên cache-first
+//    không bao giờ lệch phiên bản với HTML mới, và mở lại app không còn phải hỏi mạng ~30 file như trước.
+//  - Font / ảnh / icon / manifest (không có ?v): cache-first từ bản precache của phiên bản hiện tại (mỗi lần deploy là 1 cache mới).
+//  Cái gì chưa có trong cache thì tải mạng rồi lưu lại.
+const HTML_TIMEOUT_MS = 4000;
+
+function networkFirst(req, isHTML) {
+    return Promise.race([
+        fetch(req, { cache: 'no-cache' }),
+        new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), HTML_TIMEOUT_MS)),
+    ]).then((res) => {
+        // Chỉ cache phản hồi 200 đầy đủ (cache.put ném lỗi với 206 Partial) và nuốt lỗi ghi cache
+        // để không sinh "unhandled rejection" / không ảnh hưởng phản hồi đang trả về.
+        if (res.ok && res.status === 200) {
+            const clone = res.clone();
+            caches.open(CACHE_NAME).then((c) => c.put(req, clone)).catch(() => {});
+        }
+        return res;
+    }).catch(() => caches.match(req, { ignoreSearch: true }).then((c) =>
+        // Offline: ưu tiên đúng trang được hỏi (kể cả khi URL có thư mục không đuôi .html, vd '/tkb/'),
+        // rồi mới rơi về index.html. respondWith(undefined) làm trình duyệt báo lỗi khó hiểu -> trả Response lỗi có chủ đích.
+        c || (isHTML ? offlinePageFor(req) : null) || Response.error()
+    ));
+}
+
+function cacheFirst(req, exactUrl) {
+    return caches.open(CACHE_NAME)
+        .then((cache) => cache.match(req, { ignoreSearch: !exactUrl }).then((hit) => {
+            if (hit) return hit;
+            return fetch(req).then((res) => {
+                if (res.ok && res.status === 200) cache.put(req, res.clone()).catch(() => {});
+                return res;
+            });
+        }))
+        // Cache hỏng / mất mạng và chưa có file: thử bản cũ nào còn sót, không thì báo lỗi rõ ràng.
+        .catch(() => caches.match(req, { ignoreSearch: true }).then((c) => c || Response.error()));
+}
+
 self.addEventListener('fetch', (event) => {
     const req = event.request;
     if (IS_LOCAL_DEV) return; // local: để trình duyệt tự xử lý, không cache
     if (req.method !== 'GET' || !req.url.startsWith(self.location.origin)) return; // bỏ qua request tới Supabase/CDN ngoài
 
-    const isHTML = req.headers.get('accept')?.includes('text/html');
+    const isHTML = req.mode === 'navigate' || (req.headers.get('accept') || '').includes('text/html');
+    if (isHTML) { event.respondWith(networkFirst(req, true)); return; }
 
-    event.respondWith(
-        // Mạng chập chờn (không báo offline nhưng treo) -> sau 6s coi như hỏng và dùng bản trong cache, khỏi kẹt màn hình trắng.
-        Promise.race([
-            fetch(req, { cache: 'no-cache' }),
-            new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 6000)),
-        ]).then((res) => {
-            // Chỉ cache phản hồi 200 đầy đủ (cache.put ném lỗi với 206 Partial) và nuốt lỗi ghi cache
-            // để không sinh "unhandled rejection" / không ảnh hưởng phản hồi đang trả về.
-            if (res.ok && res.status === 200) {
-                const clone = res.clone();
-                caches.open(CACHE_NAME).then((c) => c.put(req, clone)).catch(() => {});
-            }
-            return res;
-        }).catch(() => caches.match(req, { ignoreSearch: true }).then((c) =>
-            // Offline: ưu tiên đúng trang được hỏi (kể cả khi URL có thư mục không đuôi .html, vd '/tkb/'),
-            // rồi mới rơi về index.html. respondWith(undefined) làm trình duyệt báo lỗi khó hiểu -> trả Response lỗi có chủ đích.
-            c || (isHTML ? offlinePageFor(req) : null) || Response.error()
-        ))
-    );
+    const url = new URL(req.url);
+    const hasVersion = url.searchParams.has('v') && /\.(?:js|css)$/.test(url.pathname);
+    event.respondWith(cacheFirst(req, hasVersion));
 });
 
 // Nhận push message từ server (planner-push-cron Edge Function bắn qua Web Push)
