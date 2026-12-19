@@ -213,15 +213,43 @@ html:has(body.light-mode) { background-color: #eef0f5; }
    - Blob nền trôi vô hạn nằm DƯỚI nhiều lớp kính backdrop-filter: mỗi khung hình trình duyệt phải làm mờ lại cả
      vùng kính phía trên -> nguyên nhân chính gây giật khi cuộn/chạm trên điện thoại. Ở màn <=1024px và khi người
      dùng bật "giảm chuyển động" thì để blob đứng yên (vẫn còn màu nền gradient, chỉ không trôi nữa).
-   - Mỗi thẻ môn học trước đây tự blur(20px) NẰM TRONG khung .timetable-wrapper đã blur sẵn: trình duyệt coi khung
-     cha là "backdrop root" nên blur của thẻ con chỉ làm mờ nền của chính khung -> gần như không khác gì về hình ảnh
-     nhưng tốn thêm 1 lượt blur cho TỪNG thẻ. Trên màn nhỏ bỏ hẳn (thẻ vẫn giữ nền gradient + viền kính).
+   - LƯU Ý: KHÔNG tắt blur của .subject-card-td và td:first-child::before: trên điện thoại khung .timetable-wrapper không
+     còn backdrop-filter nên blur của thẻ là kính mờ THẬT trên ảnh nền, còn blur của cột Tiết là thứ che các thẻ đang
+     trượt qua dưới cột sticky.
    ========================================================= */
 @media (max-width: 1024px) {
     .blob { animation: none; will-change: auto; }
-    .subject-card-td { -webkit-backdrop-filter: none; backdrop-filter: none; }
-    .timetable-table td:first-child::before { -webkit-backdrop-filter: none; backdrop-filter: none; }
 }
 @media (prefers-reduced-motion: reduce) {
     .blob, .auth-avatar-wrapper { animation: none !important; will-change: auto; }
+}
+
+/* =========================================================
+   LÀM RÕ CỘT TIẾT + THANH THỨ (điện thoại / bảng cuộn ngang)
+   - Cột Tiết (sticky trái) trước đây chỉ có lớp tô 10% theo màu thẻ phía sau -> gần như trong suốt, chữ nhạt, thẻ trượt qua
+     lòi cả nội dung ra. Giờ có nền kính đặc hơn + chữ đậm, tương phản cao (tối/sáng theo giao diện).
+   - Thanh Thứ (#sticky-header-bg) trước đây chỉ tô 10% + blur(0) nên chữ thẻ môn đè lên chữ "THỨ x / dd/mm". Giờ có nền đặc hơn,
+     blur nhẹ (thanh nhỏ nên rẻ) và chữ Thứ đậm hơn.
+   ========================================================= */
+.sticky-glass-bar { height: 56px; margin-bottom: -78px; } /* cao thêm 6px để che trọn hàng Thứ + ngày; margin bù đúng để không xê dịch bảng */
+.sticky-glass-bar.scrolled {
+    background: var(--auto-tint, linear-gradient(rgba(20, 20, 24, 0.5), rgba(20, 20, 24, 0.5))), rgba(18, 20, 26, 0.5);
+    -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+}
+body.light-mode .sticky-glass-bar.scrolled {
+    background: var(--auto-tint, linear-gradient(rgba(255, 255, 255, 0.6), rgba(255, 255, 255, 0.6))), rgba(255, 255, 255, 0.62);
+}
+.timetable-table th { font-weight: 600; letter-spacing: 0.6px; font-size: clamp(0.68rem, 1.4cqw, 0.9rem); }
+.timetable-table th .date-sub { font-weight: 600; color: rgba(255, 255, 255, 0.92); }
+body.light-mode .timetable-table th { color: #1e293b; font-weight: 700; }
+body.light-mode .timetable-table th .date-sub { color: rgba(15, 23, 42, 0.72); }
+
+@media (max-width: 1180px) {
+    .timetable-table td:first-child { background: rgba(18, 20, 26, 0.5); border-radius: 14px; }
+    body.light-mode .timetable-table td:first-child { background: rgba(255, 255, 255, 0.72); }
+    .timetable-table td:first-child::before { border-radius: inherit; }
+    .timetable-table td.grid-time { color: #fff; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.55); }
+    body.light-mode .timetable-table td.grid-time { color: #1e293b; text-shadow: none; }
+    .timetable-table td.grid-time .tiet-n { font-weight: 800; }
+    .timetable-table td.grid-time .tiet-time { font-weight: 600; opacity: 0.92; }
 }
