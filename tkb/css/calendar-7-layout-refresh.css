@@ -213,9 +213,8 @@ html:has(body.light-mode) { background-color: #eef0f5; }
    - Blob nền trôi vô hạn nằm DƯỚI nhiều lớp kính backdrop-filter: mỗi khung hình trình duyệt phải làm mờ lại cả
      vùng kính phía trên -> nguyên nhân chính gây giật khi cuộn/chạm trên điện thoại. Ở màn <=1024px và khi người
      dùng bật "giảm chuyển động" thì để blob đứng yên (vẫn còn màu nền gradient, chỉ không trôi nữa).
-   - LƯU Ý: KHÔNG tắt blur của .subject-card-td và td:first-child::before: trên điện thoại khung .timetable-wrapper không
-     còn backdrop-filter nên blur của thẻ là kính mờ THẬT trên ảnh nền, còn blur của cột Tiết là thứ che các thẻ đang
-     trượt qua dưới cột sticky.
+   - LƯU Ý (đã sửa): ghi chú cũ ở đây nói ".timetable-wrapper không còn backdrop-filter trên điện thoại" là SAI — rule gốc
+     blur(25px) !important vẫn áp ở <=1180px (chỉ >=1181px mới bị tắt ở trên). Xem khối "TỐI ƯU HIỆU NĂNG 2" ở cuối file.
    ========================================================= */
 @media (max-width: 1024px) {
     .blob { animation: none; will-change: auto; }
@@ -327,4 +326,37 @@ body.light-mode .sticky-glass-bar.scrolled ~ #timetable-table-container .timetab
     /* Cột Tiết (mobile): nền trắng nhẹ hơn dark (0.15 vs 0.3) cùng lý do ở trên. ::before (tint + blur 8px/saturate 45%)
        dùng chung rule gốc ở calendar-3a-responsive-layout.css cho cả 2 mode. */
     body.light-mode .timetable-table td:first-child { background: rgba(255, 255, 255, 0.15); }
+}
+
+/* =========================================================
+   TỐI ƯU HIỆU NĂNG 2 — bỏ backdrop-filter LỒNG NHAU
+   Đã đo bằng Chromium headless (CPU x4, cuộn ngang bảng TKB ở 390px): ~33 -> ~50 fps; tablet ~11 -> ~14 fps.
+   Nguyên tắc: backdrop-filter của phần tử con nằm trong tổ tiên cũng có backdrop-filter chỉ "nhìn" thấy nội dung bên
+   trong tổ tiên đó (không thấy ảnh nền) -> không thêm kính thật, chỉ tốn GPU mỗi khung hình cuộn. Đã kiểm tra bằng
+   getComputedStyle: tổ tiên blur là .main-glass-dashboard (>=761px) hoặc #tab-*.tab-pane (<=760px).
+   ========================================================= */
+
+/* Thẻ lịch thi + thẻ tổng quan kế hoạch: luôn nằm trong tấm kính cha -> blur riêng của thẻ vô tác dụng. */
+.exam-card, .pov-year-card, .pov-grid-card {
+    backdrop-filter: none !important; -webkit-backdrop-filter: none !important;
+}
+/* Thẻ môn học: >=761px nằm trong .main-glass-dashboard (blur 30px) -> bỏ. Điện thoại (<=760px) dashboard không còn kính
+   nên blur của thẻ là kính mờ THẬT trên ảnh nền -> giữ (xem khối bên dưới bỏ blur của khung bao). */
+@media (min-width: 761px) {
+    .subject-card-td { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+}
+@media (max-width: 1180px) {
+    /* Khung bao bảng TKB: 1 lớp blur phủ cả vùng cuộn, tính lại ở MỖI khung hình cuộn ngang — tốn nhất. */
+    .timetable-wrapper { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+    /* Mỗi thẻ không cần 1 lớp GPU riêng (will-change + translateZ) khi không có hover trên cảm ứng. */
+    .subject-card-td { will-change: auto; transform: none; backface-visibility: visible; }
+}
+@media (max-width: 760px) {
+    /* Không còn blur ở khung -> thêm nền mờ phẳng (không tốn GPU) để chữ "THỨ" + ô trống vẫn đọc được trên ảnh nền bận. */
+    .timetable-wrapper { background: rgba(12, 14, 20, 0.26) !important; }
+    body.light-mode .timetable-wrapper { background: rgba(255, 255, 255, 0.42) !important; }
+}
+/* Badge "hôm nay" nhấp nháy vô hạn animate box-shadow + transform -> repaint mỗi khung hình. Cảm ứng: đứng yên + viền cố định. */
+@media (hover: none) {
+    .exam-countdown.today { animation: none; box-shadow: 0 0 0 3px rgba(255, 23, 68, 0.45); }
 }

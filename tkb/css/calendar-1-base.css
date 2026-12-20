@@ -412,18 +412,20 @@ body.light-mode #week-selector { color: #1e293b; }
 /* Đẩy Text nổi lên trên */
 .subject-card-td * { position: relative; z-index: 2; }
 
-.subject-card-td:hover {
-    transform: translateY(-4px) scale(1.02) translateZ(0); 
-    z-index: 10;
+@media (hover: hover) {
+    .subject-card-td:hover {
+        transform: translateY(-4px) scale(1.02) translateZ(0); 
+        z-index: 10;
     
-    /* Xóa box-shadow cũ chứa var(--c1) tỏa sáng */
-    /* Thay bằng bóng đổ nhiều tầng vật lý và viền sáng sắc nét bên trong */
-    box-shadow: 
-        0 20px 40px rgba(0, 0, 0, 0.35), 
-        0 8px 16px rgba(0, 0, 0, 0.2),
-        inset 0 0 0 1.5px var(--c1);
+        /* Xóa box-shadow cũ chứa var(--c1) tỏa sáng */
+        /* Thay bằng bóng đổ nhiều tầng vật lý và viền sáng sắc nét bên trong */
+        box-shadow: 
+            0 20px 40px rgba(0, 0, 0, 0.35), 
+            0 8px 16px rgba(0, 0, 0, 0.2),
+            inset 0 0 0 1.5px var(--c1);
         
-    border-color: transparent; /* Nhường chỗ cho inset box-shadow để viền không bị nhòe */
+        border-color: transparent; /* Nhường chỗ cho inset box-shadow để viền không bị nhòe */
+    }
 }
 
 /* KHÔI PHỤC THANH MÀU Ở THẺ MÔN: trước đây ::before bị tắt hẳn (display:none) trong lúc gỡ bỏ

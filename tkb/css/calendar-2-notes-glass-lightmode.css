@@ -189,13 +189,15 @@ body.light-mode .subject-card-td {
     box-shadow: 0 8px 20px rgba(0, 0, 0, 0.04);
 }
 
-body.light-mode .subject-card-td:hover {
-    /* Áp dụng triết lý bóng đổ sâu tương tự Dark Mode */
-    box-shadow: 
-        0 15px 30px rgba(0, 0, 0, 0.08), 
-        0 4px 12px rgba(0, 0, 0, 0.04),
-        inset 0 0 0 1.5px var(--c1);
-    border-color: transparent; 
+@media (hover: hover) {
+    body.light-mode .subject-card-td:hover {
+        /* Áp dụng triết lý bóng đổ sâu tương tự Dark Mode */
+        box-shadow: 
+            0 15px 30px rgba(0, 0, 0, 0.08), 
+            0 4px 12px rgba(0, 0, 0, 0.04),
+            inset 0 0 0 1.5px var(--c1);
+        border-color: transparent; 
+    }
 }
 
 /* Đậm chữ hơn cho dễ đọc */
