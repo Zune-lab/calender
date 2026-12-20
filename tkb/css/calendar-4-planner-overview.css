@@ -60,6 +60,9 @@ body.light-mode .pov-year-num, body.light-mode .pov-year-pct { color: #1e293b; }
     text-align: center; font-size: 0.7rem; font-weight: 600; color: var(--text-muted);
     padding: 0 0 8px; letter-spacing: 0.3px;
 }
+/* Đang chờ dữ liệu của cửa sổ tuần mới sau khi bấm đổi tuần: lưới cũ mờ đi + khoá chạm (không cho tick nhầm vào dữ liệu cũ). */
+#planner-overview-grid { transition: opacity 0.15s ease; }
+#planner-overview-grid.is-week-loading { opacity: 0.45; pointer-events: none; }
 .pov-week { padding: 6px 0 10px; }
 .pov-week + .pov-week { border-top: 1px solid rgba(255, 255, 255, 0.06); }
 body.light-mode .pov-week + .pov-week { border-top-color: rgba(15, 23, 42, 0.07); }

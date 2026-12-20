@@ -1,6 +1,16 @@
 package vn.sgu.workspace.ui
 
 import android.app.DatePickerDialog
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedContentTransitionScope
+import androidx.compose.animation.ContentTransform
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -203,6 +213,14 @@ private fun Stat(label: String, value: String, modifier: Modifier) {
     }
 }
 
+// Đổi tuần: nội dung tuần mới trượt vào từ phía bấm tới (tuần sau: từ phải, tuần trước: từ trái), tuần cũ trượt đi ngược lại.
+// Cùng cảm giác với bản web (core/shared.js -> weekSlideIn).
+private fun weekTransition(): AnimatedContentTransitionScope<Int>.() -> ContentTransform = {
+    val dir = if (targetState > initialState) 1 else -1
+    (slideInHorizontally(tween(320, easing = FastOutSlowInEasing)) { dir * it / 4 } + fadeIn(tween(320))) togetherWith
+        (slideOutHorizontally(tween(220)) { -dir * it / 4 } + fadeOut(tween(160)))
+}
+
 @Composable
 private fun TimetableScreen(subjects: List<Subject>, semesterStart: LocalDate, today: LocalDate) {
     val current = currentWeekIndex(today, semesterStart).coerceIn(0, MAX_SEMESTER_WEEKS - 1)
@@ -210,22 +228,26 @@ private fun TimetableScreen(subjects: List<Subject>, semesterStart: LocalDate, t
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().padding(8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
             TextButton({ if (week > 0) week-- }, enabled = week > 0) { Text("‹") }
-            val monday = semesterStart.plusWeeks(week.toLong())
-            Text("Tuần ${week + 1} · ${monday.format(DM)}–${monday.plusDays(6).format(DM)}", style = MaterialTheme.typography.titleMedium)
+            AnimatedContent(week, transitionSpec = { fadeIn(tween(220)) togetherWith fadeOut(tween(120)) }, label = "weekTitle") { w ->
+                val monday = semesterStart.plusWeeks(w.toLong())
+                Text("Tuần ${w + 1} · ${monday.format(DM)}–${monday.plusDays(6).format(DM)}", style = MaterialTheme.typography.titleMedium)
+            }
             TextButton({ if (week < MAX_SEMESTER_WEEKS - 1) week++ }, enabled = week < MAX_SEMESTER_WEEKS - 1) { Text("›") }
         }
-        LazyColumn(Modifier.fillMaxSize().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            (2..8).forEach { day ->
-                val sessions = daySessions(subjects, week, day)
-                val date = semesterStart.plusWeeks(week.toLong()).plusDays((day - 2).toLong())
-                item { Text("${DAY_NAMES[day]} ${date.format(DM)}" + if (date == today) "  · hôm nay" else "", style = MaterialTheme.typography.titleSmall) }
-                if (sessions.isEmpty()) item { Text("Không có lịch", style = MaterialTheme.typography.bodySmall) }
-                items(sessions) { (s, r) ->
-                    Card(Modifier.fillMaxWidth()) {
-                        Column(Modifier.padding(12.dp)) {
-                            Text(baseSubjectLabel(s.name), style = MaterialTheme.typography.titleMedium)
-                            Text("${fmtMinutesHM(r.startMin)}–${fmtMinutesHM(r.endMin)} · ${s.timeSlot}")
-                            Text("Phòng ${s.room.ifBlank { "—" }} · GV: ${s.lecturer.ifBlank { "—" }}", style = MaterialTheme.typography.bodySmall)
+        AnimatedContent(week, modifier = Modifier.fillMaxSize(), transitionSpec = weekTransition(), label = "weekContent") { w ->
+            LazyColumn(Modifier.fillMaxSize().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                (2..8).forEach { day ->
+                    val sessions = daySessions(subjects, w, day)
+                    val date = semesterStart.plusWeeks(w.toLong()).plusDays((day - 2).toLong())
+                    item { Text("${DAY_NAMES[day]} ${date.format(DM)}" + if (date == today) "  · hôm nay" else "", style = MaterialTheme.typography.titleSmall) }
+                    if (sessions.isEmpty()) item { Text("Không có lịch", style = MaterialTheme.typography.bodySmall) }
+                    items(sessions) { (s, r) ->
+                        Card(Modifier.fillMaxWidth()) {
+                            Column(Modifier.padding(12.dp)) {
+                                Text(baseSubjectLabel(s.name), style = MaterialTheme.typography.titleMedium)
+                                Text("${fmtMinutesHM(r.startMin)}–${fmtMinutesHM(r.endMin)} · ${s.timeSlot}")
+                                Text("Phòng ${s.room.ifBlank { "—" }} · GV: ${s.lecturer.ifBlank { "—" }}", style = MaterialTheme.typography.bodySmall)
+                            }
                         }
                     }
                 }

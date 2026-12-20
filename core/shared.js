@@ -811,3 +811,38 @@ function registerAppServiceWorker() {
         return null;
     });
 }
+
+// =========================================
+// HIỆU ỨNG ĐỔI TUẦN DÙNG CHUNG (TKB, Kế hoạch lưới giờ, Kế hoạch tổng quan)
+// =========================================
+// Mọi nơi đổi tuần đều gọi cùng 1 hàm này nên cảm giác trượt luôn đồng nhất: nội dung tuần mới trượt vào từ phía
+// người dùng bấm tới (tuần sau -> từ phải, tuần trước -> từ trái), các phần tử vào lần lượt (stagger) thay vì
+// bật cùng lúc. Chỉ có 1 keyframe "từ" + fill 'backwards' -> trình duyệt tự chạy về đúng giá trị CSS hiện có
+// (vd khối "đã xong" mờ 0.55) nên không bị nháy lúc kết thúc, và phần tử đang chờ tới lượt vẫn ẩn (không chớp).
+const WEEK_ANIM_MS = 340;
+const WEEK_ANIM_EASE = 'cubic-bezier(0.22, 1, 0.36, 1)';
+const WEEK_ANIM_ID = 'week-slide';
+
+// +1: sang tuần SAU, -1: về tuần TRƯỚC, 0: không đổi (không animate)
+function weekDirection(from, to) { return to > from ? 1 : (to < from ? -1 : 0); }
+
+function weekAnimAllowed() {
+    if (typeof Element === 'undefined' || typeof Element.prototype.animate !== 'function') return false;
+    return !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+}
+
+// targets: NodeList/mảng phần tử. opts: { axis:'x'|'y', dist:px (0 = chỉ mờ dần), stagger:ms mỗi bước,
+// maxSteps, step:(el,i)=>số bước trễ (mặc định theo thứ tự), duration, scale }
+function weekSlideIn(targets, dir, opts) {
+    if (!dir || !targets || !weekAnimAllowed()) return;
+    const o = Object.assign({ axis: 'x', dist: 28, stagger: 28, maxSteps: 8, duration: WEEK_ANIM_MS, scale: 0.98, step: null }, opts);
+    Array.from(targets).forEach((el, i) => {
+        if (!el || typeof el.animate !== 'function') return;
+        // Bấm đổi tuần liên tiếp: huỷ lượt trượt đang chạy dở để các lượt không chồng lên nhau.
+        el.getAnimations().forEach(a => { if (a.id === WEEK_ANIM_ID) a.cancel(); });
+        const steps = Math.min(o.maxSteps, Math.max(0, o.step ? o.step(el, i) : i));
+        const frame = { opacity: 0 };
+        if (o.dist) frame.transform = `translate${o.axis === 'y' ? 'Y' : 'X'}(${dir * o.dist}px) scale(${o.scale})`;
+        el.animate([frame], { id: WEEK_ANIM_ID, duration: o.duration, delay: steps * o.stagger, easing: WEEK_ANIM_EASE, fill: 'backwards' });
+    });
+}

@@ -306,8 +306,9 @@ body.light-mode .planner-wrapper::-webkit-scrollbar-thumb:hover { background: rg
    ngay trên lưới giờ. Dùng lại đúng layout flex spacer(58px) + 7 cột như .planner-week-header
    để luôn thẳng hàng theo cột ngày.
    ======================================================== */
-.planner-allday-row { display: flex; min-width: fit-content; padding: 2px 0 8px; }
-.planner-allday-row.is-empty { display: none; } /* tuần không có Hạn nào -> ẩn hẳn, đỡ chiếm chỗ */
+.planner-allday-row { display: flex; min-width: fit-content; padding: 2px 0 8px; max-height: 400px; transition: max-height 0.22s ease, padding 0.22s ease, opacity 0.18s ease; }
+/* tuần không có Hạn nào -> thu gọn về 0 (đỡ chiếm chỗ). Trước đây display:none nên cả lưới bị giật xuống/lên khi đổi tuần; giờ thu/mở mượt. */
+.planner-allday-row.is-empty { max-height: 0; padding-top: 0; padding-bottom: 0; opacity: 0; overflow: hidden; pointer-events: none; }
 .planner-allday-col {
     flex: 1 1 0; min-width: 120px; padding: 0 5px;
     display: flex; flex-direction: column; gap: 3px;
@@ -417,7 +418,9 @@ body.light-mode .planner-day-col.is-past-col::before { background: rgba(0,0,0,0.
 .planner-block.is-stacked.is-dragging { z-index: 60; }
 .planner-block.is-stacked .planner-block-body { padding-left: 7px; }
 /* Đổi sang tuần chưa có dữ liệu: giữ khối cũ nhưng mờ + khoá thao tác tới khi tuần mới tải xong (thay cho lưới trống nháy). */
-.planner-week-tracks.is-week-loading .planner-block { opacity: 0.4; pointer-events: none; transition: opacity 0.12s ease; }
+/* Đổi sang tuần chưa có dữ liệu: ẩn dần việc của tuần CŨ (trước đây chỉ mờ 40% nên còn nằm dưới ngày của tuần mới rồi mới "bật" sang tuần mới). */
+.planner-week-tracks.is-week-loading .planner-block { opacity: 0; pointer-events: none; transition: opacity 0.12s ease; }
+.planner-allday-row.is-week-loading .planner-allday-chip { opacity: 0; pointer-events: none; transition: opacity 0.12s ease; }
 .planner-block.planner-block-drafting { cursor: default; opacity: 0.9; box-shadow: 0 0 0 2px #fff, 0 6px 16px rgba(0,0,0,0.4); }
 
 .planner-block-body {

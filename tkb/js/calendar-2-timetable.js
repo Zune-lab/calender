@@ -115,6 +115,29 @@ function requestTintUpdate() {
 }
 
 
+// Thẻ môn học của tuần mới trượt vào từ phía bấm tới, lần lượt theo CỘT Thứ (Thứ 2 trước ... Chủ Nhật sau); ngày/tháng
+// ở hàng tiêu đề mờ dần. Chỉ animate nội dung bên trong bảng (không đụng thanh Thứ/cột Tiết đang sticky) nên không làm
+// lệch hiệu ứng kính mờ. Tuần trống/hết chương trình tự có animation fadeInSlide riêng nên bỏ qua.
+function animateTimetableWeek(dir) {
+    const container = document.getElementById('timetable-table-container');
+    if (!container || !dir) return;
+    const cards = container.querySelectorAll('.subject-card-td');
+    if (!cards.length) return;
+    const heads = Array.from(container.querySelectorAll('thead th')).map(th => {
+        const r = th.getBoundingClientRect();
+        return r.left + r.width / 2;
+    });
+    const colOf = (el) => {
+        const r = el.getBoundingClientRect();
+        const cx = r.left + r.width / 2;
+        let best = 0;
+        heads.forEach((x, i) => { if (Math.abs(x - cx) < Math.abs(heads[best] - cx)) best = i; });
+        return Math.max(0, best - 1); // cột 0 là "Tiết"
+    };
+    weekSlideIn(cards, dir, { dist: 16, stagger: 16, duration: 280, scale: 1, step: colOf });
+    weekSlideIn(container.querySelectorAll('thead .date-sub'), dir, { dist: 0, stagger: 34, duration: 260, step: (el, i) => i });
+}
+
 function renderTimetable() {
     const safeSubjects = allLoadedSubjects || [];
 

@@ -168,6 +168,7 @@ window.toggleWeekDropdown = function(e) {
 
 window.selectCustomWeek = function(val) {
     const selector = document.getElementById('week-selector');
+    const prevWeek = parseInt(/** @type {HTMLInputElement} */ (selector).value);
     /** @type {HTMLInputElement} */ (selector).value = val;
 
     const selectedOption = Array.from(/** @type {HTMLSelectElement} */ (selector).options).find(opt => parseInt(opt.value) === parseInt(val));
@@ -185,6 +186,10 @@ window.selectCustomWeek = function(val) {
     document.getElementById('week-dropdown-container').classList.remove('open');
     
     renderTimetable();
+    // Hiệu ứng trượt theo hướng đổi tuần (chỉ khi thật sự đổi tuần — render lại do đổi màu/nhập TKB không gọi hàm này).
+    const dir = weekDirection(prevWeek, parseInt(val));
+    animateTimetableWeek(dir);
+    weekSlideIn([document.getElementById('current-week-text')], dir, { dist: 0, duration: 240 });
 }
 
 window.changeWeek = function(step) {

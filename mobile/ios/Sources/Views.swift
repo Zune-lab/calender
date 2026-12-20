@@ -160,6 +160,18 @@ struct TimetableView: View {
     let snap: Snapshot
     let today: Date
     @State private var week: Int? = nil
+    /// Độ lệch ngang của nội dung ngay sau khi đổi tuần (tuần sau: lệch phải, tuần trước: lệch trái), rồi trượt về 0.
+    @State private var slide: CGFloat = 0
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    /// Đổi tuần kèm hiệu ứng trượt theo hướng bấm — cùng cảm giác với bản web/Android.
+    private func go(to target: Int, from w: Int) {
+        guard target != w else { return }
+        if reduceMotion { week = target; return }
+        week = target
+        slide = target > w ? 44 : -44
+        DispatchQueue.main.async { withAnimation(.easeOut(duration: 0.32)) { slide = 0 } }
+    }
 
     var body: some View {
         let current = min(max(currentWeekIndex(today: today, semesterStart: snap.semesterStart), 0), maxSemesterWeeks - 1)
@@ -168,11 +180,11 @@ struct TimetableView: View {
         List {
             Section {
                 HStack {
-                    Button { week = max(0, w - 1) } label: { Image(systemName: "chevron.left") }.disabled(w == 0)
+                    Button { go(to: max(0, w - 1), from: w) } label: { Image(systemName: "chevron.left") }.disabled(w == 0)
                     Spacer()
                     Text("Tuần \(w + 1) · \(fmtDM(monday))–\(fmtDM(addDays(monday, 6)))").font(.headline)
                     Spacer()
-                    Button { week = min(maxSemesterWeeks - 1, w + 1) } label: { Image(systemName: "chevron.right") }.disabled(w == maxSemesterWeeks - 1)
+                    Button { go(to: min(maxSemesterWeeks - 1, w + 1), from: w) } label: { Image(systemName: "chevron.right") }.disabled(w == maxSemesterWeeks - 1)
                 }
                 .buttonStyle(.borderless)
             }
@@ -191,6 +203,8 @@ struct TimetableView: View {
                 }
             }
         }
+        .offset(x: slide)
+        .opacity(1 - Double(abs(slide)) / 80)
     }
 }
 

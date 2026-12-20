@@ -52,6 +52,11 @@ let plannerOverviewSeq = 0;
 async function loadPlannerOverview() {
     if (!currentUser) return;
     const seq = ++plannerOverviewSeq;
+    // Hướng đổi tuần do plannerNavigated() ghi lại: có hướng -> mờ lưới cũ trong lúc chờ dữ liệu, vẽ xong thì trượt các hàng tuần vào.
+    const navDir = _plannerNavDir;
+    _plannerNavDir = 0;
+    const gridEl = document.getElementById('planner-overview-grid');
+    if (gridEl && navDir) gridEl.classList.add('is-week-loading');
     const dates = plannerOverviewDates();
     const startStr = fmtLocalDate(dates[0]);
     const endStr = fmtLocalDate(dates[dates.length - 1]);
@@ -102,7 +107,7 @@ async function loadPlannerOverview() {
     Object.values(plannerOverviewByDate).forEach(list => {
         list.sort((a, b) => (a.done - b.done) || (a.sort - b.sort));
     });
-    renderPlannerOverview();
+    renderPlannerOverview(navDir);
 }
 
 function updatePlannerOverviewLabel(dates) {
@@ -122,7 +127,7 @@ function plannerOverviewChipHtml(it) {
         `${icon}<span class="pov-chip-text">${escapeHtml(it.title)}</span></button>`;
 }
 
-function renderPlannerOverview() {
+function renderPlannerOverview(dir) {
     const grid = document.getElementById('planner-overview-grid');
     if (!grid) return;
     const dates = plannerOverviewDates();
@@ -151,6 +156,10 @@ function renderPlannerOverview() {
         html += '</div>';
     }
     grid.innerHTML = html;
+    grid.classList.remove('is-week-loading');
+    // Đổi tuần: cả cửa sổ 5 tuần dịch 1 tuần -> các hàng trượt DỌC (tuần sau: từ dưới lên, tuần trước: từ trên xuống), lần lượt từng hàng.
+    // Vẽ lại do tick chip/đổi chế độ không truyền `dir` nên không animate.
+    weekSlideIn(grid.querySelectorAll('.pov-week'), dir, { axis: 'y', dist: 12, stagger: 28, duration: 300, scale: 1, step: (el, i) => i });
 }
 
 // ---------- Tương tác ----------

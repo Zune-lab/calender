@@ -211,12 +211,14 @@ async function plannerShowWeekOf(dateStr) {
     plannerStashCurrentWeek();
     const prev = plannerWeekStart;
     plannerWeekStart = plannerGetMonday(parseLocalDateStr(dateStr) || new Date());
+    const dir = plannerWeekStart > prev ? 1 : (plannerWeekStart < prev ? -1 : 0);
     updatePlannerWeekHeader();
     updatePlannerWeekLabel();
+    plannerNavigated(dir);
     // Tuần đích có thể đã nhớ dữ liệu cũ -> bỏ để lần tải này lấy bản MỚI (có việc vừa lưu/dời sang đó).
     _plannerWeekCache.delete(plannerWeekKey(plannerWeekStart));
-    if (!(typeof plannerViewMode !== 'undefined' && plannerViewMode === 'overview') && plannerWeekStart.getTime() !== prev.getTime()) {
-        plannerSwapToCurrentWeek(plannerWeekStart > prev ? 1 : -1);
+    if (!(typeof plannerViewMode !== 'undefined' && plannerViewMode === 'overview') && dir) {
+        plannerSwapToCurrentWeek(dir);
     }
     await loadPlannerBlocks();
 }
@@ -267,7 +269,6 @@ function updatePlannerWeekLabel() {
 // mới "nhảy" sang tuần mới (cảm giác chậm + giật). Giờ: (1) nhớ dữ liệu từng tuần đã xem, (2) tải sẵn tuần kề bên
 // lúc rảnh, (3) khi đổi tuần vẽ ngay dữ liệu đã nhớ (hoặc lưới trống nếu chưa có) rồi mới đồng bộ lại bằng mạng.
 const PLANNER_WEEK_CACHE_MAX = 16;
-const PLANNER_SWAP_MS = 180;
 /** @type {Map<string, {blocks: any, allDay: any}>} */
 const _plannerWeekCache = new Map();
 let _plannerRenderedKey = '';   // tuần (thứ 2) đang được vẽ trên lưới
@@ -345,18 +346,33 @@ function plannerPrefetchNeighbors() {
     }, 600);
 }
 
-// Khối việc của tuần mới trượt nhẹ vào theo hướng bấm. CHỈ animate các khối (lưới, đường kẻ giờ, header đứng yên) và chỉ có
-// 1 keyframe "từ" -> trình duyệt tự chạy về đúng giá trị CSS hiện có (kể cả khối "đã xong" mờ 0.55) nên không bị nháy lúc kết thúc.
+// Tuần mới hiện dần + dịch nhẹ theo hướng bấm: khối việc + thẻ "cả ngày". Lưới, đường kẻ
+// giờ vẫn đứng yên. Dùng chung weekSlideIn() (core/shared.js) -> cùng cảm giác với TKB và chế độ Tổng quan.
 function plannerAnimateBlocksIn(dir) {
-    if (!dir || typeof Element.prototype.animate !== 'function') return;
-    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    document.querySelectorAll('#planner-week-tracks .planner-block').forEach(el => {
-        el.animate([{ opacity: 0.2, transform: `translateX(${dir * 12}px)` }], { duration: PLANNER_SWAP_MS, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' });
-    });
+    if (!dir) return;
+    // Nhẹ và đồng loạt (không trễ theo cột): chỉ khối việc/thẻ "cả ngày" dịch ~14px + hiện dần, để tuần mới "hiện ra" chứ không "bay qua".
+    weekSlideIn(document.querySelectorAll('#planner-week-tracks .planner-block'), dir, { dist: 10, stagger: 0, duration: 240, scale: 1 });
+    // Thẻ "cả ngày" và gợi ý tuần trống chỉ hiện dần (không dịch) để không lệch so với dải/khung đứng yên quanh nó.
+    weekSlideIn(document.querySelectorAll('#planner-allday-row .planner-allday-chip'), dir, { dist: 0, duration: 220 });
+    const hint = document.getElementById('planner-empty-hint');
+    if (hint && !hint.classList.contains('is-hidden')) weekSlideIn([hint], dir, { dist: 0, duration: 240 });
+}
+// Gọi NGAY sau khi plannerWeekStart đổi (dir: +1 tuần sau / -1 tuần trước): nhãn tuần mờ dần (header Thứ/ngày đứng yên),
+// còn chế độ Tổng quan thì ghi nhớ hướng để loadPlannerOverview() trượt các hàng tuần khi dữ liệu về.
+let _plannerNavDir = 0;
+function plannerNavigated(dir) {
+    if (!dir) return;
+    weekSlideIn([document.getElementById('planner-week-text')], dir, { dist: 0, duration: 240 });
+    if (typeof plannerViewMode !== 'undefined' && plannerViewMode === 'overview') {
+        _plannerNavDir = dir;
+        return;
+    }
 }
 function plannerSetWeekLoading(on) {
     const wrap = document.getElementById('planner-week-tracks');
     if (wrap) wrap.classList.toggle('is-week-loading', !!on);
+    const allDay = document.getElementById('planner-allday-row'); // dải "cả ngày" cũng phải ẩn dữ liệu tuần cũ trong lúc chờ
+    if (allDay) allDay.classList.toggle('is-week-loading', !!on);
 }
 
 // Vẽ NGAY tuần `plannerWeekStart`: dùng dữ liệu đã nhớ nếu có, chưa có thì lưới trống (không hiện gợi ý "chưa có việc"
@@ -387,9 +403,11 @@ window.changePlannerWeek = function(delta) {
     const d = new Date(plannerWeekStart);
     d.setDate(d.getDate() + delta * 7);
     plannerWeekStart = d;
+    const dir = delta > 0 ? 1 : -1;
     updatePlannerWeekHeader();
     updatePlannerWeekLabel();
-    if (!(typeof plannerViewMode !== 'undefined' && plannerViewMode === 'overview')) plannerSwapToCurrentWeek(delta > 0 ? 1 : -1);
+    plannerNavigated(dir);
+    if (!(typeof plannerViewMode !== 'undefined' && plannerViewMode === 'overview')) plannerSwapToCurrentWeek(dir);
     loadPlannerBlocks();
 };
 
@@ -401,6 +419,7 @@ window.goToPlannerThisWeek = function() {
     plannerWeekStart = next;
     updatePlannerWeekHeader();
     updatePlannerWeekLabel();
+    plannerNavigated(dir);
     if (!(typeof plannerViewMode !== 'undefined' && plannerViewMode === 'overview') && dir) plannerSwapToCurrentWeek(dir);
     loadPlannerBlocks();
 };
