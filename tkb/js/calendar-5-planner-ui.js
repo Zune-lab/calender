@@ -132,12 +132,20 @@ function plannerScrollToMinute(min, opts) {
     if (!wrapper || !body || !wrapper.clientHeight) return;
     const head = wrapper.querySelector('.planner-sticky-head');
     const headH = head ? /** @type {HTMLElement} */ (head).offsetHeight : 0;
-    const bodyTop = body.getBoundingClientRect().top - wrapper.getBoundingClientRect().top + wrapper.scrollTop;
+    // Mốc 0 giờ nằm ở ĐẦU CỘT NGÀY (.planner-day-col), không phải đầu .planner-grid-body (body còn padding-top 14px
+    // phía trên) -> đo theo cột thì "bây giờ" mới trúng đúng giờ thay vì lệch ~14px.
+    const track = wrapper.querySelector('.planner-day-col') || body;
+    const bodyTop = track.getBoundingClientRect().top - wrapper.getBoundingClientRect().top + wrapper.scrollTop;
     const y = bodyTop + (min / 60) * PLANNER_HOUR_PX;          // vị trí mốc trong nội dung cuộn
     const visTop = wrapper.scrollTop + headH;                    // mép trên vùng nhìn thấy (dưới header dính)
     const visBottom = wrapper.scrollTop + wrapper.clientHeight;
     if (opts.ifHidden && y >= visTop && y + PLANNER_HOUR_PX * 0.5 <= visBottom) return;
-    wrapper.scrollTo({ top: Math.max(0, y - headH - PLANNER_HOUR_PX * 1.5), behavior: opts.smooth ? 'smooth' : 'auto' });
+    /** @type {ScrollToOptions} */
+    const target = { top: Math.max(0, y - headH - PLANNER_HOUR_PX * 1.5), behavior: opts.smooth ? 'smooth' : 'auto' };
+    // Cuộn NGANG phải đi CHUNG 1 lệnh scrollTo với cuộn dọc: 2 lệnh scrollTo smooth liên tiếp trên cùng 1 khung thì lệnh sau
+    // HUỶ hoạt ảnh của lệnh trước -> trước đây cuộn dọc tới "bây giờ" bị dừng giữa chừng, không tới đúng giờ.
+    if (opts.dateStr !== undefined) target.left = plannerDayColumnLeft(opts.dateStr);
+    wrapper.scrollTo(target);
 }
 
 // Gọi sau khi lưới đã vẽ: tuần hiện tại -> cuộn tới "bây giờ"; tuần khác -> cuộn tới 07:00.
@@ -147,16 +155,15 @@ function plannerApplyInitialScroll(smooth) {
     requestAnimationFrame(() => {
         const isThisWeek = plannerIsSameDate(plannerGetMonday(new Date()), plannerWeekStart);
         const now = new Date();
-        plannerScrollToMinute(isThisWeek ? now.getHours() * 60 + now.getMinutes() : 7 * 60, { smooth });
-        plannerScrollToDayColumn(isThisWeek ? fmtLocalDate(now) : null, smooth);
+        plannerScrollToMinute(isThisWeek ? now.getHours() * 60 + now.getMinutes() : 7 * 60, { smooth, dateStr: isThisWeek ? fmtLocalDate(now) : null });
     });
 }
 
 // Cuộn NGANG để cột của ngày `dateStr` hiện đủ trong khung (điện thoại chỉ thấy ~3 cột/lần).
 // dateStr = null -> về đầu tuần (Thứ 2).
-function plannerScrollToDayColumn(dateStr, smooth) {
+function plannerDayColumnLeft(dateStr) {
     const wrapper = document.getElementById('planner-wrapper');
-    if (!wrapper || !wrapper.clientWidth) return;
+    if (!wrapper || !wrapper.clientWidth) return 0;
     let left = 0;
     if (dateStr) {
         const col = /** @type {HTMLElement|null} */ (wrapper.querySelector(`.planner-day-col[data-date="${dateStr}"]`));
@@ -168,7 +175,12 @@ function plannerScrollToDayColumn(dateStr, smooth) {
             left = colLeft - hoursW - Math.max(0, (wrapper.clientWidth - hoursW - col.offsetWidth) / 2);
         }
     }
-    wrapper.scrollTo({ left: Math.max(0, left), behavior: smooth ? 'smooth' : 'auto' });
+    return Math.max(0, left);
+}
+function plannerScrollToDayColumn(dateStr, smooth) {
+    const wrapper = document.getElementById('planner-wrapper');
+    if (!wrapper || !wrapper.clientWidth) return;
+    wrapper.scrollTo({ left: plannerDayColumnLeft(dateStr), behavior: smooth ? 'smooth' : 'auto' });
 }
 
 window.goToPlannerNow = function () {
@@ -261,6 +273,47 @@ window.goToPlannerThisWeek = function() {
 };
 
 let _plannerLoadSeq = 0;
+// Chuỗi lặp "Đến khi tôi đổi" (repeat_rule khác NULL): giữ luôn có sẵn việc cho PLANNER_OPEN_AHEAD_DAYS ngày tới.
+// Lấy dòng MỚI NHẤT của mỗi chuỗi làm mẫu (nên sửa "các lần lặp sau" cũng đổi luôn mẫu), tạo tiếp các ngày còn thiếu.
+// Tối đa 1 lần / 30 phút; lỗi (vd chưa chạy supabase/planner_repeat_forever.sql nên chưa có cột repeat_rule) thì bỏ qua êm.
+let _plannerExtendAt = 0;
+async function plannerExtendOpenSeries() {
+    if (!currentUser || Date.now() - _plannerExtendAt < 30 * 60 * 1000) return;
+    _plannerExtendAt = Date.now();
+    try {
+        const { data, error } = await sbClient.from('daily_plans')
+            .select('series_id, plan_date, title, color, start_min, end_min, priority, repeat_rule')
+            .eq('user_id', currentUser.id)
+            .not('repeat_rule', 'is', null)
+            .order('plan_date', { ascending: false })
+            .limit(1000);
+        if (error || !data || !data.length) return;
+
+        const today = new Date();
+        const todayStr = fmtLocalDate(today);
+        const horizon = fmtLocalDate(new Date(today.getFullYear(), today.getMonth(), today.getDate() + PLANNER_OPEN_AHEAD_DAYS));
+        const refill = fmtLocalDate(new Date(today.getFullYear(), today.getMonth(), today.getDate() + Math.floor(PLANNER_OPEN_AHEAD_DAYS * 2 / 3)));
+        const seen = new Set();
+        const rows = [];
+        for (const r of data) { // đã sắp giảm dần theo ngày -> dòng đầu tiên gặp của mỗi chuỗi là dòng mới nhất
+            if (!r.series_id || seen.has(r.series_id)) continue;
+            seen.add(r.series_id);
+            const rule = parseRepeatRule(r.repeat_rule);
+            if (!rule || r.plan_date >= refill) continue; // chuỗi lạ, hoặc còn đủ việc phía trước
+            const next = parseLocalDateStr(r.plan_date);
+            if (!next) continue;
+            const from = fmtLocalDate(new Date(next.getFullYear(), next.getMonth(), next.getDate() + 1));
+            const dates = repeatDatesBetween(from > todayStr ? from : todayStr, horizon, rule.mode, rule.weekdays);
+            dates.forEach(d => rows.push({ user_id: currentUser.id, plan_date: d, title: r.title, start_min: r.start_min, end_min: r.end_min, color: r.color, priority: r.priority || 'normal', series_id: r.series_id, repeat_rule: r.repeat_rule }));
+        }
+        if (!rows.length) return;
+        const { error: insErr } = await sbClient.from('daily_plans').insert(rows);
+        if (insErr) console.error('[Planner] Lỗi nối thêm việc lặp:', insErr.message);
+    } catch (e) {
+        console.error('[Planner] Lỗi nối thêm việc lặp:', e);
+    }
+}
+
 async function loadPlannerBlocks() {
     if (!currentUser) return;
     const loadSeq = ++_plannerLoadSeq; // bấm đổi tuần liên tiếp: chỉ lần gọi MỚI NHẤT được vẽ
@@ -311,6 +364,7 @@ async function loadPlannerBlocks() {
     renderPlannerBlocks();
     renderPlannerNowLine();
     plannerApplyInitialScroll(false);
+    if (!error) plannerExtendOpenSeries(); // chuỗi "Đến khi tôi đổi": tự nối thêm ngày (chạy nền, không chặn giao diện)
 
     // DẢI "CẢ NGÀY": dữ liệu dueItems đã tải song song ở trên.
     plannerAllDayByDate = {};

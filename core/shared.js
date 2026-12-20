@@ -118,6 +118,38 @@ function expandRepeatDates(startStr, mode, weekdays, weeks) {
     return out;
 }
 
+// ---------------------------------------------------------
+// LẶP "ĐẾN KHI TÔI ĐỔI" (không có ngày kết thúc): vẫn là từng dòng daily_plans riêng, nhưng chỉ tạo trước
+// PLANNER_OPEN_AHEAD_DAYS ngày; cột repeat_rule ('daily' | 'weekly:1,3,5') đánh dấu chuỗi còn mở để app
+// tự tạo thêm các ngày kế tiếp mỗi khi mở Kế Hoạch Ngày (xem plannerExtendOpenSeries). Xoá "các lần lặp sau"
+// hoặc bỏ repeat_rule là chuỗi dừng hẳn.
+// ---------------------------------------------------------
+const PLANNER_OPEN_AHEAD_DAYS = 84;
+function formatRepeatRule(mode, weekdays) {
+    if (mode === 'daily') return 'daily';
+    if (mode === 'weekly') return 'weekly:' + [...new Set(weekdays || [])].sort((a, b) => a - b).join(',');
+    return null;
+}
+function parseRepeatRule(rule) {
+    if (rule === 'daily') return { mode: 'daily', weekdays: [] };
+    const m = /^weekly:([1-7](?:,[1-7])*)$/.exec(String(rule || ''));
+    return m ? { mode: 'weekly', weekdays: m[1].split(',').map(Number) } : null;
+}
+// Các ngày từ fromStr đến toStr (gồm cả 2 đầu) khớp quy tắc lặp.
+function repeatDatesBetween(fromStr, toStr, mode, weekdays) {
+    const from = parseLocalDateStr(fromStr), to = parseLocalDateStr(toStr);
+    if (!from || !to || (mode !== 'daily' && mode !== 'weekly')) return [];
+    const days = new Set(weekdays || []);
+    const out = [];
+    for (let i = 0; out.length < PLANNER_MAX_REPEAT_ROWS; i++) {
+        const d = new Date(from.getFullYear(), from.getMonth(), from.getDate() + i);
+        if (d > to) break;
+        const dow = d.getDay() === 0 ? 7 : d.getDay();
+        if (mode === 'daily' || days.has(dow)) out.push(fmtLocalDate(d));
+    }
+    return out;
+}
+
 // Mốc bắt đầu học kỳ mặc định — 1 nơi duy nhất cho cả Dashboard và TKB. TRƯỚC ĐÂY cứng 18/05/2026 nên tài khoản
 // chưa có cài đặt bị tính tuần từ tháng 5 (đã quá 20 tuần). Giờ mặc định là THỨ HAI CỦA TUẦN HIỆN TẠI; khi nhập TKB,
 // mốc thật được dò từ file Excel và lưu vào user_settings (xem calendar-1-core.js).

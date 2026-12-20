@@ -34,3 +34,27 @@ test('giới hạn: tối đa 26 tuần và 200 dòng', () => {
     assert.ok(s.expandRepeatDates('2026-12-18', 'daily', [], 26).length <= 200);
     assert.strictEqual(s.expandRepeatDates('2026-12-18', 'weekly', [], 4).length, 0); // không chọn thứ nào
 });
+
+test('lặp "đến khi tôi đổi": quy tắc lưu/đọc lại đúng', () => {
+    assert.strictEqual(s.formatRepeatRule('daily', []), 'daily');
+    assert.strictEqual(s.formatRepeatRule('weekly', [5, 1, 3, 1]), 'weekly:1,3,5');
+    assert.strictEqual(s.formatRepeatRule('none', []), null);
+    assert.deepStrictEqual(JSON.parse(JSON.stringify(s.parseRepeatRule('daily'))), { mode: 'daily', weekdays: [] });
+    assert.deepStrictEqual(JSON.parse(JSON.stringify(s.parseRepeatRule('weekly:1,3,5'))), { mode: 'weekly', weekdays: [1, 3, 5] });
+    assert.strictEqual(s.parseRepeatRule('weekly:'), null);
+    assert.strictEqual(s.parseRepeatRule(null), null);
+});
+
+test('lặp "đến khi tôi đổi": khoảng ngày gồm cả 2 đầu, đúng thứ', () => {
+    const daily = s.repeatDatesBetween('2026-12-30', '2027-01-02', 'daily', []);
+    assert.deepStrictEqual(Array.from(daily), ['2026-12-30', '2026-12-31', '2027-01-01', '2027-01-02']);
+    // 2026-12-21 là Thứ Hai: T2 + T4 trong 2 tuần
+    const weekly = s.repeatDatesBetween('2026-12-21', '2027-01-03', 'weekly', [1, 3]);
+    assert.deepStrictEqual(Array.from(weekly), ['2026-12-21', '2026-12-23', '2026-12-28', '2026-12-30']);
+    assert.strictEqual(s.repeatDatesBetween('2026-12-21', '2026-12-20', 'daily', []).length, 0);
+    assert.strictEqual(s.repeatDatesBetween('hỏng', '2026-12-20', 'daily', []).length, 0);
+});
+
+test('lặp "đến khi tôi đổi": 84 ngày hằng ngày vẫn trong giới hạn dòng', () => {
+    assert.strictEqual(s.repeatDatesBetween('2026-12-20', '2027-03-14', 'daily', []).length, 85);
+});
