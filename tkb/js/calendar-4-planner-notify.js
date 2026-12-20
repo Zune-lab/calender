@@ -2,7 +2,8 @@
 // Việc lặp chỉ lưu 1 dòng ở bảng plan_series. Đọc kế hoạch ngày (việc thật + các ngày bung ra từ luật) và sửa/tick xong/xoá 1 ngày
 // đều gọi qua hàm RPC (view nằm ở schema `planner` nên không hiện trong danh sách bảng) — xem supabase/planner_series_single_row.sql
 // và supabase/planner_hide_view.sql. plannerPlansRead() dùng chain .select/.eq/.gte như đọc bảng bình thường.
-const plannerPlansRead = () => sbClient.rpc('planner_plans');
+// Truyền (từ ngày, đến ngày) để DB chỉ bung việc lặp trong khoảng đó (xem supabase/planner_plans_range.sql); bỏ trống = cả cửa sổ mặc định.
+const plannerPlansRead = (/** @type {string=} */ from, /** @type {string=} */ to) => sbClient.rpc('planner_plans', from && to ? { p_from: from, p_to: to } : {});
 const plannerPlanUpdate = (id, patch) => sbClient.rpc('planner_plan_update', { p_id: id, p_patch: patch });
 const plannerPlanDelete = (id) => sbClient.rpc('planner_plan_delete', { p_id: id });
 // ===== calendar-4-planner-notify.js =====
@@ -353,7 +354,7 @@ async function checkTodayPlannerBlocks() {
     if (!plannerCanNotify()) return;
 
     const todayStr = fmtLocalDate(new Date());
-    const { data, error } = await plannerPlansRead()
+    const { data, error } = await plannerPlansRead(todayStr, todayStr)
         .select('id, title, start_min, end_min, is_done')
         .eq('user_id', currentUser.id)
         .eq('plan_date', todayStr);
@@ -473,7 +474,7 @@ async function checkUpcomingPlannerNotifications(data, todayStr) {
     // nhất) mới thực sự tận dụng được data đã có sẵn, tránh query Supabase thừa.
     if (!data) {
         todayStr = fmtLocalDate(now);
-        const { data: fetched, error } = await plannerPlansRead()
+        const { data: fetched, error } = await plannerPlansRead(todayStr, todayStr)
             .select('id, title, start_min, end_min, is_done')
             .eq('user_id', currentUser.id)
             .eq('plan_date', todayStr);

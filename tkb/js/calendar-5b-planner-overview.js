@@ -60,7 +60,7 @@ async function loadPlannerOverview() {
     renderPlannerYearCard();
 
     const [plansRes, dueRes] = await Promise.all([
-        offlineRead(`plans:${startStr}:${endStr}`, () => plannerPlansRead().select('*')
+        offlineRead(`plans:${startStr}:${endStr}`, () => plannerPlansRead(startStr, endStr).select('*')
             .eq('user_id', currentUser.id)
             .gte('plan_date', startStr).lte('plan_date', endStr)
             .order('start_min', { ascending: true })),

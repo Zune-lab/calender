@@ -208,9 +208,16 @@ window.openPlannerQuickAdd = function () {
 
 // Chuyển lưới sang tuần chứa `dateStr` rồi tải lại (dùng khi việc vừa lưu/dời nằm ngoài tuần đang xem)
 async function plannerShowWeekOf(dateStr) {
+    plannerStashCurrentWeek();
+    const prev = plannerWeekStart;
     plannerWeekStart = plannerGetMonday(parseLocalDateStr(dateStr) || new Date());
     updatePlannerWeekHeader();
     updatePlannerWeekLabel();
+    // Tuần đích có thể đã nhớ dữ liệu cũ -> bỏ để lần tải này lấy bản MỚI (có việc vừa lưu/dời sang đó).
+    _plannerWeekCache.delete(plannerWeekKey(plannerWeekStart));
+    if (!(typeof plannerViewMode !== 'undefined' && plannerViewMode === 'overview') && plannerWeekStart.getTime() !== prev.getTime()) {
+        plannerSwapToCurrentWeek(plannerWeekStart > prev ? 1 : -1);
+    }
     await loadPlannerBlocks();
 }
 
@@ -255,20 +262,146 @@ function updatePlannerWeekLabel() {
     label.innerText = isThisWeek ? `Tuần này, ${rangeText}` : `Tuần ${rangeText}`;
 }
 
+// ---- Đổi tuần: phản hồi NGAY (không chờ mạng) + trượt nhẹ theo hướng bấm ----
+// Trước đây đổi tuần chỉ cập nhật tiêu đề rồi để NGUYÊN khối việc của tuần cũ cho tới khi truy vấn Supabase xong
+// mới "nhảy" sang tuần mới (cảm giác chậm + giật). Giờ: (1) nhớ dữ liệu từng tuần đã xem, (2) tải sẵn tuần kề bên
+// lúc rảnh, (3) khi đổi tuần vẽ ngay dữ liệu đã nhớ (hoặc lưới trống nếu chưa có) rồi mới đồng bộ lại bằng mạng.
+const PLANNER_WEEK_CACHE_MAX = 16;
+const PLANNER_SWAP_MS = 180;
+/** @type {Map<string, {blocks: any, allDay: any}>} */
+const _plannerWeekCache = new Map();
+let _plannerRenderedKey = '';   // tuần (thứ 2) đang được vẽ trên lưới
+
+function plannerWeekKey(weekStart) { return fmtLocalDate(weekStart); }
+function plannerDatesOf(weekStart) {
+    return Array.from({ length: 7 }, (_, i) => new Date(weekStart.getFullYear(), weekStart.getMonth(), weekStart.getDate() + i));
+}
+function plannerEmptyWeekMaps(dates) {
+    /** @type {Record<string, any[]>} */ const m = {};
+    dates.forEach(d => { m[fmtLocalDate(d)] = []; });
+    return m;
+}
+function plannerRememberWeek(key, blocks, allDay) {
+    _plannerWeekCache.delete(key); // đưa lên cuối = mới dùng gần nhất
+    _plannerWeekCache.set(key, { blocks, allDay });
+    while (_plannerWeekCache.size > PLANNER_WEEK_CACHE_MAX) _plannerWeekCache.delete(_plannerWeekCache.keys().next().value);
+}
+// Lưu tuần đang xem TRƯỚC khi rời đi (gồm cả các sửa tại chỗ chưa kịp tải lại).
+function plannerStashCurrentWeek() {
+    if (_plannerRenderedKey === plannerWeekKey(plannerWeekStart)) {
+        plannerRememberWeek(_plannerRenderedKey, plannerBlocksByDate, plannerAllDayByDate);
+    }
+}
+function plannerWeekSignature(blocks, allDay) { return JSON.stringify([blocks, allDay]); }
+
+// Tải 1 tuần (2 truy vấn chạy song song) -> { blocks, allDay, error }
+async function plannerFetchWeek(weekStart) {
+    const dates = plannerDatesOf(weekStart);
+    const startStr = fmtLocalDate(dates[0]);
+    const endStr = fmtLocalDate(dates[6]);
+    const [{ data, error }, { data: dueItems, error: dueErr }] = await Promise.all([
+        offlineRead(`plans:${startStr}:${endStr}`, () => plannerPlansRead(startStr, endStr)
+            .select('*')
+            .eq('user_id', currentUser.id)
+            .gte('plan_date', startStr)
+            .lte('plan_date', endStr)
+            .order('start_min', { ascending: true })),
+        offlineRead(`due:${startStr}:${endStr}`, () => sbClient.from('subject_details')
+            .select('id, content, type, due_date, priority')
+            .eq('user_id', currentUser.id)
+            .eq('status', 'upcoming')
+            .gte('due_date', startStr)
+            .lte('due_date', endStr))
+    ]);
+    const blocks = plannerEmptyWeekMaps(dates);
+    (data || []).forEach(r => {
+        if (!blocks[r.plan_date]) blocks[r.plan_date] = [];
+        blocks[r.plan_date].push({ id: r.id, title: r.title || '', start_min: r.start_min, end_min: r.end_min, color: r.color || PLANNER_COLORS[0], priority: r.priority || 'normal', is_done: !!r.is_done, series_id: r.series_id || null });
+    });
+    const allDay = plannerEmptyWeekMaps(dates);
+    (dueItems || []).forEach(item => {
+        if (!allDay[item.due_date]) allDay[item.due_date] = [];
+        allDay[item.due_date].push(item);
+    });
+    return { blocks, allDay, error, dueErr };
+}
+
+// Tải sẵn tuần trước/sau lúc trình duyệt rảnh để bấm đổi tuần là có ngay.
+let _plannerPrefetchTimer = 0;
+function plannerPrefetchNeighbors() {
+    if (!currentUser) return;
+    clearTimeout(_plannerPrefetchTimer);
+    _plannerPrefetchTimer = window.setTimeout(async () => {
+        const base = plannerWeekStart;
+        for (const delta of [1, -1]) {
+            const ws = new Date(base.getFullYear(), base.getMonth(), base.getDate() + delta * 7);
+            const key = plannerWeekKey(ws);
+            if (_plannerWeekCache.has(key)) continue;
+            try {
+                const res = await plannerFetchWeek(ws);
+                if (!res.error && !res.dueErr && !_plannerWeekCache.has(key)) plannerRememberWeek(key, res.blocks, res.allDay);
+            } catch (e) { /* tải sẵn là phần thưởng thêm, lỗi thì bỏ qua */ }
+        }
+    }, 600);
+}
+
+// Khối việc của tuần mới trượt nhẹ vào theo hướng bấm. CHỈ animate các khối (lưới, đường kẻ giờ, header đứng yên) và chỉ có
+// 1 keyframe "từ" -> trình duyệt tự chạy về đúng giá trị CSS hiện có (kể cả khối "đã xong" mờ 0.55) nên không bị nháy lúc kết thúc.
+function plannerAnimateBlocksIn(dir) {
+    if (!dir || typeof Element.prototype.animate !== 'function') return;
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    document.querySelectorAll('#planner-week-tracks .planner-block').forEach(el => {
+        el.animate([{ opacity: 0.2, transform: `translateX(${dir * 12}px)` }], { duration: PLANNER_SWAP_MS, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' });
+    });
+}
+function plannerSetWeekLoading(on) {
+    const wrap = document.getElementById('planner-week-tracks');
+    if (wrap) wrap.classList.toggle('is-week-loading', !!on);
+}
+
+// Vẽ NGAY tuần `plannerWeekStart`: dùng dữ liệu đã nhớ nếu có, chưa có thì lưới trống (không hiện gợi ý "chưa có việc"
+// vì đang tải). Sau đó loadPlannerBlocks() đồng bộ lại với server.
+function plannerSwapToCurrentWeek(dir) {
+    closePlannerEditor();
+    const key = plannerWeekKey(plannerWeekStart);
+    const cached = _plannerWeekCache.get(key);
+    if (!cached) {
+        // Chưa có dữ liệu tuần này: KHÔNG vẽ lưới trống (nháy). Giữ khối cũ, làm mờ + khoá thao tác tới khi tải xong.
+        _plannerPendingDir = dir;
+        plannerSetWeekLoading(true);
+        return;
+    }
+    plannerSetWeekLoading(false);
+    plannerBlocksByDate = cached.blocks;
+    plannerAllDayByDate = cached.allDay;
+    _plannerRenderedKey = key;
+    renderPlannerBlocks(false);
+    renderPlannerNowLine();
+    renderPlannerAllDay();
+    plannerAnimateBlocksIn(dir);
+}
+let _plannerPendingDir = 0; // hướng trượt chờ áp dụng khi dữ liệu tuần mới tải xong
+
 window.changePlannerWeek = function(delta) {
+    plannerStashCurrentWeek();
     const d = new Date(plannerWeekStart);
     d.setDate(d.getDate() + delta * 7);
     plannerWeekStart = d;
     updatePlannerWeekHeader();
     updatePlannerWeekLabel();
+    if (!(typeof plannerViewMode !== 'undefined' && plannerViewMode === 'overview')) plannerSwapToCurrentWeek(delta > 0 ? 1 : -1);
     loadPlannerBlocks();
 };
 
 window.goToPlannerThisWeek = function() {
     plannerNeedScrollNow = true;
-    plannerWeekStart = plannerGetMonday(new Date());
+    plannerStashCurrentWeek();
+    const next = plannerGetMonday(new Date());
+    const dir = next > plannerWeekStart ? 1 : (next < plannerWeekStart ? -1 : 0);
+    plannerWeekStart = next;
     updatePlannerWeekHeader();
     updatePlannerWeekLabel();
+    if (!(typeof plannerViewMode !== 'undefined' && plannerViewMode === 'overview') && dir) plannerSwapToCurrentWeek(dir);
     loadPlannerBlocks();
 };
 
@@ -286,56 +419,65 @@ async function loadPlannerBlocks() {
         return;
     }
 
-    const dates = plannerWeekDates();
-    const startStr = fmtLocalDate(dates[0]);
-    const endStr = fmtLocalDate(dates[6]);
+    const weekStart = plannerWeekStart;
+    const key = plannerWeekKey(weekStart);
 
-    // 2 truy vấn độc lập -> chạy song song (trước đây nối đuôi nhau)
-    const [{ data, error }, { data: dueItems, error: dueErr }] = await Promise.all([
-        offlineRead(`plans:${startStr}:${endStr}`, () => plannerPlansRead()
-            .select('*')
-            .eq('user_id', currentUser.id)
-            .gte('plan_date', startStr)
-            .lte('plan_date', endStr)
-            .order('start_min', { ascending: true })),
-        offlineRead(`due:${startStr}:${endStr}`, () => sbClient.from('subject_details')
-            .select('id, content, type, due_date, priority')
-            .eq('user_id', currentUser.id)
-            .eq('status', 'upcoming')
-            .gte('due_date', startStr)
-            .lte('due_date', endStr))
-    ]);
+    // Có dữ liệu đã nhớ mà lưới chưa vẽ tuần này (vd mở tab lần đầu) -> vẽ ngay, khỏi chờ mạng.
+    // Đang chờ tuần mới sau khi bấm đổi tuần (khối cũ còn hiện, đã làm mờ) thì KHÔNG vẽ lưới trống.
+    const cached = _plannerWeekCache.get(key);
+    const waitingSwap = tracksWrap.classList.contains('is-week-loading');
+    if (_plannerRenderedKey !== key && !waitingSwap) {
+        if (cached) {
+            plannerBlocksByDate = cached.blocks;
+            plannerAllDayByDate = cached.allDay;
+        } else {
+            plannerBlocksByDate = plannerEmptyWeekMaps(plannerDatesOf(weekStart));
+            plannerAllDayByDate = plannerEmptyWeekMaps(plannerDatesOf(weekStart));
+        }
+        _plannerRenderedKey = key;
+        renderPlannerBlocks(!cached);
+        renderPlannerNowLine();
+        renderPlannerAllDay();
+        plannerApplyInitialScroll(false);
+    }
+    const hadData = !!cached || (_plannerRenderedKey === key && Object.values(plannerBlocksByDate).some(a => a.length));
+
+    const res = await plannerFetchWeek(weekStart);
     if (loadSeq !== _plannerLoadSeq) return; // đã có lần tải mới hơn (đổi tuần tiếp) -> bỏ kết quả cũ
 
-    plannerBlocksByDate = {};
-    dates.forEach(d => { plannerBlocksByDate[fmtLocalDate(d)] = []; });
-
-    if (error) {
-        console.error('[Planner] Lỗi tải kế hoạch tuần:', error.message);
-        if (typeof showAlert === 'function') showAlert('Không tải được Kế Hoạch Ngày. Vui lòng kiểm tra mạng rồi đổi tuần/tải lại.', 'Lỗi kết nối');
-    } else {
-        (data || []).forEach(r => {
-            const key = r.plan_date;
-            if (!plannerBlocksByDate[key]) plannerBlocksByDate[key] = [];
-            plannerBlocksByDate[key].push({ id: r.id, title: r.title || '', start_min: r.start_min, end_min: r.end_min, color: r.color || PLANNER_COLORS[0], priority: r.priority || 'normal', is_done: !!r.is_done, series_id: r.series_id || null });
-        });
+    if (res.error) {
+        console.error('[Planner] Lỗi tải kế hoạch tuần:', res.error.message);
+        if (waitingSwap) { // khối cũ đang hiện là của tuần KHÁC -> thay bằng lưới trống của tuần này
+            plannerBlocksByDate = plannerEmptyWeekMaps(plannerDatesOf(weekStart));
+            plannerAllDayByDate = plannerEmptyWeekMaps(plannerDatesOf(weekStart));
+            _plannerRenderedKey = key;
+            renderPlannerAllDay();
+        }
+        plannerSetWeekLoading(false);
+        renderPlannerBlocks(false); // bỏ trạng thái "đang tải" (hiện gợi ý trống nếu thật sự không có gì)
+        if (!hadData && typeof showAlert === 'function') showAlert('Không tải được Kế Hoạch Ngày. Vui lòng kiểm tra mạng rồi đổi tuần/tải lại.', 'Lỗi kết nối');
+        return;
     }
-    renderPlannerBlocks();
-    renderPlannerNowLine();
+    if (res.dueErr) console.error('[Planner] Lỗi tải Ghi chú/Công việc sắp tới Hạn:', res.dueErr.message);
+
+    // Chỉ vẽ lại khi dữ liệu server KHÁC cái đang hiện (tránh nháy khi đổi tuần đã có sẵn trong bộ nhớ).
+    const sameAsShown = !waitingSwap && plannerWeekSignature(res.blocks, res.allDay) === plannerWeekSignature(plannerBlocksByDate, plannerAllDayByDate);
+    plannerBlocksByDate = res.blocks;
+    plannerAllDayByDate = res.dueErr ? plannerAllDayByDate : res.allDay;
+    plannerRememberWeek(key, plannerBlocksByDate, plannerAllDayByDate);
+    _plannerRenderedKey = key;
+    if (waitingSwap || !sameAsShown || !hadData) {
+        plannerSetWeekLoading(false);
+        renderPlannerBlocks(false);
+        renderPlannerNowLine();
+        renderPlannerAllDay();
+        if (waitingSwap) { plannerAnimateBlocksIn(_plannerPendingDir); _plannerPendingDir = 0; }
+    } else {
+        const hint = document.getElementById('planner-empty-hint'); // dữ liệu y hệt: giữ nguyên khối, chỉ chốt gợi ý trống
+        if (hint) hint.classList.toggle('is-hidden', Object.values(plannerBlocksByDate).some(a => a.length));
+    }
     plannerApplyInitialScroll(false);
-
-    // DẢI "CẢ NGÀY": dữ liệu dueItems đã tải song song ở trên.
-    plannerAllDayByDate = {};
-    dates.forEach(d => { plannerAllDayByDate[fmtLocalDate(d)] = []; });
-    if (dueErr) {
-        console.error('[Planner] Lỗi tải Ghi chú/Công việc sắp tới Hạn:', dueErr.message);
-    } else {
-        (dueItems || []).forEach(item => {
-            if (!plannerAllDayByDate[item.due_date]) plannerAllDayByDate[item.due_date] = [];
-            plannerAllDayByDate[item.due_date].push(item);
-        });
-    }
-    renderPlannerAllDay();
+    plannerPrefetchNeighbors();
 }
 
 let plannerAllDayByDate = {}; // { 'YYYY-MM-DD': [ {id, content, type, due_date, priority} ] }
@@ -418,10 +560,22 @@ function computePlannerDayLayout(blocks) {
             } else {
                 colEnds[colIndex] = b.end_min;
             }
-            layout.set(b.id, { col: colIndex, totalCols: 0 }); // totalCols điền nốt bên dưới
+            layout.set(b.id, { col: colIndex, totalCols: 0, span: 1 }); // totalCols + span điền nốt bên dưới
         });
         const totalCols = colEnds.length;
         g.forEach(b => { layout.get(b.id).totalCols = totalCols; });
+        // 3) Giãn khối sang các cột TRỐNG bên phải (không có việc nào chồng giờ ở đó) -> khối đỡ hẹp hơn mức cần thiết,
+        //    giống Google Calendar: 1 việc dài nằm cạnh 2 việc ngắn sẽ chiếm phần cột còn thừa khi 2 việc kia đã hết.
+        g.forEach(b => {
+            const L = layout.get(b.id);
+            let span = 1;
+            for (let c = L.col + 1; c < totalCols; c++) {
+                const blocked = g.some(o => o !== b && layout.get(o.id).col === c && o.start_min < b.end_min && o.end_min > b.start_min);
+                if (blocked) break;
+                span++;
+            }
+            L.span = span;
+        });
     });
     return layout;
 }
@@ -438,10 +592,10 @@ function plannerReflowDayWithDraft(dateStr, colEl, movingId, movingStart, moving
     others.forEach(b => {
         const el = colEl.querySelector(`.planner-block[data-id="${b.id}"]`);
         if (!el) return;
-        const L = layout.get(b.id) || { col: 0, totalCols: 1 };
-        positionPlannerBlockEl(el, b.start_min, b.end_min, L.col, L.totalCols);
+        const L = layout.get(b.id) || { col: 0, totalCols: 1, span: 1 };
+        positionPlannerBlockEl(el, b.start_min, b.end_min, L.col, L.totalCols, L.span);
     });
-    return layout.get(movingId) || { col: 0, totalCols: 1 };
+    return layout.get(movingId) || { col: 0, totalCols: 1, span: 1 };
 }
 
 // Vẽ lại layout (cột) cho toàn bộ khối của 1 ngày, dùng khi render tĩnh (không kéo-thả)
@@ -451,12 +605,13 @@ function applyPlannerDayReflow(dateStr, colEl) {
     blocks.forEach(b => {
         const el = colEl.querySelector(`.planner-block[data-id="${b.id}"]`);
         if (!el) return;
-        const L = layout.get(b.id) || { col: 0, totalCols: 1 };
-        positionPlannerBlockEl(el, b.start_min, b.end_min, L.col, L.totalCols);
+        const L = layout.get(b.id) || { col: 0, totalCols: 1, span: 1 };
+        positionPlannerBlockEl(el, b.start_min, b.end_min, L.col, L.totalCols, L.span);
     });
 }
 
-function renderPlannerBlocks() {
+// loading = true: đang chờ dữ liệu tuần mới -> chưa hiện gợi ý "chưa có việc" (tránh nháy sai).
+function renderPlannerBlocks(loading) {
     let totalBlocks = 0;
     for (let i = 0; i < 7; i++) {
         const col = document.getElementById(`planner-col-${i}`);
@@ -469,7 +624,7 @@ function renderPlannerBlocks() {
         applyPlannerDayReflow(dateStr, col);
     }
     const emptyHint = document.getElementById('planner-empty-hint');
-    if (emptyHint) emptyHint.classList.toggle('is-hidden', totalBlocks > 0);
+    if (emptyHint) emptyHint.classList.toggle('is-hidden', !!loading || totalBlocks > 0);
     renderPlannerNowLine();
 }
 
@@ -529,27 +684,44 @@ async function togglePlannerBlockDone(blockId, dateStr, checkBtn) {
     }
 }
 
-function positionPlannerBlockEl(el, startMin, endMin, col = 0, totalCols = 1) {
+function positionPlannerBlockEl(el, startMin, endMin, col = 0, totalCols = 1, span = 1) {
     el.style.top = ((startMin / 60) * PLANNER_HOUR_PX) + 'px';
     el.style.height = Math.max(20, ((endMin - startMin) / 60) * PLANNER_HOUR_PX) + 'px';
     const durationMin = endMin - startMin;
     el.classList.toggle('is-compact', durationMin <= 40);
-    applyPlannerBlockColumn(el, col, totalCols);
+    applyPlannerBlockColumn(el, col, totalCols, span);
 }
 
-// Đặt left/width theo cột: totalCols===1 (không trùng giờ với ai) -> giữ y hệt bản cũ (full ngang,
-// chừa lề 5px 2 bên). totalCols>1 (đang trùng giờ với ít nhất 1 việc khác) -> chia đều chiều ngang
-// thành totalCols phần, mỗi khối chỉ chiếm đúng phần cột của nó + hở PLANNER_COL_GAP với cột kế bên.
-function applyPlannerBlockColumn(el, col, totalCols) {
+// Đặt left/width theo cột:
+// - totalCols === 1 (không trùng giờ với ai): full ngang, chừa lề PLANNER_COL_EDGE 2 bên (như bản cũ).
+// - totalCols === 2: chia đôi cạnh nhau (mỗi khối >= ~nửa cột nên vẫn đọc được tên), khối được giãn sang cột trống bên phải (span).
+// - totalCols >= 3: cột ngày trên điện thoại chỉ rộng ~120px, chia 3-4 phần thì mỗi khối chỉ còn ~25px, không đọc nổi.
+//   Chuyển sang kiểu XẾP CHỒNG LỆCH: khối nào cũng rộng ~60-70%, khối sau lệch sang phải một chút và nằm đè lên khối trước
+//   (lề trái của khối trước vẫn lộ ra để thấy/chạm được). Chạm/rê vào khối nào thì nó nổi lên trên cùng (CSS .is-stacked).
+const PLANNER_STACK_MIN_COLS = 3;
+const PLANNER_STACK_MIN_WIDTH_PCT = 58; // % bề rộng tối thiểu của 1 khối trong kiểu xếp chồng
+function applyPlannerBlockColumn(el, col, totalCols, span = 1) {
+    const stacked = totalCols >= PLANNER_STACK_MIN_COLS;
+    el.classList.toggle('is-stacked', stacked);
     if (!totalCols || totalCols <= 1) {
         el.style.left = PLANNER_COL_EDGE + 'px';
         el.style.right = PLANNER_COL_EDGE + 'px';
         el.style.width = '';
+        el.style.removeProperty('--stack-i');
         return;
     }
     const edge2 = PLANNER_COL_EDGE * 2;
-    const frac = col / totalCols;
     el.style.right = 'auto';
+    if (stacked) {
+        const stepPct = Math.min(16, (100 - PLANNER_STACK_MIN_WIDTH_PCT) / (totalCols - 1));
+        const widthPct = 100 - stepPct * (totalCols - 1);
+        el.style.left = `calc(${PLANNER_COL_EDGE}px + (100% - ${edge2}px) * ${(col * stepPct / 100).toFixed(4)})`;
+        el.style.width = `calc((100% - ${edge2}px) * ${(widthPct / 100).toFixed(4)})`;
+        el.style.setProperty('--stack-i', String(col));
+        return;
+    }
+    el.style.removeProperty('--stack-i');
+    const frac = col / totalCols;
     el.style.left = `calc(${PLANNER_COL_EDGE}px + (100% - ${edge2}px) * ${frac} + ${PLANNER_COL_GAP / 2}px)`;
-    el.style.width = `calc((100% - ${edge2}px) / ${totalCols} - ${PLANNER_COL_GAP}px)`;
+    el.style.width = `calc((100% - ${edge2}px) * ${span / totalCols} - ${PLANNER_COL_GAP}px)`;
 }

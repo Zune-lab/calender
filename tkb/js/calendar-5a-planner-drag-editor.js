@@ -71,7 +71,7 @@ function onPlannerTracksPointerDown(e) {
     col.appendChild(tempEl);
     const initEnd = startMin + PLANNER_SNAP_MIN;
     const layoutSelf = plannerReflowDayWithDraft(dateStr, col, '__draft__', startMin, initEnd);
-    positionPlannerBlockEl(tempEl, startMin, initEnd, layoutSelf.col, layoutSelf.totalCols);
+    positionPlannerBlockEl(tempEl, startMin, initEnd, layoutSelf.col, layoutSelf.totalCols, layoutSelf.span);
 
     plannerDrag = { mode: 'create', col, dateStr, originStart: startMin, el: tempEl, moved: false, lastClientX: e.clientX, lastClientY: e.clientY };
 
@@ -104,7 +104,7 @@ function plannerRecalcCreateDrag(clientY) {
     plannerDrag.finalStart = start;
     plannerDrag.finalEnd = end;
     const layoutSelf = plannerReflowDayWithDraft(plannerDrag.dateStr, plannerDrag.col, '__draft__', start, end);
-    positionPlannerBlockEl(plannerDrag.el, start, end, layoutSelf.col, layoutSelf.totalCols);
+    positionPlannerBlockEl(plannerDrag.el, start, end, layoutSelf.col, layoutSelf.totalCols, layoutSelf.span);
 }
 
 function onPlannerTracksPointerMove(e) {
@@ -202,7 +202,7 @@ function plannerRecalcBlockDrag(clientX, clientY) {
     plannerDrag.finalStart = start;
     plannerDrag.finalEnd = end;
     const layoutSelf = plannerReflowDayWithDraft(plannerDrag.currentDateStr, plannerDrag.currentCol, plannerDrag.blockId, start, end);
-    positionPlannerBlockEl(plannerDrag.el, start, end, layoutSelf.col, layoutSelf.totalCols);
+    positionPlannerBlockEl(plannerDrag.el, start, end, layoutSelf.col, layoutSelf.totalCols, layoutSelf.span);
     const timeSpan = plannerDrag.el.querySelector('.planner-block-time');
     if (timeSpan) timeSpan.innerText = `${plannerFmtHM(start)} - ${plannerFmtHM(end)}`;
 }

@@ -96,7 +96,7 @@ async function loadLeads(supabase: any, userIds: string[]): Promise<Map<string, 
 async function planReminders(supabase: any, todayStr: string, nowMin: number) {
     const tomorrowStr = addDaysStr(todayStr, 1);
     // planner_plans() = việc thật + các ngày bung ra từ luật lặp (bảng plan_series, 1 dòng/chuỗi; view nằm ở schema planner)
-    const { data: plans, error } = await supabase.rpc("planner_plans")
+    const { data: plans, error } = await supabase.rpc("planner_plans", { p_from: todayStr, p_to: tomorrowStr })
         .select("id, user_id, title, start_min, plan_date, push_notified, push_alarm_notified, series_id")
         .eq("is_done", false).in("plan_date", [todayStr, tomorrowStr])
         .or("push_notified.eq.false,push_alarm_notified.eq.false");
