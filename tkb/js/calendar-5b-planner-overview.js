@@ -60,7 +60,7 @@ async function loadPlannerOverview() {
     renderPlannerYearCard();
 
     const [plansRes, dueRes] = await Promise.all([
-        offlineRead(`plans:${startStr}:${endStr}`, () => sbClient.from('daily_plans').select('*')
+        offlineRead(`plans:${startStr}:${endStr}`, () => plannerPlansRead().select('*')
             .eq('user_id', currentUser.id)
             .gte('plan_date', startStr).lte('plan_date', endStr)
             .order('start_min', { ascending: true })),
@@ -186,8 +186,7 @@ function bindPlannerOverviewEvents() {
         const next = !item.done;
         item.done = next;
         renderPlannerOverview(); // vẽ lại ngay (lạc quan), lỗi thì hoàn tác bên dưới
-        const { error } = await sbClient.from('daily_plans')
-            .update({ is_done: next }).eq('id', id).eq('user_id', currentUser.id);
+        const { error } = await plannerPlanUpdate(id, { is_done: next });
         if (error) {
             console.error('[PlannerOverview] Lỗi lưu trạng thái xong:', error.message);
             item.done = !next;

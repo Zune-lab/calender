@@ -273,47 +273,6 @@ window.goToPlannerThisWeek = function() {
 };
 
 let _plannerLoadSeq = 0;
-// Chuỗi lặp "Đến khi tôi đổi" (repeat_rule khác NULL): giữ luôn có sẵn việc cho PLANNER_OPEN_AHEAD_DAYS ngày tới.
-// Lấy dòng MỚI NHẤT của mỗi chuỗi làm mẫu (nên sửa "các lần lặp sau" cũng đổi luôn mẫu), tạo tiếp các ngày còn thiếu.
-// Tối đa 1 lần / 30 phút; lỗi (vd chưa chạy supabase/planner_repeat_forever.sql nên chưa có cột repeat_rule) thì bỏ qua êm.
-let _plannerExtendAt = 0;
-async function plannerExtendOpenSeries() {
-    if (!currentUser || Date.now() - _plannerExtendAt < 30 * 60 * 1000) return;
-    _plannerExtendAt = Date.now();
-    try {
-        const { data, error } = await sbClient.from('daily_plans')
-            .select('series_id, plan_date, title, color, start_min, end_min, priority, repeat_rule')
-            .eq('user_id', currentUser.id)
-            .not('repeat_rule', 'is', null)
-            .order('plan_date', { ascending: false })
-            .limit(1000);
-        if (error || !data || !data.length) return;
-
-        const today = new Date();
-        const todayStr = fmtLocalDate(today);
-        const horizon = fmtLocalDate(new Date(today.getFullYear(), today.getMonth(), today.getDate() + PLANNER_OPEN_AHEAD_DAYS));
-        const refill = fmtLocalDate(new Date(today.getFullYear(), today.getMonth(), today.getDate() + Math.floor(PLANNER_OPEN_AHEAD_DAYS * 2 / 3)));
-        const seen = new Set();
-        const rows = [];
-        for (const r of data) { // đã sắp giảm dần theo ngày -> dòng đầu tiên gặp của mỗi chuỗi là dòng mới nhất
-            if (!r.series_id || seen.has(r.series_id)) continue;
-            seen.add(r.series_id);
-            const rule = parseRepeatRule(r.repeat_rule);
-            if (!rule || r.plan_date >= refill) continue; // chuỗi lạ, hoặc còn đủ việc phía trước
-            const next = parseLocalDateStr(r.plan_date);
-            if (!next) continue;
-            const from = fmtLocalDate(new Date(next.getFullYear(), next.getMonth(), next.getDate() + 1));
-            const dates = repeatDatesBetween(from > todayStr ? from : todayStr, horizon, rule.mode, rule.weekdays);
-            dates.forEach(d => rows.push({ user_id: currentUser.id, plan_date: d, title: r.title, start_min: r.start_min, end_min: r.end_min, color: r.color, priority: r.priority || 'normal', series_id: r.series_id, repeat_rule: r.repeat_rule }));
-        }
-        if (!rows.length) return;
-        const { error: insErr } = await sbClient.from('daily_plans').insert(rows);
-        if (insErr) console.error('[Planner] Lỗi nối thêm việc lặp:', insErr.message);
-    } catch (e) {
-        console.error('[Planner] Lỗi nối thêm việc lặp:', e);
-    }
-}
-
 async function loadPlannerBlocks() {
     if (!currentUser) return;
     const loadSeq = ++_plannerLoadSeq; // bấm đổi tuần liên tiếp: chỉ lần gọi MỚI NHẤT được vẽ
@@ -333,7 +292,7 @@ async function loadPlannerBlocks() {
 
     // 2 truy vấn độc lập -> chạy song song (trước đây nối đuôi nhau)
     const [{ data, error }, { data: dueItems, error: dueErr }] = await Promise.all([
-        offlineRead(`plans:${startStr}:${endStr}`, () => sbClient.from('daily_plans')
+        offlineRead(`plans:${startStr}:${endStr}`, () => plannerPlansRead()
             .select('*')
             .eq('user_id', currentUser.id)
             .gte('plan_date', startStr)
@@ -364,7 +323,6 @@ async function loadPlannerBlocks() {
     renderPlannerBlocks();
     renderPlannerNowLine();
     plannerApplyInitialScroll(false);
-    if (!error) plannerExtendOpenSeries(); // chuỗi "Đến khi tôi đổi": tự nối thêm ngày (chạy nền, không chặn giao diện)
 
     // DẢI "CẢ NGÀY": dữ liệu dueItems đã tải song song ở trên.
     plannerAllDayByDate = {};
@@ -561,7 +519,7 @@ async function togglePlannerBlockDone(blockId, dateStr, checkBtn) {
     checkBtn.classList.toggle('checked', nextDone);
     checkBtn.title = nextDone ? 'Đánh dấu chưa xong' : 'Đánh dấu đã xong';
 
-    const { error } = await sbClient.from('daily_plans').update({ is_done: nextDone }).eq('id', blockId).eq('user_id', currentUser.id);
+    const { error } = await plannerPlanUpdate(blockId, { is_done: nextDone });
     if (error) {
         console.error('[Planner] Lỗi lưu trạng thái đã xong:', error.message);
         block.is_done = !nextDone;

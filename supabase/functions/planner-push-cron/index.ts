@@ -95,8 +95,9 @@ async function loadLeads(supabase: any, userIds: string[]): Promise<Map<string, 
 // ---------- 1 + 2: việc trong Kế Hoạch Ngày (báo trước + đúng giờ) ----------
 async function planReminders(supabase: any, todayStr: string, nowMin: number) {
     const tomorrowStr = addDaysStr(todayStr, 1);
-    const { data: plans, error } = await supabase.from("daily_plans")
-        .select("id, user_id, title, start_min, plan_date, push_notified, push_alarm_notified")
+    // planner_plans() = việc thật + các ngày bung ra từ luật lặp (bảng plan_series, 1 dòng/chuỗi; view nằm ở schema planner)
+    const { data: plans, error } = await supabase.rpc("planner_plans")
+        .select("id, user_id, title, start_min, plan_date, push_notified, push_alarm_notified, series_id")
         .eq("is_done", false).in("plan_date", [todayStr, tomorrowStr])
         .or("push_notified.eq.false,push_alarm_notified.eq.false");
     if (error) throw new Error("daily_plans: " + error.message);
@@ -105,8 +106,20 @@ async function planReminders(supabase: any, todayStr: string, nowMin: number) {
     const userIds = [...new Set<string>(plans.map((p: any) => p.user_id))];
     const [subsByUser, leads] = await Promise.all([loadSubs(supabase, userIds), loadLeads(supabase, userIds)]);
 
-    const leadDone: string[] = [];
-    const alarmDone: string[] = [];
+    // Việc thuộc chuỗi lặp không có dòng riêng để gắn cờ "đã báo" -> ghi mốc vào push_log (key theo ngày + id cố định của ngày đó)
+    const lkey = (p: any) => `pl_${p.plan_date}_${p.id}`;
+    const akey = (p: any) => `pa_${p.plan_date}_${p.id}`;
+    const logged = new Set<string>();
+    const seriesKeys = plans.filter((p: any) => p.series_id).flatMap((p: any) => [lkey(p), akey(p)]);
+    if (seriesKeys.length) {
+        const { data: lg } = await supabase.from("push_log").select("user_id, key").in("key", seriesKeys);
+        for (const r of lg ?? []) logged.add(`${r.user_id}|${r.key}`);
+    }
+    const leadSent = (p: any) => p.series_id ? logged.has(`${p.user_id}|${lkey(p)}`) : p.push_notified;
+    const alarmSent = (p: any) => p.series_id ? logged.has(`${p.user_id}|${akey(p)}`) : p.push_alarm_notified;
+
+    const leadDone: any[] = [];
+    const alarmDone: any[] = [];
     let sent = 0;
 
     for (const p of plans) {
@@ -116,31 +129,38 @@ async function planReminders(supabase: any, todayStr: string, nowMin: number) {
         const title = p.title || "Việc chưa đặt tên";
 
         // Báo trước: trong cửa sổ [0, lead] phút. Đã trễ giờ (minsLeft<0) mà chưa báo -> bỏ qua, chỉ đánh dấu (chuông đúng giờ lo).
-        if (!p.push_notified) {
-            if (minsLeft < 0) leadDone.push(p.id);
+        if (!leadSent(p)) {
+            if (minsLeft < 0) leadDone.push(p);
             else if (minsLeft <= lead) {
-                if (!subs.length) leadDone.push(p.id);
+                if (!subs.length) leadDone.push(p);
                 else {
                     const body = minsLeft > 0 ? `Còn ${minsLeft} phút nữa tới giờ — bắt đầu lúc ${hm(p.start_min)}` : `Đã tới giờ (${hm(p.start_min)})`;
                     const o = await sendToSubs(supabase, subs, { title, body, tag: `planner_${p.id}` }, 600);
                     sent += o.delivered;
-                    if (o.delivered > 0 || !o.transient) leadDone.push(p.id);
+                    if (o.delivered > 0 || !o.transient) leadDone.push(p);
                 }
             }
         }
         // Chuông đúng giờ: cho phép trễ tối đa 5 phút (cron bị trễ nhịp). Tag giống client để không hiện 2 lần.
-        if (!p.push_alarm_notified && minsLeft <= 0) {
-            if (minsLeft < -5 || !subs.length) alarmDone.push(p.id);
+        if (!alarmSent(p) && minsLeft <= 0) {
+            if (minsLeft < -5 || !subs.length) alarmDone.push(p);
             else {
                 const o = await sendToSubs(supabase, subs,
                     { title: "⏰ Đến giờ: " + title, body: `Bắt đầu lúc ${hm(p.start_min)}`, tag: `alarm_${p.plan_date}_${p.id}` }, 600);
                 sent += o.delivered;
-                if (o.delivered > 0 || !o.transient) alarmDone.push(p.id);
+                if (o.delivered > 0 || !o.transient) alarmDone.push(p);
             }
         }
     }
-    if (leadDone.length) await supabase.from("daily_plans").update({ push_notified: true }).in("id", leadDone);
-    if (alarmDone.length) await supabase.from("daily_plans").update({ push_alarm_notified: true }).in("id", alarmDone);
+    // Việc thường: gắn cờ trên dòng; việc lặp: ghi push_log (chống báo lặp, được dọn sau 30 ngày)
+    const flagIds = (rows: any[]) => rows.filter((p) => !p.series_id).map((p) => p.id);
+    if (flagIds(leadDone).length) await supabase.from("daily_plans").update({ push_notified: true }).in("id", flagIds(leadDone));
+    if (flagIds(alarmDone).length) await supabase.from("daily_plans").update({ push_alarm_notified: true }).in("id", flagIds(alarmDone));
+    const logRows = [
+        ...leadDone.filter((p) => p.series_id).map((p) => ({ user_id: p.user_id, key: lkey(p) })),
+        ...alarmDone.filter((p) => p.series_id).map((p) => ({ user_id: p.user_id, key: akey(p) })),
+    ];
+    if (logRows.length) await supabase.from("push_log").upsert(logRows, { onConflict: "user_id,key", ignoreDuplicates: true });
     return { sent };
 }
 
@@ -152,7 +172,7 @@ async function deadlineReminders(supabase: any, todayStr: string) {
     const [det, pl] = await Promise.all([
         supabase.from("subject_details").select("id, user_id, type, content, priority, due_date")
             .eq("status", "upcoming").gte("due_date", todayStr).lte("due_date", horizon),
-        supabase.from("daily_plans").select("id, user_id, title, priority, plan_date")
+        supabase.from("daily_plans").select("id, user_id, title, priority, plan_date, series_id")
             .eq("is_done", false).gt("plan_date", todayStr).lte("plan_date", horizon),
     ]);
     if (det.error) throw new Error("subject_details: " + det.error.message);
@@ -173,6 +193,7 @@ async function deadlineReminders(supabase: any, todayStr: string) {
         });
     }
     for (const p of pl.data ?? []) {
+        if (p.series_id) continue; // việc lặp là thói quen: không báo "Còn N ngày nữa" cho từng lần (đã có báo trước + chuông đúng giờ trong ngày)
         const days = dayDiff(p.plan_date, todayStr);
         const info = prio(p.priority);
         if (days <= 0 || days > info.leadDays) continue;

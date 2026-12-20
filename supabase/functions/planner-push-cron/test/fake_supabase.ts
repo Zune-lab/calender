@@ -48,6 +48,7 @@ class Query {
 export const sentLog: any[] = [];
 export const createClient = () => ({
   from: (t: string) => new Query(t),
+  rpc: (fn: string) => new Query(fn === "planner_plans" ? "daily_plans" : fn), // planner_plans() = bảng thật + ngày bung từ luật (test chưa có chuỗi lặp)
   auth: { getUser: async (jwt: string) => jwt === "user-jwt" ? { data: { user: { id: "u1" } }, error: null } : { data: null, error: { message: "bad" } } },
 });
 export default { setVapidDetails() {}, sendNotification: async (sub: any, body: string, opts: any) => {

@@ -120,11 +120,12 @@ function expandRepeatDates(startStr, mode, weekdays, weeks) {
 
 // ---------------------------------------------------------
 // LẶP "ĐẾN KHI TÔI ĐỔI" (không có ngày kết thúc): vẫn là từng dòng daily_plans riêng, nhưng chỉ tạo trước
-// PLANNER_OPEN_AHEAD_DAYS ngày; cột repeat_rule ('daily' | 'weekly:1,3,5') đánh dấu chuỗi còn mở để app
-// tự tạo thêm các ngày kế tiếp mỗi khi mở Kế Hoạch Ngày (xem plannerExtendOpenSeries). Xoá "các lần lặp sau"
+// PLANNER_OPEN_AHEAD_DAYS ngày; cột repeat_rule ('daily' | 'weekly:1,3,5') đánh dấu chuỗi còn mở để DATABASE
+// tự tạo thêm các ngày kế tiếp mỗi đêm (pg_cron + hàm extend_open_series, xem supabase/planner_repeat_optimize.sql),
+// không phụ thuộc việc có mở app hay không. (Cách này được thay bằng bảng plan_series 1 dòng/chuỗi, xem phía dưới.) Xoá "các lần lặp sau"
 // hoặc bỏ repeat_rule là chuỗi dừng hẳn.
 // ---------------------------------------------------------
-const PLANNER_OPEN_AHEAD_DAYS = 84;
+const PLANNER_OPEN_AHEAD_DAYS = 28; // chỉ dùng để chọn tuần hiển thị sau khi tạo chuỗi "Đến khi tôi đổi" (database không lưu từng ngày)
 function formatRepeatRule(mode, weekdays) {
     if (mode === 'daily') return 'daily';
     if (mode === 'weekly') return 'weekly:' + [...new Set(weekdays || [])].sort((a, b) => a - b).join(',');

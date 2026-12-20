@@ -1,0 +1,8 @@
+-- Ẩn view khỏi danh sách bảng: đưa view "bung việc lặp" sang schema `planner` (không hiện ở Table Editor schema public)
+-- và để app/function đọc-sửa-xoá qua các hàm RPC: planner_plans(), planner_plan_update(), planner_plan_delete().
+-- Trong schema public chỉ còn các bảng thật: daily_plans (việc thật + ngày ngoại lệ) và plan_series (1 dòng/chuỗi lặp).
+-- Phần tạo mới đã chạy trên Supabase (migration planner_hidden_view_and_rpc). File này lưu lại để dựng lại khi cần.
+-- Chạy SAU planner_series_single_row.sql. Chạy lại vẫn an toàn.
+--
+-- BƯỚC CUỐI (chạy SAU KHI đã deploy web + function push bản mới, vì bản web cũ còn đọc view ở public):
+--   drop view if exists public.daily_plans_expanded;

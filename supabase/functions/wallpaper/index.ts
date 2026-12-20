@@ -68,7 +68,7 @@ Deno.serve(async (req) => {
     const { start, end } = gridRange(today, 5);
 
     const [plansRes, dueRes] = await Promise.all([
-        supabase.from("daily_plans").select("title, color, is_done, plan_date, start_min")
+        supabase.rpc("planner_plans").select("title, color, is_done, plan_date, start_min")
             .eq("user_id", userId).gte("plan_date", start).lte("plan_date", end),
         supabase.from("subject_details").select("content, priority, due_date")
             .eq("user_id", userId).eq("status", "upcoming").gte("due_date", start).lte("due_date", end),

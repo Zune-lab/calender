@@ -1,4 +1,10 @@
 // @ts-check
+// Việc lặp chỉ lưu 1 dòng ở bảng plan_series. Đọc kế hoạch ngày (việc thật + các ngày bung ra từ luật) và sửa/tick xong/xoá 1 ngày
+// đều gọi qua hàm RPC (view nằm ở schema `planner` nên không hiện trong danh sách bảng) — xem supabase/planner_series_single_row.sql
+// và supabase/planner_hide_view.sql. plannerPlansRead() dùng chain .select/.eq/.gte như đọc bảng bình thường.
+const plannerPlansRead = () => sbClient.rpc('planner_plans');
+const plannerPlanUpdate = (id, patch) => sbClient.rpc('planner_plan_update', { p_id: id, p_patch: patch });
+const plannerPlanDelete = (id) => sbClient.rpc('planner_plan_delete', { p_id: id });
 // ===== calendar-4-planner-notify.js =====
 // Phần 4/5 của calendar.js. Nạp SAU calendar-3-personalization.js.
 // Nội dung: hằng số Kế Hoạch Ngày (PLANNER_HOUR_PX, PRIORITY_LEVELS...), đăng ký thông báo
@@ -347,7 +353,7 @@ async function checkTodayPlannerBlocks() {
     if (!plannerCanNotify()) return;
 
     const todayStr = fmtLocalDate(new Date());
-    const { data, error } = await sbClient.from('daily_plans')
+    const { data, error } = await plannerPlansRead()
         .select('id, title, start_min, end_min, is_done')
         .eq('user_id', currentUser.id)
         .eq('plan_date', todayStr);
@@ -467,7 +473,7 @@ async function checkUpcomingPlannerNotifications(data, todayStr) {
     // nhất) mới thực sự tận dụng được data đã có sẵn, tránh query Supabase thừa.
     if (!data) {
         todayStr = fmtLocalDate(now);
-        const { data: fetched, error } = await sbClient.from('daily_plans')
+        const { data: fetched, error } = await plannerPlansRead()
             .select('id, title, start_min, end_min, is_done')
             .eq('user_id', currentUser.id)
             .eq('plan_date', todayStr);
@@ -546,7 +552,7 @@ async function checkUpcomingDeadlineNotifications() {
     const futureLimit = new Date();
     futureLimit.setDate(futureLimit.getDate() + maxLeadDays);
     const { data: plans, error: plansErr } = await sbClient.from('daily_plans')
-        .select('id, title, plan_date, priority')
+        .select('id, title, plan_date, priority, series_id')
         .eq('user_id', currentUser.id)
         .eq('is_done', false) // việc đã xong không cần nhắc
         .gte('plan_date', todayStr)
@@ -554,6 +560,7 @@ async function checkUpcomingDeadlineNotifications() {
 
     if (!plansErr && plans) {
         plans.forEach(item => {
+            if (item.series_id) return; // việc lặp: không báo "Còn N ngày nữa" cho từng lần (đã có báo trước + chuông đúng giờ trong ngày)
             const daysUntil = daysBetweenDateStrings(todayStr, item.plan_date);
             const leadDays = getPriorityInfo(item.priority).leadDays;
             // Việc trong Kế Hoạch đã có báo theo PHÚT trong ngày -> ở đây chỉ báo 1 lần khi vào cửa sổ báo trước (không báo đúng ngày).

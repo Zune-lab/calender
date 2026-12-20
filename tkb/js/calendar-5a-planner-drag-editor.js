@@ -255,10 +255,7 @@ async function onPlannerBlockPointerUp(e) {
     if (dateChanged) updatePayload.plan_date = finalDateStr;
     plannerClearNotifiedFor(dateStr, blockId);
 
-    const { error } = await sbClient.from('daily_plans')
-        .update(updatePayload)
-        .eq('id', blockId)
-        .eq('user_id', currentUser.id);
+    const { error } = await plannerPlanUpdate(blockId, updatePayload);
     if (error) {
         console.error('[Planner] Lỗi cập nhật việc:', error.message);
         if (typeof showAlert === 'function') showAlert('Không lưu được thay đổi giờ/ngày của việc này. Đang tải lại dữ liệu.', 'Lỗi kết nối');
@@ -394,21 +391,34 @@ function plannerSyncRepeatUi(mode) {
     }
 }
 
-// Danh sách ngày cần tạo theo lựa chọn "Lặp lại" trong popup (chỉ có 1 phần tử = không lặp)
+// Theo lựa chọn "Lặp lại" trong popup: dates = các ngày sẽ có việc (chỉ để chọn tuần hiển thị; 1 phần tử = không lặp),
+// rule = 'daily' | 'weekly:1,3,5', until = ngày cuối của chuỗi (null = "Đến khi tôi đổi").
+// Database chỉ lưu 1 dòng plan_series cho cả chuỗi, không tạo từng ngày.
 function plannerRepeatDatesFor(startStr) {
+    const none = { dates: [startStr], rule: null, until: null };
     const modeBtn = document.querySelector('#planner-repeat-mode button.active');
     const mode = modeBtn ? /** @type {HTMLElement} */ (modeBtn).dataset.mode : 'none';
-    if (mode === 'none') return { dates: [startStr], rule: null };
+    if (mode === 'none') return none;
     const weekdays = [...document.querySelectorAll('#planner-repeat-days button.active')].map(b => Number(/** @type {HTMLElement} */ (b).dataset.dow));
     const weeksVal = /** @type {HTMLSelectElement} */ (document.getElementById('planner-repeat-weeks')).value;
-    if (weeksVal === 'forever') { // "Đến khi tôi đổi": tạo trước PLANNER_OPEN_AHEAD_DAYS ngày, phần sau app tự nối thêm
+    const rule = formatRepeatRule(mode, weekdays);
+    if (!rule || (mode === 'weekly' && !weekdays.length)) return none;
+    if (weeksVal === 'forever') {
         const start = parseLocalDateStr(startStr);
-        const until = start ? fmtLocalDate(new Date(start.getFullYear(), start.getMonth(), start.getDate() + PLANNER_OPEN_AHEAD_DAYS)) : startStr;
-        const dates = repeatDatesBetween(startStr, until, mode, weekdays);
-        return dates.length ? { dates, rule: formatRepeatRule(mode, weekdays) } : { dates: [startStr], rule: null };
+        const to = start ? fmtLocalDate(new Date(start.getFullYear(), start.getMonth(), start.getDate() + PLANNER_OPEN_AHEAD_DAYS)) : startStr;
+        const dates = repeatDatesBetween(startStr, to, mode, weekdays);
+        return dates.length > 1 ? { dates, rule, until: null } : none;
     }
     const dates = expandRepeatDates(startStr, mode, weekdays, Number(weeksVal));
-    return { dates: dates.length ? dates : [startStr], rule: null };
+    return dates.length > 1 ? { dates, rule, until: dates[dates.length - 1] } : none;
+}
+
+// Tạo 1 dòng plan_series cho cả chuỗi lặp (bắt đầu từ startStr)
+async function plannerInsertSeries(seriesId, startStr, rule, until, fields) {
+    return sbClient.from('plan_series').insert([{
+        id: seriesId, user_id: currentUser.id, title: fields.title, start_min: fields.start, end_min: fields.end,
+        color: fields.color, priority: fields.priority, start_date: startStr, end_date: until, repeat_rule: rule
+    }]);
 }
 
 function plannerNewSeriesId() {
@@ -502,7 +512,7 @@ async function savePlannerEditor() {
         renderPlannerBlocks();
         const updatePayload = { title, color, start_min: start, end_min: end, priority };
         if (dateChanged) updatePayload.plan_date = newDate;
-        const { error } = await sbClient.from('daily_plans').update(updatePayload).eq('id', draft.id).eq('user_id', currentUser.id);
+        const { error } = await plannerPlanUpdate(draft.id, updatePayload);
         if (error) {
             console.error('[Planner] Lỗi lưu việc:', error.message);
             if (typeof showAlert === 'function') showAlert('Không lưu được việc này. Đang tải lại dữ liệu.', 'Lỗi kết nối');
@@ -511,9 +521,9 @@ async function savePlannerEditor() {
         }
         if (draft.series_id && /** @type {HTMLInputElement} */ (document.getElementById('planner-apply-series')).checked) {
             // Áp thay đổi (tên/màu/giờ/mức ưu tiên — KHÔNG đổi ngày) cho mọi lần lặp SAU việc này; trigger DB tự reset cờ báo nếu giờ đổi
-            const { error: seriesErr } = await sbClient.from('daily_plans')
-                .update({ title, color, start_min: start, end_min: end, priority })
-                .eq('series_id', draft.series_id).eq('user_id', currentUser.id).gt('plan_date', draft.dateStr);
+            const { error: seriesErr } = await sbClient.rpc('plan_series_edit_following', {
+                p_series: draft.series_id, p_after: draft.dateStr, p_title: title, p_color: color, p_start: start, p_end: end, p_priority: priority
+            });
             if (seriesErr) {
                 console.error('[Planner] Lỗi cập nhật các lần lặp sau:', seriesErr.message);
                 if (typeof showAlert === 'function') showAlert('Đã lưu việc này nhưng chưa cập nhật được các lần lặp sau.', 'Lỗi kết nối');
@@ -521,20 +531,15 @@ async function savePlannerEditor() {
             loadPlannerBlocks();
         }
         if (!draft.series_id) { // việc đơn lẻ được đặt lặp: biến nó thành lần đầu của 1 chuỗi mới + tạo các lần lặp sau
-            const { dates: repDates, rule: repRule } = plannerRepeatDatesFor(newDate);
-            if (repDates.length > 1) {
+            const { dates: repDates, rule: repRule, until: repUntil } = plannerRepeatDatesFor(newDate);
+            if (repDates.length > 1 && repRule) {
                 const seriesId = plannerNewSeriesId();
-                const head = { series_id: seriesId };
-                if (repRule) head.repeat_rule = repRule;
-                const { error: headErr } = await sbClient.from('daily_plans').update(head).eq('id', draft.id).eq('user_id', currentUser.id);
-                const rows = repDates.filter(d => d !== newDate).map(d => {
-                    const row = { user_id: currentUser.id, plan_date: d, title, start_min: start, end_min: end, color, priority, series_id: seriesId };
-                    if (repRule) row.repeat_rule = repRule;
-                    return row;
-                });
-                const { error: repErr } = headErr ? { error: headErr } : await sbClient.from('daily_plans').insert(rows);
+                // việc đã có sẵn thành lần đầu của chuỗi (dòng thật, nên giữ nguyên trạng thái xong/báo), các ngày sau do luật tự bung ra
+                const { error: headErr } = await sbClient.from('daily_plans').update({ series_id: seriesId }).eq('id', draft.id).eq('user_id', currentUser.id);
+                const { error: repErr } = headErr ? { error: headErr } : await plannerInsertSeries(seriesId, newDate, repRule, repUntil, { title, start, end, color, priority });
                 if (repErr) {
                     console.error('[Planner] Lỗi tạo việc lặp lại:', repErr.message);
+                    if (!headErr) await sbClient.from('daily_plans').update({ series_id: null }).eq('id', draft.id).eq('user_id', currentUser.id);
                     if (typeof showAlert === 'function') showAlert('Không tạo được việc lặp lại. Vui lòng thử lại.', 'Lỗi kết nối');
                     loadPlannerBlocks();
                     return;
@@ -548,15 +553,10 @@ async function savePlannerEditor() {
         if (dateChanged || start !== draft.start_min) plannerClearNotifiedFor(draft.dateStr, draft.id); // chỉ khi giờ/ngày đổi mới cho báo lại
         if (dateChanged && !plannerBlocksByDate[newDate]) await plannerShowWeekOf(newDate); // ngày mới ngoài tuần đang xem -> nhảy tới đó
     } else {
-        const { dates: repeatDates, rule: repeatRule } = plannerRepeatDatesFor(newDate);
-        if (repeatDates.length > 1) {
+        const { dates: repeatDates, rule: repeatRule, until: repeatUntil } = plannerRepeatDatesFor(newDate);
+        if (repeatDates.length > 1 && repeatRule) {
             const seriesId = plannerNewSeriesId();
-            const rows = repeatDates.map(d => {
-                const row = { user_id: currentUser.id, plan_date: d, title, start_min: start, end_min: end, color, priority, series_id: seriesId };
-                if (repeatRule) row.repeat_rule = repeatRule; // chuỗi "Đến khi tôi đổi" (cần cột repeat_rule, xem supabase/planner_repeat_forever.sql)
-                return row;
-            });
-            const { error: repErr } = await sbClient.from('daily_plans').insert(rows);
+            const { error: repErr } = await plannerInsertSeries(seriesId, newDate, repeatRule, repeatUntil, { title, start, end, color, priority });
             if (repErr) {
                 console.error('[Planner] Lỗi tạo việc lặp lại:', repErr.message);
                 if (typeof showAlert === 'function') showAlert('Không tạo được việc lặp lại. Vui lòng thử lại.', 'Lỗi kết nối');
@@ -601,15 +601,10 @@ async function deletePlannerEditorBlock() {
     closePlannerEditor();
 
     if (deleteFollowing) { // xoá việc này + mọi lần lặp sau nó (các lần đã qua giữ nguyên làm lịch sử)
-        const { error: seriesErr } = await sbClient.from('daily_plans').delete()
-            .eq('series_id', seriesId).eq('user_id', currentUser.id).gte('plan_date', dateStr);
+        const { error: seriesErr } = await sbClient.rpc('plan_series_stop', { p_series: seriesId, p_from: dateStr });
         if (seriesErr) {
             console.error('[Planner] Lỗi xóa chuỗi lặp:', seriesErr.message);
             if (typeof showAlert === 'function') showAlert('Không xóa được các lần lặp. Đang tải lại dữ liệu.', 'Lỗi kết nối');
-        } else {
-            // Chuỗi "Đến khi tôi đổi" phải dừng hẳn: bỏ repeat_rule ở các lần đã qua, nếu không app sẽ tự nối thêm lại.
-            // (Lỗi ở đây — vd chưa có cột repeat_rule — là bình thường với chuỗi hữu hạn nên bỏ qua.)
-            await sbClient.from('daily_plans').update({ repeat_rule: null }).eq('series_id', seriesId).eq('user_id', currentUser.id);
         }
         loadPlannerBlocks();
         return;
@@ -619,7 +614,7 @@ async function deletePlannerEditorBlock() {
         plannerBlocksByDate[dateStr] = plannerBlocksByDate[dateStr].filter(b => b.id !== id);
     }
     renderPlannerBlocks();
-    const { error } = await sbClient.from('daily_plans').delete().eq('id', id).eq('user_id', currentUser.id);
+    const { error } = await plannerPlanDelete(id);
     if (error) {
         console.error('[Planner] Lỗi xóa việc:', error.message);
         if (typeof showAlert === 'function') showAlert('Không xóa được việc này. Đang tải lại dữ liệu.', 'Lỗi kết nối');
