@@ -81,13 +81,22 @@ function initDayPlanner() {
             repeatWrap.addEventListener('click', (e) => {
                 const btn = /** @type {HTMLElement | null} */ (/** @type {Element} */ (e.target).closest('button'));
                 if (!btn) return;
+                if (btn.id === 'planner-repeat-summary') { // việc thuộc chuỗi: bấm "Đổi" để bung các nút chọn kiểu lặp
+                    repeatWrap.classList.remove('is-collapsed');
+                    plannerFitEditor();
+                    return;
+                }
                 if (btn.dataset.mode) {
                     repeatWrap.querySelectorAll('#planner-repeat-mode button').forEach(b => b.classList.toggle('active', b === btn));
                     plannerSyncRepeatUi(btn.dataset.mode);
                 } else if (btn.dataset.dow) {
                     btn.classList.toggle('active');
                 }
+                plannerSyncSeriesApply();
+                plannerFitEditor();
             });
+            const weeksSelect = document.getElementById('planner-repeat-weeks');
+            if (weeksSelect) weeksSelect.addEventListener('change', plannerSyncSeriesApply);
         }
 
         const saveBtn = document.getElementById('planner-editor-save');

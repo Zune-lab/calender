@@ -407,9 +407,21 @@ window.handleAuth = async function(e) {
     } finally {
         if (submitBtn) /** @type {HTMLInputElement} */ (submitBtn).disabled = false;
     }
-    if (result.error) { errorEl.innerText = result.error.message; return; }
+    if (result.error) {
+        console.error('[Auth] Lỗi', authMode === 'login' ? 'đăng nhập:' : 'đăng ký:', result.error.status, result.error.code, result.error.message);
+        errorEl.innerText = authErrorVN(result.error);
+        return;
+    }
 
     errorEl.innerText = '';
+
+    // Email đã có tài khoản: Supabase vẫn trả "thành công" (không lỗi, không session) nên trước đây app báo nhầm "kiểm tra email" dù
+    // sẽ không có thư nào gửi đi. Báo đúng và chuyển sang tab Đăng Nhập.
+    if (authMode === 'register' && signUpEmailAlreadyExists(result)) {
+        await showAlert('Email này đã được đăng ký rồi. Hãy đăng nhập (hoặc dùng "quên mật khẩu" nếu bạn không nhớ).', 'Email đã tồn tại');
+        switchAuthTab('login');
+        return;
+    }
 
     // ĐĂNG KÝ NHƯNG CHƯA CÓ SESSION: dự án đang bật "Confirm email" ở Supabase Auth ->
     // signUp() trả về THÀNH CÔNG (không có result.error) nhưng result.data.session vẫn là null,

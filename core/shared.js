@@ -846,3 +846,42 @@ function weekSlideIn(targets, dir, opts) {
         el.animate([frame], { id: WEEK_ANIM_ID, duration: o.duration, delay: steps * o.stagger, easing: WEEK_ANIM_EASE, fill: 'backwards' });
     });
 }
+
+// =========================================
+// THÔNG BÁO LỖI ĐĂNG KÝ / ĐĂNG NHẬP DỄ HIỂU
+// =========================================
+// Supabase Auth trả lỗi tiếng Anh (hoặc mã) khó hiểu; nhiều nguyên nhân thật ra nằm ở CẤU HÌNH máy chủ chứ không phải do người
+// dùng. Hàm này đổi các lỗi hay gặp thành câu tiếng Việt nói rõ nguyên nhân + cách xử lý; lỗi lạ thì giữ nguyên câu gốc.
+function authErrorVN(err) {
+    const m = String((err && err.message) || '');
+    const code = String((err && err.code) || '');
+    const status = err && err.status;
+    if (status === 429 || /rate.?limit|too many|over_(email_send|request)_rate_limit/i.test(m + ' ' + code)) {
+        return 'Hệ thống đang giới hạn số lần gửi email/đăng ký trong thời gian ngắn. Vui lòng đợi vài phút rồi thử lại.';
+    }
+    if (/not authorized/i.test(m)) {
+        return 'Máy chủ chưa được phép gửi email xác nhận tới địa chỉ này (đang dùng dịch vụ email mặc định chỉ gửi cho quản trị viên). Chủ dự án cần cấu hình SMTP riêng trong Supabase.';
+    }
+    if (/signups? (are )?(not allowed|disabled)|signup_disabled/i.test(m + ' ' + code)) {
+        return 'Hiện đang tắt đăng ký tài khoản mới. Liên hệ quản trị viên.';
+    }
+    if (/already (been )?registered|user_already_exists|email_exists/i.test(m + ' ' + code)) {
+        return 'Email này đã được đăng ký. Hãy chuyển sang tab Đăng Nhập.';
+    }
+    if (/database error saving new user/i.test(m)) {
+        return 'Máy chủ không tạo được tài khoản (lỗi cơ sở dữ liệu khi lưu người dùng mới). Chủ dự án cần kiểm tra trigger/bảng trên Supabase.';
+    }
+    if (/weak.?password|password.*(at least|should|too short|characters)/i.test(m + ' ' + code)) {
+        return 'Mật khẩu chưa đủ mạnh hoặc quá ngắn (cần ít nhất 6 ký tự). Hãy chọn mật khẩu dài hơn.';
+    }
+    if (/invalid.*email|email.*invalid|unable to validate email|validation_failed/i.test(m + ' ' + code)) {
+        return 'Địa chỉ email không hợp lệ.';
+    }
+    return m;
+}
+
+// signUp() với email ĐÃ có tài khoản đã xác nhận KHÔNG báo lỗi (Supabase che để chống dò email) mà trả user có identities rỗng.
+function signUpEmailAlreadyExists(result) {
+    const u = result && result.data && result.data.user;
+    return !!(u && Array.isArray(u.identities) && u.identities.length === 0);
+}

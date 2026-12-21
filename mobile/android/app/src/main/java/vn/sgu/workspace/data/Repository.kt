@@ -56,10 +56,10 @@ class Repository(private val api: SupabaseApi, private val cache: OfflineCache) 
     /** Một lần đọc có dự phòng offline: thành công -> lưu bản sao; lỗi mạng -> dùng bản đã lưu (nếu có). */
     private class Read(val json: String, val fromCache: Boolean, val cachedAt: Long?)
 
-    private fun read(key: String, query: String): Read {
+    private fun read(key: String, query: String, method: String = "GET", body: String? = null): Read {
         val id = uid
         return try {
-            val text = api.rest("GET", query)
+            val text = api.rest(method, query, body)
             cache.put(id, key, text)
             Read(text, false, null)
         } catch (e: NetworkException) {
@@ -93,17 +93,22 @@ class Repository(private val api: SupabaseApi, private val cache: OfflineCache) 
         )
     }
 
-    /** Kế hoạch 1 ngày (cache theo ngày). Trả (danh sách, đang offline?). */
+    /**
+     * Kế hoạch 1 ngày (cache theo ngày). Trả (danh sách, đang offline?).
+     * Phải đọc qua hàm planner_plans như bản web: việc LẶP chỉ lưu 1 dòng ở plan_series và được "bung" ra từng ngày khi đọc,
+     * còn bảng daily_plans chỉ có các ngày đã sửa/tick riêng (đọc thẳng bảng này thì chỉ thấy lác đác vài ngày của việc lặp).
+     */
     fun loadPlans(date: LocalDate): Pair<List<Plan>, Boolean> {
         val id = uid
-        val r = read("plans:$date", "daily_plans?select=*&user_id=eq.$id&plan_date=eq.$date&order=start_min.asc")
+        val body = JSONObject().put("p_from", date.toString()).put("p_to", date.toString()).toString()
+        val r = read("plans:$date", "rpc/planner_plans?user_id=eq.$id&plan_date=eq.$date&order=start_min.asc", "POST", body)
         return parsePlans(r.json) to r.fromCache
     }
 
-    /** Tick/bỏ tick hoàn thành (cần mạng; offline sẽ ném NetworkException để UI báo). */
+    /** Tick/bỏ tick hoàn thành (cần mạng; offline sẽ ném NetworkException để UI báo). Qua planner_plan_update như bản web để tick được cả ngày bung từ chuỗi lặp. */
     fun setPlanDone(planId: String, done: Boolean) {
-        val id = uid
-        api.rest("PATCH", "daily_plans?id=eq.$planId&user_id=eq.$id", JSONObject().put("is_done", done).toString(), prefer = "return=minimal")
+        val body = JSONObject().put("p_id", planId).put("p_patch", JSONObject().put("is_done", done)).toString()
+        api.rest("POST", "rpc/planner_plan_update", body)
     }
 
     /** Lưu mốc đầu kỳ học (upsert theo user_id, giống bản web). */

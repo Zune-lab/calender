@@ -423,6 +423,9 @@
                         </div>
                         <!-- LẶP LẠI (chỉ hiện khi tạo việc mới): mỗi lần lặp là 1 việc riêng, cùng series_id -->
                         <div class="planner-editor-repeat" id="planner-editor-repeat">
+                            <button type="button" class="planner-repeat-summary" id="planner-repeat-summary" hidden>
+                                <span id="planner-repeat-summary-text"></span><span class="planner-repeat-summary-action">Đổi</span>
+                            </button>
                             <div class="planner-editor-dur-row" id="planner-repeat-mode">
                                 <button type="button" data-mode="none" class="active">Không lặp</button>
                                 <button type="button" data-mode="daily">Hằng ngày</button>
@@ -449,6 +452,7 @@
                                     <option value="forever">Đến khi tôi đổi</option>
                                 </select>
                             </label>
+                            <div class="planner-repeat-hint" id="planner-repeat-hint" hidden>Chỉ áp dụng từ ô này trở đi.</div>
                         </div>
                         <!-- Việc thuộc 1 chuỗi lặp: sửa/xoá có thể áp cho cả các lần sau -->
                         <label class="planner-series-apply" id="planner-series-apply" hidden>

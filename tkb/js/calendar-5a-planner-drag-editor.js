@@ -291,12 +291,38 @@ function openPlannerEditor(block, e) {
     // Lặp lại: hiện cho việc mới và việc đơn lẻ; việc đã thuộc 1 chuỗi thì hiện ô "áp dụng cho các lần lặp sau"
     const repeatBox = document.getElementById('planner-editor-repeat');
     const seriesApply = document.getElementById('planner-series-apply');
-    if (repeatBox) repeatBox.hidden = !!(block.id && block.series_id); // việc đã thuộc 1 chuỗi thì ẩn; việc đơn lẻ (kể cả đã có sẵn) vẫn cho đặt lặp
+    const isSeriesBlock = !!(block.id && block.series_id);
+    plannerRepeatSnapshot = null;
+    // Việc thuộc chuỗi: ô Lặp lại cũng có (đổi kiểu/số tuần lặp TỪ ô này trở đi) nhưng ẩn tới khi đọc xong luật hiện tại của chuỗi
+    if (repeatBox) { repeatBox.hidden = isSeriesBlock; repeatBox.classList.remove('is-collapsed'); }
+    const repeatSummary = document.getElementById('planner-repeat-summary');
+    if (repeatSummary) repeatSummary.hidden = true;
     if (seriesApply) seriesApply.hidden = !(block.id && block.series_id);
     /** @type {HTMLInputElement} */ (document.getElementById('planner-apply-series')).checked = false;
     document.querySelectorAll('#planner-repeat-mode button').forEach(b => b.classList.toggle('active', /** @type {HTMLElement} */ (b).dataset.mode === 'none'));
     document.querySelectorAll('#planner-repeat-days button').forEach(b => b.classList.remove('active'));
     plannerSyncRepeatUi('none');
+    const repeatHint = document.getElementById('planner-repeat-hint');
+    if (repeatHint) repeatHint.hidden = true;
+    const weeksSel = /** @type {HTMLSelectElement | null} */ (document.getElementById('planner-repeat-weeks'));
+    if (weeksSel) { const keepOpt = weeksSel.querySelector('option[value="keep"]'); if (keepOpt) keepOpt.remove(); weeksSel.value = '4'; }
+    if (isSeriesBlock) {
+        plannerLoadSeriesInfo(block.series_id).then(info => {
+            if (plannerEditingDraft !== block || !info) return; // đã đóng/mở việc khác, hoặc không đọc được luật -> giữ nguyên (ẩn ô lặp)
+            if (plannerApplySeriesRepeatUi(info) && repeatBox) {
+                repeatBox.hidden = false;
+                if (repeatHint) repeatHint.hidden = false;
+                // Gọn: chỉ 1 dòng tóm tắt luật hiện tại + nút "Đổi"; bấm vào mới bung các nút chọn kiểu lặp
+                const sumText = document.getElementById('planner-repeat-summary-text');
+                if (sumText && repeatSummary) {
+                    sumText.textContent = '↻ ' + plannerDescribeRepeat(info);
+                    repeatSummary.hidden = false;
+                    repeatBox.classList.add('is-collapsed');
+                }
+                plannerFitEditor();
+            }
+        });
+    }
 
     colorsWrap.querySelectorAll('.planner-color-swatch').forEach(sw => {
         sw.classList.toggle('active', /** @type {HTMLElement} */ (sw).dataset.color.toLowerCase() === (block.color || '').toLowerCase());
@@ -340,6 +366,8 @@ function openPlannerEditor(block, e) {
 
     const pad = 12;
     const popW = /** @type {HTMLElement} */ (inner).offsetWidth || 250;
+    // Giới hạn chiều cao theo khung thật (popup dài hơn thì CUỘN được bên trong) RỒI mới đo, để kẹp vị trí đúng với chiều cao cuối cùng.
+    /** @type {HTMLElement} */ (inner).style.maxHeight = plannerEditorMaxHeight(cRect, pad) + 'px';
     const popH = /** @type {HTMLElement} */ (inner).offsetHeight || 300;
     const clientX = (e && e.clientX) || (cRect.left + cRect.width / 2);
     const clientY = (e && e.clientY) || (cRect.top + cRect.height / 2);
@@ -378,6 +406,25 @@ function openPlannerEditor(block, e) {
     setTimeout(() => document.addEventListener('pointerdown', onOutsidePlannerEditorClick), 0);
 }
 
+// Chiều cao tối đa của popup: bằng khung nhìn thật (.main-glass-dashboard) trừ lề; ở dạng bottom-sheet trên điện thoại (khớp
+// @media max-width 850px bên CSS) còn trừ chỗ thanh điều hướng dưới (80px + vùng an toàn iPhone).
+function plannerEditorMaxHeight(cRect, pad) {
+    const sheet = !!(window.matchMedia && window.matchMedia('(max-width: 850px)').matches);
+    return Math.max(220, cRect.height - pad * 2 - (sheet ? 80 + 34 : 0));
+}
+
+// Gọi mỗi khi nội dung popup đổi chiều cao SAU khi đã mở (bung/thu ô lặp, chọn "Theo thứ"...): cập nhật max-height và kéo popup
+// lên nếu phần dưới đang tràn ra ngoài khung (bottom-sheet tự mọc lên trên nên không cần).
+function plannerFitEditor() {
+    const inner = /** @type {HTMLElement | null} */ (document.querySelector('#planner-editor .planner-editor-inner'));
+    if (!inner) return;
+    const cRect = (document.querySelector('.main-glass-dashboard') || document.body).getBoundingClientRect();
+    const pad = 12;
+    inner.style.maxHeight = plannerEditorMaxHeight(cRect, pad) + 'px';
+    const top = parseFloat(inner.style.top);
+    if (!Number.isNaN(top)) inner.style.top = Math.max(pad, Math.min(cRect.height - inner.offsetHeight - pad, top)) + 'px';
+}
+
 // Hiện/ẩn hàng chọn thứ + số tuần theo chế độ lặp; "Theo thứ" mà chưa chọn thứ nào -> mặc định thứ của ngày đang chọn
 function plannerSyncRepeatUi(mode) {
     const days = document.getElementById('planner-repeat-days');
@@ -403,6 +450,10 @@ function plannerRepeatDatesFor(startStr) {
     const weeksVal = /** @type {HTMLSelectElement} */ (document.getElementById('planner-repeat-weeks')).value;
     const rule = formatRepeatRule(mode, weekdays);
     if (!rule || (mode === 'weekly' && !weekdays.length)) return none;
+    if (weeksVal === 'keep' && plannerRepeatSnapshot && plannerRepeatSnapshot.endDate) {
+        const dates = repeatDatesBetween(startStr, plannerRepeatSnapshot.endDate, mode, weekdays);
+        return dates.length > 1 ? { dates, rule, until: plannerRepeatSnapshot.endDate } : none;
+    }
     if (weeksVal === 'forever') {
         const start = parseLocalDateStr(startStr);
         const to = start ? fmtLocalDate(new Date(start.getFullYear(), start.getMonth(), start.getDate() + PLANNER_OPEN_AHEAD_DAYS)) : startStr;
@@ -414,6 +465,115 @@ function plannerRepeatDatesFor(startStr) {
 }
 
 // Tạo 1 dòng plan_series cho cả chuỗi lặp (bắt đầu từ startStr)
+// ---------------------------------------------------------
+// ĐỔI KIỂU LẶP CỦA VIỆC ĐÃ THUỘC 1 CHUỖI
+// Sửa ô của ngày nào thì tính lặp TỪ ĐÚNG Ô ĐÓ: chuỗi cũ dừng ngay trước ô này (các ngày trước giữ nguyên làm lịch sử),
+// ô này thành lần đầu của chuỗi MỚI với luật / số tuần mới (số tuần đếm từ ô này). "Không lặp" = từ ô này chỉ còn 1 việc đơn lẻ.
+// ---------------------------------------------------------
+/** @type {{ mode: string, days: string, weeks: string, endDate: string | null } | null} */
+let plannerRepeatSnapshot = null; // luật của chuỗi lúc mở popup (để biết người dùng có đổi gì không); null = không phải việc thuộc chuỗi
+/** @type {Map<string, { repeat_rule: string, end_date: string | null }>} */
+const _plannerSeriesInfoCache = new Map();
+
+// Luật hiện tại của chuỗi (view chỉ cho luật ở ngày bung ra, không đáng tin với ô đã sửa riêng) -> đọc thẳng plan_series.
+async function plannerLoadSeriesInfo(seriesId) {
+    const hit = _plannerSeriesInfoCache.get(seriesId);
+    if (hit) return hit;
+    try {
+        const { data, error } = await sbClient.from('plan_series').select('repeat_rule, end_date').eq('id', seriesId).maybeSingle();
+        if (error || !data) return null;
+        _plannerSeriesInfoCache.set(seriesId, data);
+        return data;
+    } catch (e) {
+        return null;
+    }
+}
+
+// Điền ô Lặp lại theo luật hiện tại của chuỗi và ghi nhớ làm mốc so sánh. Trả false nếu luật không đọc được.
+function plannerApplySeriesRepeatUi(info) {
+    const rule = parseRepeatRule(info.repeat_rule);
+    const sel = /** @type {HTMLSelectElement | null} */ (document.getElementById('planner-repeat-weeks'));
+    if (!rule || !sel) return false;
+    const days = rule.mode === 'weekly' ? rule.weekdays : [];
+    document.querySelectorAll('#planner-repeat-mode button').forEach(b => b.classList.toggle('active', /** @type {HTMLElement} */ (b).dataset.mode === rule.mode));
+    document.querySelectorAll('#planner-repeat-days button').forEach(b => b.classList.toggle('active', days.includes(Number(/** @type {HTMLElement} */ (b).dataset.dow))));
+    plannerSyncRepeatUi(rule.mode);
+    const old = sel.querySelector('option[value="keep"]');
+    if (old) old.remove();
+    if (info.end_date) {
+        const e = String(info.end_date);
+        sel.insertBefore(new Option(`Giữ nguyên (đến ${e.slice(8, 10)}/${e.slice(5, 7)})`, 'keep'), sel.firstChild);
+        sel.value = 'keep';
+    } else {
+        sel.value = 'forever';
+    }
+    plannerRepeatSnapshot = { mode: rule.mode, days: [...days].sort((a, b) => a - b).join(','), weeks: sel.value, endDate: info.end_date ? String(info.end_date) : null };
+    return true;
+}
+
+// "Hằng ngày · đến khi tôi đổi" / "T2, T4 · đến 15/01"
+function plannerDescribeRepeat(info) {
+    const rule = parseRepeatRule(info.repeat_rule);
+    if (!rule) return '';
+    const names = ['', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
+    const what = (rule.mode === 'daily' || rule.weekdays.length === 7) ? 'Hằng ngày' : rule.weekdays.map(d => names[d]).join(', ');
+    const e = info.end_date ? String(info.end_date) : '';
+    return `${what} · ${e ? 'đến ' + e.slice(8, 10) + '/' + e.slice(5, 7) : 'đến khi tôi đổi'}`;
+}
+
+// Đã đổi kiểu lặp thì ô "Áp dụng cho các lần lặp sau" vô nghĩa (chuỗi mới đã mang luôn phần sửa) -> ẩn cho gọn.
+function plannerSyncSeriesApply() {
+    const apply = document.getElementById('planner-series-apply');
+    const d = plannerEditingDraft;
+    if (!apply || !d || !(d.id && d.series_id)) return;
+    apply.hidden = plannerSeriesRepeatChanged();
+    if (apply.hidden) /** @type {HTMLInputElement} */ (document.getElementById('planner-apply-series')).checked = false;
+}
+
+// Người dùng có đổi kiểu lặp (chế độ / các thứ / số tuần) so với luật lúc mở popup không?
+function plannerSeriesRepeatChanged() {
+    const snap = plannerRepeatSnapshot;
+    if (!snap) return false;
+    const modeBtn = document.querySelector('#planner-repeat-mode button.active');
+    const mode = modeBtn ? /** @type {HTMLElement} */ (modeBtn).dataset.mode : 'none';
+    const days = [...document.querySelectorAll('#planner-repeat-days button.active')].map(b => Number(/** @type {HTMLElement} */ (b).dataset.dow)).sort((a, b) => a - b).join(',');
+    const weeks = /** @type {HTMLSelectElement} */ (document.getElementById('planner-repeat-weeks')).value;
+    if (mode !== snap.mode) return true;
+    if (mode === 'none') return false;
+    return (mode === 'weekly' && days !== snap.days) || weeks !== snap.weeks;
+}
+
+// rep = kết quả plannerRepeatDatesFor() tính từ ô đang sửa. Thứ tự an toàn: tạo chuỗi mới -> gắn ô này sang chuỗi mới ->
+// cắt chuỗi cũ; bước nào lỗi thì hoàn lại các bước trước để không mất việc.
+async function plannerReSeries(draft, newDate, fields, rep) {
+    const oldSeries = draft.series_id;
+    const newSeries = rep.rule ? plannerNewSeriesId() : null; // null = không lặp nữa: ô này thành việc đơn lẻ
+    const fail = (err) => {
+        console.error('[Planner] Lỗi đổi kiểu lặp:', err && err.message);
+        if (typeof showAlert === 'function') showAlert('Không đổi được kiểu lặp. Vui lòng thử lại.', 'Lỗi kết nối');
+        return loadPlannerBlocks();
+    };
+    if (newSeries) {
+        const { error } = await plannerInsertSeries(newSeries, newDate, rep.rule, rep.until, fields);
+        if (error) return fail(error);
+    }
+    const { error: headErr } = await sbClient.from('daily_plans').update({ series_id: newSeries }).eq('id', draft.id).eq('user_id', currentUser.id);
+    if (headErr) {
+        if (newSeries) await sbClient.from('plan_series').delete().eq('id', newSeries);
+        return fail(headErr);
+    }
+    const { error: stopErr } = await sbClient.rpc('plan_series_stop', { p_series: oldSeries, p_from: draft.dateStr });
+    if (stopErr) {
+        await sbClient.from('daily_plans').update({ series_id: oldSeries }).eq('id', draft.id).eq('user_id', currentUser.id);
+        if (newSeries) await sbClient.from('plan_series').delete().eq('id', newSeries);
+        return fail(stopErr);
+    }
+    _plannerSeriesInfoCache.clear();
+    plannerNeedScrollNow = false;
+    await loadPlannerBlocks();
+    checkUpcomingPlannerNotifications();
+}
+
 async function plannerInsertSeries(seriesId, startStr, rule, until, fields) {
     return sbClient.from('plan_series').insert([{
         id: seriesId, user_id: currentUser.id, title: fields.title, start_min: fields.start, end_min: fields.end,
@@ -498,6 +658,9 @@ async function savePlannerEditor() {
     end = Math.max(0, Math.min(1440, end));
     if (end - start < PLANNER_MIN_DURATION) end = Math.min(1440, start + PLANNER_MIN_DURATION);
 
+    // Việc thuộc chuỗi mà người dùng đổi kiểu lặp: chụp lựa chọn TRƯỚC khi đóng popup (ô lặp tính từ ngày của ô này)
+    const seriesRepeat = (draft.id && draft.series_id && plannerSeriesRepeatChanged()) ? plannerRepeatDatesFor(newDate) : null;
+
     closePlannerEditor();
 
     if (!title && !draft.id) return; // tạo mới nhưng không đặt tên -> bỏ qua, không lưu khối rỗng
@@ -517,6 +680,10 @@ async function savePlannerEditor() {
             console.error('[Planner] Lỗi lưu việc:', error.message);
             if (typeof showAlert === 'function') showAlert('Không lưu được việc này. Đang tải lại dữ liệu.', 'Lỗi kết nối');
             loadPlannerBlocks();
+            return;
+        }
+        if (seriesRepeat) { // đổi kiểu lặp: chuỗi mới (mang cả tên/màu/giờ vừa sửa) bắt đầu đúng từ ô này, nên không cần ô "áp dụng cho các lần sau"
+            await plannerReSeries(draft, newDate, { title, start, end, color, priority }, seriesRepeat);
             return;
         }
         if (draft.series_id && /** @type {HTMLInputElement} */ (document.getElementById('planner-apply-series')).checked) {

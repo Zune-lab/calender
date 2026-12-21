@@ -24,10 +24,10 @@ final class Repository {
     }
 
     /// Một lần đọc có dự phòng offline: thành công -> lưu bản sao; lỗi mạng -> dùng bản đã lưu (nếu có).
-    private func read(_ key: String, _ query: String) async throws -> Read {
+    private func read(_ key: String, _ query: String, method: String = "GET", body: [String: Any]? = nil) async throws -> Read {
         let id = try await userId()
         do {
-            let data = try await api.rest("GET", query)
+            let data = try await api.rest(method, query, body: body)
             cache.put(id, key, data)
             return Read(data: data, fromCache: false, cachedAt: nil)
         } catch APIError.network {
@@ -60,17 +60,18 @@ final class Repository {
     }
 
     /// Kế hoạch 1 ngày (cache theo ngày). Trả (danh sách, đang offline?).
+    /// Phải đọc qua hàm planner_plans như bản web: việc LẶP chỉ lưu 1 dòng ở plan_series và được "bung" ra từng ngày khi đọc,
+    /// còn bảng daily_plans chỉ có các ngày đã sửa/tick riêng (đọc thẳng bảng này thì chỉ thấy lác đác vài ngày của việc lặp).
     func loadPlans(_ date: Date) async throws -> ([Plan], Bool) {
         let id = try await userId()
         let d = isoString(date)
-        let r = try await read("plans:\(d)", "daily_plans?select=*&user_id=eq.\(id)&plan_date=eq.\(d)&order=start_min.asc")
+        let r = try await read("plans:\(d)", "rpc/planner_plans?user_id=eq.\(id)&plan_date=eq.\(d)&order=start_min.asc", method: "POST", body: ["p_from": d, "p_to": d])
         return ((try? JSONDecoder().decode([Plan].self, from: r.data)) ?? [], r.fromCache)
     }
 
-    /// Tick/bỏ tick hoàn thành (cần mạng; offline sẽ ném .network để UI báo).
+    /// Tick/bỏ tick hoàn thành (cần mạng; offline sẽ ném .network để UI báo). Qua planner_plan_update như bản web để tick được cả ngày bung từ chuỗi lặp.
     func setPlanDone(_ planId: String, done: Bool) async throws {
-        let id = try await userId()
-        _ = try await api.rest("PATCH", "daily_plans?id=eq.\(planId)&user_id=eq.\(id)", body: ["is_done": done], prefer: "return=minimal")
+        _ = try await api.rest("POST", "rpc/planner_plan_update", body: ["p_id": planId, "p_patch": ["is_done": done]])
     }
 
     /// Lưu mốc đầu kỳ học (upsert theo user_id, giống bản web).
