@@ -12,11 +12,14 @@ async function plannerEndCheck(forced) {
     const today = fmtLocalDate(now);
     const date = (forced && forced.date) || today;
     const nowMin = now.getHours() * 60 + now.getMinutes();
-    const { data, error } = await plannerPlansRead(date, date)
-        .select('id, title, plan_date, start_min, end_min, color, priority, is_done').eq('plan_date', date);
+    // Lọc ngay trên server: phiên này chạy mỗi phút, không cần tải cả ngày về rồi mới lọc
+    let query = plannerPlansRead(date, date)
+        .select('id, title, plan_date, start_min, end_min, color, priority')
+        .eq('user_id', currentUser.id).eq('plan_date', date).eq('is_done', false);
+    query = forced ? query.eq('id', forced.id) : query.gte('end_min', nowMin - 180).lte('end_min', nowMin);
+    const { data, error } = await query;
     if (error || !data || endCheckOpen) return;
-    const p = data.find((r) => !r.is_done && (forced ? r.id === forced.id
-        : nowMin >= r.end_min && nowMin - r.end_min <= 180 && !lsGet(endCheckKey(r))));
+    const p = data.find((r) => forced || !lsGet(endCheckKey(r)));
     if (p) showEndCheck(p);
 }
 

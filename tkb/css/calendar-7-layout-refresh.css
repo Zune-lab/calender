@@ -365,3 +365,30 @@ body.light-mode .sticky-glass-bar.scrolled ~ #timetable-table-container .timetab
 @media (hover: none) {
     .exam-countdown.today { animation: none; box-shadow: 0 0 0 3px rgba(255, 23, 68, 0.45); }
 }
+
+/* Cụm chọn tuần: kính lồng trong kính + transition: all -> nhấp nháy/giật khi vẽ lại. Bỏ blur riêng và transition. */
+.week-selector-wrapper.glass-panel-3d {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    transition: none;
+}
+
+/* Lịch thi trên điện thoại: #exams-wrapper dùng margin -20px + padding 20px (cho bóng thẻ ở desktop) -> chữ chạm mép thẻ. */
+@media (max-width: 760px) {
+    #exams-wrapper { margin: 0 !important; padding: 0 16px !important; text-align: center; }
+    #exams-wrapper .exam-grid { grid-template-columns: minmax(0, 1fr) !important; text-align: left; }
+}
+
+/* Máy hẹp (< ~390px): cột grid tự nở theo min-content (~360px) -> cả trang tràn và bị cắt bên phải. */
+@media (max-width: 760px) {
+    .desktop-environment .main-glass-dashboard { grid-template-columns: minmax(0, 1fr); }
+    .desktop-environment .main-glass-dashboard > * { min-width: 0; }
+}
+
+/* Máy rất hẹp: thanh đầu trang không đủ chỗ -> nút nhập chỉ còn icon, nút hồ sơ gọn lại. */
+@media (max-width: 380px) {
+    .desktop-environment .dashboard-topbar .center-title { visibility: hidden; overflow: hidden; }
+    .desktop-environment .dashboard-topbar #top-import-text { display: none; }
+    .desktop-environment .dashboard-topbar #profile-dropdown-container { padding: 7px 10px !important; min-width: 0; }
+    .desktop-environment .dashboard-topbar #user-email-display { max-width: 48px !important; }
+}

@@ -1,0 +1,51 @@
+/* Nền mặc định khi CHƯA đặt ảnh: sáng = vở ô ly (ô nhỏ + ô lớn + lề đỏ), tối = bảng xanh phấn trắng.
+   Ảnh tuỳ chỉnh được gán inline dạng url -> :not([style*="url"]) tự nhường chỗ. */
+html body:not([style*="url"]),
+html body:not([style*="url"]) .auth-overlay {
+    background-color: #12352b;
+    background-image:
+        url("../assets/doodle-dark.svg"),
+        linear-gradient(rgba(255,255,255,0.13) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,0.13) 1px, transparent 1px),
+        linear-gradient(rgba(255,255,255,0.05) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,0.05) 1px, transparent 1px) !important;
+    background-size: 400px 640px, 40px 40px, 40px 40px, 8px 8px, 8px 8px !important;
+    background-attachment: fixed;
+}
+html body.light-mode:not([style*="url"]),
+html body.light-mode:not([style*="url"]) .auth-overlay {
+    background-color: #fbfcff;
+    background-image:
+        url("../assets/doodle-light.svg"),
+        linear-gradient(90deg, transparent 6px, #e5484d 6px 8px, transparent 8px),
+        linear-gradient(rgba(45,100,200,0.34) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(45,100,200,0.34) 1px, transparent 1px),
+        linear-gradient(rgba(45,100,200,0.13) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(45,100,200,0.13) 1px, transparent 1px) !important;
+    background-size: 400px 640px, 100% 100%, 40px 40px, 40px 40px, 8px 8px, 8px 8px !important;
+}
+
+/* Kính đậm hơn để chữ đọc rõ trên nền kẻ ô */
+html body:not([style*="url"]) :is(.tab-pane, .main-glass-dashboard, .dashboard-topbar::before, .mobile-bottom-nav) {
+    --panel: rgba(9, 30, 24, 0.7);
+}
+html body.light-mode:not([style*="url"]) :is(.tab-pane, .main-glass-dashboard, .dashboard-topbar::before, .mobile-bottom-nav) {
+    --panel: rgba(255, 255, 255, 0.74);
+}
+@media (max-width: 760px) {
+    html body:not([style*="url"]) :is(.main-glass-dashboard #tab-timetable, #tab-exams, #tab-planner, #tab-settings),
+    html body:not([style*="url"]) .desktop-environment .dashboard-topbar::before,
+    html body:not([style*="url"]) .mobile-bottom-nav { background: var(--panel) !important; border-radius: 28px; }
+}
+@media (min-width: 761px) {
+    html body:not([style*="url"]) .desktop-environment .main-glass-dashboard { background: var(--panel) !important; }
+}
+
+body .ambient-bg { display: none; }
+.auth-ambient-bg .blob { display: none; }
+
+/* Màn đăng nhập: thẻ như tấm bảng con viền gỗ (tối) / tờ giấy viền mực (sáng) */
+html body:not([style*="url"]) .auth-overlay .auth-panel { background: rgba(9, 30, 24, 0.94); border: 6px solid #9a6b3f; border-radius: 18px; }
+html body:not([style*="url"]) .auth-overlay #auth-submit-btn { background: #ffe27a; color: #12352b; border-color: transparent; font-weight: 800; text-shadow: none; }
+html body.light-mode:not([style*="url"]) .auth-overlay .auth-panel { background: #fff !important; border: 2px solid #1e293b; box-shadow: 6px 6px 0 #2477d4; }
+html body.light-mode:not([style*="url"]) .auth-overlay #auth-submit-btn { background: #2477d4 !important; color: #fff !important; }
