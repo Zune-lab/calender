@@ -26,6 +26,7 @@
     "../tkb/js/calendar-5a-planner-drag-editor.js",
     "../tkb/js/calendar-5b-planner-overview.js",
     "../tkb/js/calendar-6-export-capture.js",
-    "../tkb/js/calendar-7-wallpaper.js"
+    "../tkb/js/calendar-7-wallpaper.js",
+    "../tkb/js/calendar-7-planner-endcheck.js"
   ]
 }

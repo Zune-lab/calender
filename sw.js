@@ -127,7 +127,10 @@ self.addEventListener('push', (event) => {
         badge: payload.badge || scopedUrl('assets/icon-192.png'),
         tag: payload.tag || 'sgu-planner',
         renotify: true, // cùng tag (vd bấm "Gửi thử" nhiều lần) vẫn rung/kêu lại thay vì thay thế im lặng
-        data: { url: payload.url || scopedUrl(CALENDAR_PAGE) },
+        data: {
+            url: payload.url || scopedUrl(CALENDAR_PAGE) + (payload.check ? `?check=${encodeURIComponent(payload.check.id)}&date=${payload.check.date}` : ''),
+            check: payload.check || null,
+        },
         vibrate: [100, 50, 100],
         requireInteraction: false,
     };
@@ -144,6 +147,8 @@ self.addEventListener('notificationclick', (event) => {
         self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clientList) => {
             for (const client of clientList) {
                 if (client.url.includes(CALENDAR_PAGE) && 'focus' in client) {
+                    const check = event.notification.data && event.notification.data.check;
+                    if (check) client.postMessage({ type: 'planner-end-check', check });
                     return client.focus();
                 }
             }

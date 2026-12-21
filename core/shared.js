@@ -797,8 +797,19 @@ function clearSavedSubjectColors() {
 // Đổi theme thủ công (calendar-1 trước đây tự ghi class + localStorage ở 3 chỗ)
 function setThemePreference(value) { // 'light' | 'dark' | 'system'
     try { localStorage.setItem(STORAGE_KEYS.theme, value); } catch (e) {}
-    return applyTheme();
+    return refreshTheme();
 }
+
+// Áp lại theme và báo cho phần UI tính màu bằng JS (tint TKB, màu accent hồ sơ) khi sáng/tối thật sự đổi
+function refreshTheme() {
+    const wasLight = document.body.classList.contains('light-mode');
+    const isLight = applyTheme();
+    if (wasLight !== isLight) window.dispatchEvent(new CustomEvent('themeChanged', { detail: { isLight } }));
+    return isLight;
+}
+// Đổi theme ở tab khác, hoặc quay lại bằng nút Back (bfcache giữ nguyên class cũ)
+window.addEventListener('storage', (e) => { if (e.key === STORAGE_KEYS.theme || e.key === null) refreshTheme(); });
+window.addEventListener('pageshow', (e) => { if (e.persisted) refreshTheme(); });
 
 // Đăng ký Service Worker — đường dẫn gốc app tính theo vị trí của chính shared.js (nằm trong core/, nên gốc
 // = thư mục cha, nơi đặt sw.js) -> dùng được ở cả trang gốc lẫn tkb/, profile/ mà không phải gõ 'sw.js' / '../sw.js' từng nơi.
@@ -856,6 +867,12 @@ function authErrorVN(err) {
     const m = String((err && err.message) || '');
     const code = String((err && err.code) || '');
     const status = err && err.status;
+    if (/email not confirmed|email_not_confirmed/i.test(m + ' ' + code)) {
+        return 'Email chưa được xác nhận. Hãy bấm link xác nhận trong hộp thư (kể cả mục Spam).';
+    }
+    if (/over_email_send_rate_limit|email rate limit/i.test(m + ' ' + code)) {
+        return 'Đã tới giới hạn gửi email xác nhận của hệ thống. Đừng bấm lại liên tục, hãy thử lại sau khoảng 1 giờ.';
+    }
     if (status === 429 || /rate.?limit|too many|over_(email_send|request)_rate_limit/i.test(m + ' ' + code)) {
         return 'Hệ thống đang giới hạn số lần gửi email/đăng ký trong thời gian ngắn. Vui lòng đợi vài phút rồi thử lại.';
     }

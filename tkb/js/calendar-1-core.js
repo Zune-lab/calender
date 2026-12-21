@@ -372,6 +372,10 @@ window.switchAuthTab = function(mode) {
     document.getElementById('tab-slider').style.transform = mode === 'register' ? 'translateX(100%)' : 'translateX(0)';
     document.getElementById('tab-login').classList.toggle('active', mode === 'login');
     document.getElementById('tab-register').classList.toggle('active', mode === 'register');
+    const authBtn = document.getElementById('auth-submit-btn');
+    if (authBtn) authBtn.textContent = mode === 'register' ? 'Đăng Ký' : 'Đăng Nhập';
+    const authPass = document.getElementById('auth-password');
+    if (authPass) authPass.setAttribute('autocomplete', mode === 'register' ? 'new-password' : 'current-password');
     
     const formContent = document.getElementById('auth-form-content');
     formContent.classList.add('fade-out');
@@ -401,7 +405,7 @@ window.handleAuth = async function(e) {
             errorEl.innerText = 'Mật khẩu này đã từng bị lộ trên mạng. Hãy chọn mật khẩu khác.';
             return;
         }
-        result = authMode === 'login' ? await sbClient.auth.signInWithPassword({ email: cleanEmail, password }) : await sbClient.auth.signUp({ email: cleanEmail, password });
+        result = authMode === 'login' ? await sbClient.auth.signInWithPassword({ email: cleanEmail, password }) : await sbClient.auth.signUp({ email: cleanEmail, password, options: { emailRedirectTo: APP_ROOT_URL } });
     } catch (err) {
         result = { error: { message: 'Không kết nối được máy chủ. Vui lòng kiểm tra mạng rồi thử lại.' } };
     } finally {

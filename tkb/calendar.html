@@ -80,14 +80,15 @@
                 <div class="auth-form-content" id="auth-form-content">
                     <div class="input-mac-style auth-input">
                         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="color: rgba(255,255,255,0.5); margin-right: 10px;"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path><polyline points="22,6 12,13 2,6"></polyline></svg>
-                        <input type="email" id="auth-email" placeholder="Email của bạn..." required>
+                        <input type="email" id="auth-email" placeholder="Email của bạn" aria-label="Email" autocomplete="email" required>
                     </div>
                     <div class="input-mac-style auth-input" style="margin-top: 15px;">
                         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="color: rgba(255,255,255,0.5); margin-right: 10px;"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
-                        <input type="password" id="auth-password" placeholder="Mật khẩu bảo mật..." required>
+                        <input type="password" id="auth-password" placeholder="Mật khẩu" aria-label="Mật khẩu" autocomplete="current-password" required>
+                        <button type="button" class="auth-eye" onclick="const i=document.getElementById('auth-password');const s=i.type==='password';i.type=s?'text':'password';this.textContent=s?'Ẩn':'Hiện'">Hiện</button>
                     </div>
                 </div>
-                <button type="submit" id="auth-submit-btn" class="glass-btn" style="width: 100%; margin-top: 20px; box-sizing: border-box;">Bắt Đầu</button>
+                <button type="submit" id="auth-submit-btn" class="glass-btn" style="width: 100%; margin-top: 20px; box-sizing: border-box;">Đăng Nhập</button>
                 <p id="auth-error" class="auth-error-msg"></p>
             </form>
         </div>
@@ -836,6 +837,7 @@
     <script src="js/calendar-5a-planner-drag-editor.js"></script>
     <script src="js/calendar-5b-planner-overview.js"></script>
     <script src="js/calendar-6-export-capture.js"></script>
+    <script src="js/calendar-7-planner-endcheck.js"></script>
     <script src="js/calendar-7-wallpaper.js"></script>
 </body>
 </html>

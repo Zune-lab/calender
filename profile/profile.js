@@ -66,6 +66,7 @@ function pickAccentForUser(userId) {
 // 1. THEME — applyTheme() giờ dùng chung ở shared.js
 // ==========================================
 applyTheme();
+window.addEventListener('themeChanged', () => { if (currentAccentBase) applyAccentColor(currentAccentBase); });
 
 // ==========================================
 // ẢNH NỀN TUỲ CHỈNH — trang Hồ Sơ không còn UI tự đổi ảnh nữa (đã bỏ card riêng), chỉ CÒN

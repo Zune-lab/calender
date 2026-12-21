@@ -621,3 +621,5 @@ body.has-custom-bg .bg-text { opacity: 0.14; }
 
 /* FIX "VỆT TỐI LOANG QUANH CHỮ HERO": chữ hero (và icon ghim/người) trước đây có text-shadow blur 20-30px đậm 60% -> trên ảnh nền sáng
    thành đám mây tối quanh chữ. Giờ dùng bóng sát (blur 3px) để giữ nét chữ + 1 lớp nhạt (22-25%) thay vì 1 lớp rộng và đậm. */
+
+body.light-mode .logout-btn { color: #b91c1c; border-color: rgba(185,28,28,0.45); }

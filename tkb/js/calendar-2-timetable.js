@@ -134,7 +134,8 @@ function animateTimetableWeek(dir) {
         heads.forEach((x, i) => { if (Math.abs(x - cx) < Math.abs(heads[best] - cx)) best = i; });
         return Math.max(0, best - 1); // cột 0 là "Tiết"
     };
-    weekSlideIn(cards, dir, { dist: 16, stagger: 16, duration: 280, scale: 1, step: colOf });
+    const cols = Array.from(cards, colOf); // đo hết TRƯỚC khi animate, tránh trình duyệt tính lại layout sau mỗi thẻ
+    weekSlideIn(cards, dir, { dist: 16, stagger: 16, duration: 280, scale: 1, step: (el, i) => cols[i] });
     weekSlideIn(container.querySelectorAll('thead .date-sub'), dir, { dist: 0, stagger: 34, duration: 260, step: (el, i) => i });
 }
 
@@ -411,3 +412,5 @@ function renderTimetable() {
         selectEl.innerHTML = optionsHtml; // gán 1 lần (trước đây += trong vòng lặp -> parse lại cả danh sách mỗi môn)
     }
 }
+
+window.addEventListener('themeChanged', requestTintUpdate);

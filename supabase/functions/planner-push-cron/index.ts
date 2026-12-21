@@ -164,6 +164,38 @@ async function planReminders(supabase: any, todayStr: string, nowMin: number) {
     return { sent };
 }
 
+// ---------- Hết giờ 1 việc -> hỏi "xong chưa?" (1 lần cho mỗi giờ kết thúc; kéo thêm giờ thì hỏi lại) ----------
+async function endChecks(supabase: any, todayStr: string, nowMin: number) {
+    const yesterday = addDaysStr(todayStr, -1); // việc kết thúc sát nửa đêm
+    const { data, error } = await supabase.rpc("planner_plans", { p_from: yesterday, p_to: todayStr })
+        .select("id, user_id, title, end_min, plan_date")
+        .eq("is_done", false).in("plan_date", [yesterday, todayStr]);
+    if (error) throw new Error("planner_plans(hết giờ): " + error.message);
+    const due = (data ?? []).filter((p: any) => {
+        const since = nowMin - p.end_min + (p.plan_date === todayStr ? 0 : 1440);
+        return since >= 0 && since <= 5;
+    });
+    if (!due.length) return { sent: 0 };
+
+    const subsByUser = await loadSubs(supabase, [...new Set<string>(due.map((p: any) => p.user_id))]);
+    let sent = 0;
+    for (const p of due) {
+        const subs = subsByUser.get(p.user_id) ?? [];
+        if (!subs.length) continue;
+        const key = `pe_${p.plan_date}_${p.id}_${p.end_min}`;
+        const { data: fresh } = await supabase.from("push_log")
+            .upsert({ user_id: p.user_id, key }, { onConflict: "user_id,key", ignoreDuplicates: true }).select("key");
+        if (!fresh?.length) continue;
+        const o = await sendToSubs(supabase, subs, {
+            title: `Xong chưa: ${p.title || "Việc chưa đặt tên"}?`, body: "Đã hết giờ. Chạm để trả lời.",
+            tag: key, check: { id: p.id, date: p.plan_date },
+        }, 1800);
+        sent += o.delivered;
+        if (o.delivered === 0 && o.transient) await supabase.from("push_log").delete().eq("user_id", p.user_id).eq("key", key);
+    }
+    return { sent };
+}
+
 // ---------- 3: báo HẠN (ghi chú/công việc + việc kế hoạch các ngày sau) ----------
 type Pending = { userId: string; key: string; title: string; body: string };
 
@@ -252,6 +284,7 @@ Deno.serve(async (req) => {
         const { dateStr: todayStr, minutes: nowMin } = vnClock();
         const out: Record<string, unknown> = {};
         out.plans = await planReminders(supabase, todayStr, nowMin);
+        out.ends = await endChecks(supabase, todayStr, nowMin);
         // Khung giờ ban ngày + mỗi 5 phút
         if (nowMin >= DEADLINE_FROM_MIN && nowMin < DEADLINE_TO_MIN && nowMin % 5 === 0) {
             out.deadlines = await deadlineReminders(supabase, todayStr);
