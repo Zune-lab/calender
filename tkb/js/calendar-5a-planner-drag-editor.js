@@ -305,6 +305,33 @@ async function onPlannerBlockPointerUp(e) {
     }
 }
 
+// ---- Mốc nhắc thêm (bảng planner_extra_remind) ----
+const plannerExtraBoxes = () => /** @type {HTMLInputElement[]} */ ([...document.querySelectorAll('#planner-editor-extra input')]);
+
+// draft.extraLoaded: chỉ ghi khi đã đọc được (hoặc việc mới) để không xoá nhầm mốc đã lưu
+async function plannerLoadExtra(draft) {
+    plannerExtraBoxes().forEach((b) => { b.checked = false; b.disabled = !!draft.id; });
+    draft.extraLoaded = !draft.id;
+    if (!draft.id) return;
+    const { data, error } = await sbClient.from('planner_extra_remind').select('mins')
+        .eq('user_id', currentUser.id).eq('ref_id', draft.series_id || draft.id);
+    if (error || plannerEditingDraft !== draft) return;
+    const mins = (data && data[0] && data[0].mins) || [];
+    plannerExtraBoxes().forEach((b) => { b.checked = mins.includes(Number(b.value)); b.disabled = false; });
+    draft.extraLoaded = true;
+}
+
+async function plannerSaveExtra(refId, mins) {
+    const table = sbClient.from('planner_extra_remind');
+    const { error } = mins.length
+        ? await table.upsert({ user_id: currentUser.id, ref_id: refId, mins }, { onConflict: 'user_id,ref_id' })
+        : await table.delete().eq('user_id', currentUser.id).eq('ref_id', refId);
+    if (error) {
+        console.error('[Planner] Lỗi lưu mốc nhắc thêm:', error.message);
+        if (typeof showAlert === 'function') showAlert('Chưa lưu được các mốc nhắc thêm.', 'Lỗi kết nối');
+    }
+}
+
 // ---- Popover đặt tên / chỉnh sửa / xóa ----
 function openPlannerEditor(block, e) {
     plannerEditingDraft = block;
@@ -330,6 +357,7 @@ function openPlannerEditor(block, e) {
     /** @type {HTMLInputElement} */ (titleInput).value = block.title || '';
     deleteBtn.style.display = block.id ? 'flex' : 'none';
     /** @type {HTMLSelectElement} */ (document.getElementById('planner-editor-remind')).value = String(block.notify_lead_min ?? '');
+    plannerLoadExtra(block);
 
     // Lặp lại: hiện cho việc mới và việc đơn lẻ; việc đã thuộc 1 chuỗi thì hiện ô "áp dụng cho các lần lặp sau"
     const repeatBox = document.getElementById('planner-editor-repeat');
@@ -600,6 +628,7 @@ async function plannerReSeries(draft, newDate, fields, rep) {
         const { error } = await plannerInsertSeries(newSeries, newDate, rep.rule, rep.until, fields);
         if (error) return fail(error);
     }
+    if (!newSeries && fields.extra) await plannerSaveExtra(draft.id, fields.extra); // thôi lặp: mốc thêm chuyển về việc đơn
     const { error: headErr } = await sbClient.from('daily_plans').update({ series_id: newSeries }).eq('id', draft.id).eq('user_id', currentUser.id);
     if (headErr) {
         if (newSeries) await sbClient.from('plan_series').delete().eq('id', newSeries);
@@ -618,10 +647,12 @@ async function plannerReSeries(draft, newDate, fields, rep) {
 }
 
 async function plannerInsertSeries(seriesId, startStr, rule, until, fields) {
-    return sbClient.from('plan_series').insert([{
+    const res = await sbClient.from('plan_series').insert([{
         id: seriesId, user_id: currentUser.id, title: fields.title, start_min: fields.start, end_min: fields.end,
         color: fields.color, priority: fields.priority, notify_lead_min: fields.notify_lead_min, start_date: startStr, end_date: until, repeat_rule: rule
     }]);
+    if (!res.error && fields.extra && fields.extra.length) await plannerSaveExtra(seriesId, fields.extra);
+    return res;
 }
 
 function plannerNewSeriesId() {
@@ -679,6 +710,8 @@ async function savePlannerEditor() {
     const remindVal = /** @type {HTMLSelectElement} */ (document.getElementById('planner-editor-remind')).value;
     const notify_lead_min = remindVal === '' ? null : Number(remindVal); // null = theo cài đặt chung
     const remindChanged = notify_lead_min !== (draft.notify_lead_min ?? null);
+    // Đọc trước khi đóng popup; null = chưa đọc được mốc cũ -> không ghi đè
+    const extra = draft.extraLoaded ? plannerExtraBoxes().filter((b) => b.checked).map((b) => Number(b.value)) : null;
     const dateInput = document.getElementById('planner-editor-date');
     const newDate = (dateInput && /^\d{4}-\d{2}-\d{2}$/.test(/** @type {HTMLInputElement} */ (dateInput).value)) ? /** @type {HTMLInputElement} */ (dateInput).value : draft.dateStr;
     const dateChanged = newDate !== draft.dateStr;
@@ -728,8 +761,9 @@ async function savePlannerEditor() {
             loadPlannerBlocks();
             return;
         }
+        if (extra) await plannerSaveExtra(draft.series_id || draft.id, extra); // lưu trước khi tách chuỗi
         if (seriesRepeat) { // đổi kiểu lặp: chuỗi mới (mang cả tên/màu/giờ vừa sửa) bắt đầu đúng từ ô này, nên không cần ô "áp dụng cho các lần sau"
-            await plannerReSeries(draft, newDate, { title, start, end, color, priority, notify_lead_min }, seriesRepeat);
+            await plannerReSeries(draft, newDate, { title, start, end, color, priority, notify_lead_min, extra }, seriesRepeat);
             return;
         }
         if (draft.series_id && /** @type {HTMLInputElement} */ (document.getElementById('planner-apply-series')).checked) {
@@ -749,7 +783,7 @@ async function savePlannerEditor() {
                 const seriesId = plannerNewSeriesId();
                 // việc đã có sẵn thành lần đầu của chuỗi (dòng thật, nên giữ nguyên trạng thái xong/báo), các ngày sau do luật tự bung ra
                 const { error: headErr } = await sbClient.from('daily_plans').update({ series_id: seriesId }).eq('id', draft.id).eq('user_id', currentUser.id);
-                const { error: repErr } = headErr ? { error: headErr } : await plannerInsertSeries(seriesId, newDate, repRule, repUntil, { title, start, end, color, priority, notify_lead_min });
+                const { error: repErr } = headErr ? { error: headErr } : await plannerInsertSeries(seriesId, newDate, repRule, repUntil, { title, start, end, color, priority, notify_lead_min, extra });
                 if (repErr) {
                     console.error('[Planner] Lỗi tạo việc lặp lại:', repErr.message);
                     if (!headErr) await sbClient.from('daily_plans').update({ series_id: null }).eq('id', draft.id).eq('user_id', currentUser.id);
@@ -769,7 +803,7 @@ async function savePlannerEditor() {
         const { dates: repeatDates, rule: repeatRule, until: repeatUntil } = plannerRepeatDatesFor(newDate);
         if (repeatDates.length > 1 && repeatRule) {
             const seriesId = plannerNewSeriesId();
-            const { error: repErr } = await plannerInsertSeries(seriesId, newDate, repeatRule, repeatUntil, { title, start, end, color, priority, notify_lead_min });
+            const { error: repErr } = await plannerInsertSeries(seriesId, newDate, repeatRule, repeatUntil, { title, start, end, color, priority, notify_lead_min, extra });
             if (repErr) {
                 console.error('[Planner] Lỗi tạo việc lặp lại:', repErr.message);
                 if (typeof showAlert === 'function') showAlert('Không tạo được việc lặp lại. Vui lòng thử lại.', 'Lỗi kết nối');
@@ -785,6 +819,7 @@ async function savePlannerEditor() {
             user_id: currentUser.id, plan_date: newDate, title,
             start_min: start, end_min: end, color, priority, notify_lead_min
         }]).select().single();
+        if (!error && extra && extra.length) await plannerSaveExtra(data.id, extra);
         if (error) {
             console.error('[Planner] Lỗi tạo việc mới:', error.message);
             if (typeof showAlert === 'function') showAlert('Không tạo được việc mới. Vui lòng thử lại.', 'Lỗi kết nối');

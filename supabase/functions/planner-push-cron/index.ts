@@ -104,15 +104,32 @@ async function planReminders(supabase: any, todayStr: string, nowMin: number) {
     if (!plans?.length) return { sent: 0 };
 
     const userIds = [...new Set<string>(plans.map((p: any) => p.user_id))];
-    const [subsByUser, leads] = await Promise.all([loadSubs(supabase, userIds), loadLeads(supabase, userIds)]);
+    const [subsByUser, leads, { data: ex, error: exErr }] = await Promise.all([
+        loadSubs(supabase, userIds), loadLeads(supabase, userIds),
+        // Mốc nhắc thêm: đọc lỗi thì bỏ qua, không chặn mốc chính
+        supabase.from("planner_extra_remind").select("user_id, ref_id, mins").in("user_id", userIds),
+    ]);
+    if (exErr) console.error("[planner-push-cron] extra_remind:", exErr.message);
+    const extras = new Map<string, number[]>((ex ?? []).map((r: any) => [`${r.user_id}|${r.ref_id}`, r.mins]));
+
+    const minsUntil = (p: any) => (p.plan_date === todayStr ? p.start_min : p.start_min + 1440) - nowMin;
+    // Mỗi mốc thêm chỉ gửi trong 5 phút kể từ lúc đến hạn (tạo việc muộn thì không dội bù)
+    const dueExtra = (p: any): number | undefined => {
+        const left = minsUntil(p);
+        return left > 0 ? extras.get(`${p.user_id}|${p.series_id ?? p.id}`)?.find((x) => left <= x && left > x - 5) : undefined;
+    };
 
     // Việc thuộc chuỗi lặp không có dòng riêng để gắn cờ "đã báo" -> ghi mốc vào push_log (key theo ngày + id cố định của ngày đó)
     const lkey = (p: any) => `pl_${p.plan_date}_${p.id}`;
     const akey = (p: any) => `pa_${p.plan_date}_${p.id}`;
+    const ekey = (p: any, m: number) => `pm${m}_${p.plan_date}_${p.id}_${p.start_min}`;
     const logged = new Set<string>();
-    const seriesKeys = plans.filter((p: any) => p.series_id).flatMap((p: any) => [lkey(p), akey(p)]);
-    if (seriesKeys.length) {
-        const { data: lg } = await supabase.from("push_log").select("user_id, key").in("key", seriesKeys);
+    const keys = plans.flatMap((p: any) => {
+        const m = dueExtra(p);
+        return [...(p.series_id ? [lkey(p), akey(p)] : []), ...(m === undefined ? [] : [ekey(p, m)])];
+    });
+    if (keys.length) {
+        const { data: lg } = await supabase.from("push_log").select("user_id, key").in("key", keys);
         for (const r of lg ?? []) logged.add(`${r.user_id}|${r.key}`);
     }
     const leadSent = (p: any) => p.series_id ? logged.has(`${p.user_id}|${lkey(p)}`) : p.push_notified;
@@ -120,10 +137,11 @@ async function planReminders(supabase: any, todayStr: string, nowMin: number) {
 
     const leadDone: any[] = [];
     const alarmDone: any[] = [];
+    const extraLog: { user_id: string; key: string }[] = [];
     let sent = 0;
 
     for (const p of plans) {
-        const minsLeft = (p.plan_date === todayStr ? p.start_min : p.start_min + 1440) - nowMin;
+        const minsLeft = minsUntil(p);
         const lead = p.notify_lead_min ?? leads.get(p.user_id) ?? DEFAULT_LEAD_MIN; // việc đặt riêng > cài đặt chung
         const subs = subsByUser.get(p.user_id) ?? [];
         const title = p.title || "Việc chưa đặt tên";
@@ -131,6 +149,8 @@ async function planReminders(supabase: any, todayStr: string, nowMin: number) {
         // MỖI VIỆC CHỈ 1 THÔNG BÁO TẠI MỖI THỜI ĐIỂM (giống Google Calendar). Cả "nhắc trước" và "đúng giờ" dùng chung tag evt_<ngày>_<id>
         // (cùng tag với client) nên cái sau thay thế cái trước. Cả hai mốc cùng đến hạn (cron trễ nhịp) thì chỉ gửi mốc mới nhất.
         const tag = `evt_${p.plan_date}_${p.id}`;
+        const payload = (t: string, body: string) => ({ title: t, body, tag, snooze: { id: p.id, date: p.plan_date } });
+        const upcoming = () => payload(title, `Còn ${minsLeft} phút nữa — bắt đầu lúc ${hm(p.start_min)}`);
         if (minsLeft <= 0) {
             // Đã tới / qua giờ: mốc "nhắc trước" không còn nghĩa -> chỉ đánh dấu, không gửi bù.
             if (!leadSent(p)) leadDone.push(p);
@@ -138,18 +158,22 @@ async function planReminders(supabase: any, todayStr: string, nowMin: number) {
             if (!alarmSent(p)) {
                 if (minsLeft < -5 || !subs.length) alarmDone.push(p);
                 else {
-                    const o = await sendToSubs(supabase, subs, { title: "⏰ Đến giờ: " + title, body: `Bắt đầu lúc ${hm(p.start_min)}`, tag }, 600);
+                    const o = await sendToSubs(supabase, subs, payload("⏰ Đến giờ: " + title, `Bắt đầu lúc ${hm(p.start_min)}`), 600);
                     sent += o.delivered;
                     if (o.delivered > 0 || !o.transient) alarmDone.push(p);
                 }
             }
-        } else if (!leadSent(p) && minsLeft <= lead) {
-            if (!subs.length) leadDone.push(p);
-            else {
-                const o = await sendToSubs(supabase, subs, { title, body: `Còn ${minsLeft} phút nữa — bắt đầu lúc ${hm(p.start_min)}`, tag }, 600);
-                sent += o.delivered;
-                if (o.delivered > 0 || !o.transient) leadDone.push(p);
-            }
+        } else {
+            // Mốc chính và mốc thêm cùng đến hạn thì chỉ gửi 1 thông báo
+            const m = dueExtra(p);
+            const extraDue = m !== undefined && !logged.has(`${p.user_id}|${ekey(p, m)}`);
+            const leadDue = !leadSent(p) && minsLeft <= lead;
+            if (!leadDue && !extraDue) continue;
+            const o = subs.length ? await sendToSubs(supabase, subs, upcoming(), 600) : null;
+            sent += o?.delivered ?? 0;
+            if (o && o.delivered === 0 && o.transient) continue; // phút sau thử lại
+            if (leadDue) leadDone.push(p);
+            if (extraDue) extraLog.push({ user_id: p.user_id, key: ekey(p, m!) });
         }
     }
     // Việc thường: gắn cờ trên dòng; việc lặp: ghi push_log (chống báo lặp, được dọn sau 30 ngày)
@@ -157,10 +181,43 @@ async function planReminders(supabase: any, todayStr: string, nowMin: number) {
     if (flagIds(leadDone).length) await supabase.from("daily_plans").update({ push_notified: true }).in("id", flagIds(leadDone));
     if (flagIds(alarmDone).length) await supabase.from("daily_plans").update({ push_alarm_notified: true }).in("id", flagIds(alarmDone));
     const logRows = [
+        ...extraLog,
         ...leadDone.filter((p) => p.series_id).map((p) => ({ user_id: p.user_id, key: lkey(p) })),
         ...alarmDone.filter((p) => p.series_id).map((p) => ({ user_id: p.user_id, key: akey(p) })),
     ];
     if (logRows.length) await supabase.from("push_log").upsert(logRows, { onConflict: "user_id,key", ignoreDuplicates: true });
+    return { sent };
+}
+
+// ---------- Nhắc lại việc đã bấm "hoãn" ----------
+async function snoozeReminders(supabase: any) {
+    const { data: rows, error } = await supabase.from("planner_snooze").select("user_id, plan_id, plan_date, remind_at")
+        .lte("remind_at", new Date().toISOString());
+    if (error) throw new Error("planner_snooze: " + error.message);
+    if (!rows?.length) return { sent: 0 };
+
+    const dates = rows.map((r: any) => r.plan_date).sort();
+    const { data: plans, error: planErr } = await supabase.rpc("planner_plans", { p_from: dates[0], p_to: dates[dates.length - 1] })
+        .select("id, user_id, title, start_min, plan_date").eq("is_done", false).in("id", rows.map((r: any) => r.plan_id));
+    if (planErr) throw new Error("planner_plans(hoãn): " + planErr.message);
+    const subsByUser = await loadSubs(supabase, [...new Set<string>(rows.map((r: any) => r.user_id))]);
+
+    let sent = 0;
+    for (const r of rows) {
+        const p = (plans ?? []).find((x: any) => x.id === r.plan_id && x.user_id === r.user_id && x.plan_date === r.plan_date);
+        const subs = subsByUser.get(r.user_id) ?? [];
+        if (p && subs.length) { // việc đã xong / xoá / dời ngày thì bỏ qua
+            const o = await sendToSubs(supabase, subs, {
+                title: "🔁 Nhắc lại: " + (p.title || "Việc chưa đặt tên"), body: `Bắt đầu lúc ${hm(p.start_min)}`,
+                tag: `evt_${p.plan_date}_${p.id}`, snooze: { id: p.id, date: p.plan_date },
+            }, 600);
+            sent += o.delivered;
+            if (o.delivered === 0 && o.transient) continue; // phút sau thử lại
+        }
+        // so cả remind_at để không xoá nhầm lần hoãn mới vừa đặt
+        await supabase.from("planner_snooze").delete().eq("user_id", r.user_id).eq("plan_id", r.plan_id)
+            .eq("plan_date", r.plan_date).eq("remind_at", r.remind_at);
+    }
     return { sent };
 }
 
@@ -271,6 +328,8 @@ Deno.serve(async (req) => {
         const { dateStr: todayStr, minutes: nowMin } = vnClock();
         const out: Record<string, unknown> = {};
         out.plans = await planReminders(supabase, todayStr, nowMin);
+        // lỗi phần hoãn (vd chưa chạy migration) không được chặn các thông báo khác
+        out.snoozes = await snoozeReminders(supabase).catch((e) => { console.error("[planner-push-cron]", e); return { error: e.message }; });
         out.ends = await endChecks(supabase, todayStr, nowMin);
         // Khung giờ ban ngày + mỗi 5 phút
         if (nowMin >= DEADLINE_FROM_MIN && nowMin < DEADLINE_TO_MIN && nowMin % 5 === 0) {

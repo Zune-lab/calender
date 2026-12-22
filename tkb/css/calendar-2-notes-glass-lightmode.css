@@ -738,3 +738,7 @@ body.light-mode .endcheck-card small { color: #b91c1c; }
 @media (any-pointer: coarse) {
     .planner-day-col, .planner-block { touch-action: pan-x pan-y; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
 }
+
+#planner-editor-extra { font-size: 13px; }
+#planner-editor-extra summary { cursor: pointer; padding: 6px 0; }
+#planner-editor-extra label { display: inline-flex; align-items: center; gap: 4px; margin: 0 10px 6px 0; }

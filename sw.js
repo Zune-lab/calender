@@ -121,6 +121,7 @@ self.addEventListener('push', (event) => {
     }
 
     const title = payload.title || 'SGU Workspace';
+    const q = payload.check ? ['check', payload.check] : payload.snooze ? ['snooze', payload.snooze] : null;
     const options = {
         body: payload.body || '',
         icon: payload.icon || scopedUrl('assets/icon-192.png'),
@@ -128,9 +129,11 @@ self.addEventListener('push', (event) => {
         tag: payload.tag || 'sgu-planner',
         renotify: true, // cùng tag (vd bấm "Gửi thử" nhiều lần) vẫn rung/kêu lại thay vì thay thế im lặng
         data: {
-            url: payload.url || scopedUrl(CALENDAR_PAGE) + (payload.check ? `?check=${encodeURIComponent(payload.check.id)}&date=${payload.check.date}` : ''),
+            url: payload.url || scopedUrl(CALENDAR_PAGE) + (q ? `?${q[0]}=${encodeURIComponent(q[1].id)}&date=${q[1].date}` : ''),
             check: payload.check || null,
+            snooze: payload.snooze || null,
         },
+        actions: payload.snooze ? [{ action: 'snooze', title: 'Hoãn 10 phút' }] : [], // iPhone không hiện nút này
         vibrate: [100, 50, 100],
         requireInteraction: false,
     };
@@ -141,7 +144,11 @@ self.addEventListener('push', (event) => {
 // Bấm vào notification -> mở (hoặc focus) đúng trang Kế Hoạch Ngày
 self.addEventListener('notificationclick', (event) => {
     event.notification.close();
-    const targetUrl = (event.notification.data && event.notification.data.url) || scopedUrl(CALENDAR_PAGE);
+    let targetUrl = (event.notification.data && event.notification.data.url) || scopedUrl(CALENDAR_PAGE);
+    // Bấm nút "Hoãn" -> app tự lưu 10 phút; bấm vào thân thông báo -> app hỏi số phút
+    const min = event.action === 'snooze' ? 10 : 0;
+    const snooze = event.notification.data && event.notification.data.snooze;
+    if (min && snooze) targetUrl += `&min=${min}`;
 
     event.waitUntil(
         self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clientList) => {
@@ -149,6 +156,7 @@ self.addEventListener('notificationclick', (event) => {
                 if (client.url.includes(CALENDAR_PAGE) && 'focus' in client) {
                     const check = event.notification.data && event.notification.data.check;
                     if (check) client.postMessage({ type: 'planner-end-check', check });
+                    if (snooze) client.postMessage({ type: 'planner-snooze', snooze: { ...snooze, min } });
                     return client.focus();
                 }
             }

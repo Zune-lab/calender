@@ -68,18 +68,52 @@ function showEndCheck(p) {
     document.body.appendChild(box);
 }
 
+// Hoãn nhắc: có s.min (bấm nút trên thông báo) thì lưu luôn, không thì hiện hộp chọn số phút
+const plannerSnoozeSave = (s, min) => sbClient.from('planner_snooze').upsert({
+    user_id: currentUser.id, plan_id: s.id, plan_date: s.date, remind_at: new Date(Date.now() + min * 60000).toISOString(),
+}, { onConflict: 'user_id,plan_id,plan_date' });
+
+async function plannerSnooze(s) {
+    if (s.min && !(await plannerSnoozeSave(s, s.min)).error) return;
+    document.querySelector('.snooze-overlay')?.remove();
+    const box = document.createElement('div');
+    box.className = 'endcheck-overlay snooze-overlay';
+    box.innerHTML = `<div class="endcheck-card" role="dialog" aria-modal="true">
+        <p>Nhắc lại sau bao lâu?</p>
+        <button type="button" data-min="5">5 phút</button>
+        <button type="button" data-min="10" class="primary">10 phút</button>
+        <button type="button" data-min="30">30 phút</button>
+        <button type="button" data-min="0">Không cần</button>
+        <small></small></div>`;
+    box.addEventListener('click', async (e) => {
+        const btn = /** @type {HTMLElement} */ (e.target).closest('button');
+        if (!btn) return;
+        const min = Number(btn.dataset.min);
+        if (min && (await plannerSnoozeSave(s, min)).error) {
+            box.querySelector('small').textContent = 'Chưa lưu được, thử lại nhé.';
+            return;
+        }
+        box.remove();
+    });
+    document.body.appendChild(box);
+}
+
 (function initPlannerEndCheck() {
     const q = new URLSearchParams(location.search);
     let pending = q.get('check') ? { id: q.get('check'), date: q.get('date') } : null;
-    if (pending) history.replaceState(null, '', location.pathname);
+    let snooze = q.get('snooze') ? { id: q.get('snooze'), date: q.get('date'), min: Number(q.get('min')) } : null;
+    if (pending || snooze) history.replaceState(null, '', location.pathname);
     const run = () => {
         if (!currentUser) return;
         plannerEndCheck(pending);
         pending = null;
+        if (snooze) plannerSnooze(snooze);
+        snooze = null;
     };
     if (navigator.serviceWorker) {
         navigator.serviceWorker.addEventListener('message', (e) => {
             if (e.data && e.data.type === 'planner-end-check') plannerEndCheck(e.data.check);
+            if (e.data && e.data.type === 'planner-snooze' && currentUser) plannerSnooze(e.data.snooze);
         });
     }
     setTimeout(run, 2500); // đợi phiên đăng nhập khôi phục
