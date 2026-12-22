@@ -158,7 +158,7 @@ async function plannerShowNotification(title, options) {
             if (reg && reg.showNotification) { await reg.showNotification(title, options); return true; }
         }
     } catch (e) { /* rơi xuống nhánh dưới */ }
-    try { new Notification(title, options); return true; }
+    try { new Notification(title, { ...options, actions: undefined }); return true; } // constructor không nhận actions
     catch (e) { console.warn('[PlannerNotif] Không bắn được thông báo:', e.message); return false; }
 }
 
@@ -461,6 +461,12 @@ async function checkUpcomingPlannerNotifications(data, todayStr) {
     const fired = plannerAlarmFiredSet();    // mốc "đúng giờ" đã xử lý
     let changed = false;
 
+    // Cùng tag nên đè lên thông báo từ server: phải mang đủ nút "Hoãn" + dữ liệu như sw.js
+    const snoozeOptions = (id) => ({
+        data: { snooze: { id, date: todayStr }, url: `${location.origin}${location.pathname}?snooze=${encodeURIComponent(id)}&date=${todayStr}` },
+        actions: [{ action: 'snooze', title: 'Hoãn 10 phút' }],
+    });
+
     data.forEach(b => {
         if (b.is_done) return; // đã xong thì khỏi báo
         const minsUntil = b.start_min - nowMin;
@@ -471,12 +477,12 @@ async function checkUpcomingPlannerNotifications(data, todayStr) {
 
         if (minsUntil <= 0 && minsUntil >= -5 && !fired.has(key)) {
             // Đúng giờ (cho trễ tối đa 5 phút vì tab nền bị giãn timer). Đánh dấu luôn mốc nhắc trước: không bao giờ báo "còn N phút" sau giờ bắt đầu.
-            plannerShowNotification('⏰ Đến giờ: ' + title, { body: `Bắt đầu lúc ${plannerFmtHM(b.start_min)}`, tag, requireInteraction: true });
+            plannerShowNotification('⏰ Đến giờ: ' + title, { body: `Bắt đầu lúc ${plannerFmtHM(b.start_min)}`, tag, requireInteraction: true, ...snoozeOptions(b.id) });
             playPlannerAlarmSound();
             fired.add(key); notified.add(key);
             changed = true;
         } else if (minsUntil > 0 && minsUntil <= lead && !notified.has(key)) {
-            plannerShowNotification(title, { body: `Còn ${minsUntil} phút nữa — bắt đầu lúc ${plannerFmtHM(b.start_min)}`, tag });
+            plannerShowNotification(title, { body: `Còn ${minsUntil} phút nữa — bắt đầu lúc ${plannerFmtHM(b.start_min)}`, tag, ...snoozeOptions(b.id) });
             notified.add(key);
             changed = true;
         } else if (minsUntil < -5 && !notified.has(key)) {
