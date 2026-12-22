@@ -747,6 +747,10 @@ async function savePlannerEditor() {
     // Việc thuộc chuỗi mà người dùng đổi kiểu lặp: chụp lựa chọn TRƯỚC khi đóng popup (ô lặp tính từ ngày của ô này)
     const seriesRepeat = (draft.id && draft.series_id && plannerSeriesRepeatChanged()) ? plannerRepeatDatesFor(newDate) : null;
 
+    // Chụp các ô còn lại TRƯỚC khi đóng popup: trong lúc đang lưu, người dùng có thể mở việc khác và popup bị đặt lại
+    const applySeries = /** @type {HTMLInputElement} */ (document.getElementById('planner-apply-series')).checked;
+    const convertRepeat = (draft.id && !draft.series_id) ? plannerRepeatDatesFor(newDate) : null;
+
     closePlannerEditor();
 
     if (!title && !draft.id) return; // tạo mới nhưng không đặt tên -> bỏ qua, không lưu khối rỗng
@@ -775,7 +779,7 @@ async function savePlannerEditor() {
             await plannerReSeries(draft, newDate, { title, start, end, color, priority, notify_lead_min, extra }, seriesRepeat);
             return;
         }
-        if (draft.series_id && /** @type {HTMLInputElement} */ (document.getElementById('planner-apply-series')).checked) {
+        if (draft.series_id && applySeries) {
             // Áp thay đổi (tên/màu/giờ/mức ưu tiên — KHÔNG đổi ngày) cho mọi lần lặp SAU việc này; trigger DB tự reset cờ báo nếu giờ đổi
             const { error: seriesErr } = await sbClient.rpc('plan_series_edit_following', {
                 p_series: draft.series_id, p_after: draft.dateStr, p_title: title, p_color: color, p_start: start, p_end: end, p_priority: priority, p_lead: notify_lead_min
@@ -787,7 +791,7 @@ async function savePlannerEditor() {
             loadPlannerBlocks();
         }
         if (!draft.series_id) { // việc đơn lẻ được đặt lặp: biến nó thành lần đầu của 1 chuỗi mới + tạo các lần lặp sau
-            const { dates: repDates, rule: repRule, until: repUntil } = plannerRepeatDatesFor(newDate);
+            const { dates: repDates, rule: repRule, until: repUntil } = convertRepeat;
             if (repDates.length > 1 && repRule) {
                 const seriesId = plannerNewSeriesId();
                 // việc đã có sẵn thành lần đầu của chuỗi (dòng thật, nên giữ nguyên trạng thái xong/báo), các ngày sau do luật tự bung ra
