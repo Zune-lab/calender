@@ -665,7 +665,7 @@ function renderPlannerBlocks(loading) {
 function buildPlannerBlockEl(b, dateStr) {
     const el = document.createElement('div');
     const durationMin = b.end_min - b.start_min;
-    el.className = 'planner-block' + (durationMin <= 40 ? ' is-compact' : '') + (b.is_done ? ' is-done' : '');
+    el.className = 'planner-block' + (durationMin <= 40 ? ' is-compact' : '') + (b.is_done ? ' is-done' : '') + (b.id === plannerArmedId ? ' is-armed' : '');
     el.dataset.id = b.id;
     el.dataset.date = dateStr;
     positionPlannerBlockEl(el, b.start_min, b.end_min);

@@ -38,3 +38,25 @@ html body .mobile-bottom-nav button.active { border-radius: 999px; box-shadow: i
     html body { --lg-tint: rgba(14, 34, 29, 0.95); }
     html body.light-mode { --lg-tint: rgba(255, 255, 255, 0.96); }
 }
+
+/* Tab đang chọn: 1 viên kính bo mềm ôm icon + chữ, TRƯỢT sang tab mới (6 tab chia đều, không cần JS) */
+html body .mobile-bottom-nav button { flex: 1 1 0; min-width: 0; position: relative; z-index: 1; transition: color .25s; }
+html body .mobile-bottom-nav button.active { background: transparent; box-shadow: none; color: var(--text-main, #fff); }
+html body .mobile-bottom-nav button.active > svg { color: var(--accent); transform: translateY(-1px) scale(1.08); }
+html body .mobile-bottom-nav button > svg { transition: transform .25s, color .25s; }
+html body .mobile-bottom-nav::after {
+    content: ''; position: absolute; top: 6px; bottom: 6px; left: 8px; width: calc((100% - 16px) / 6);
+    border-radius: 22px; pointer-events: none; z-index: 0; opacity: 0;
+    background: color-mix(in srgb, var(--accent, #2dd4bf) 20%, rgba(255,255,255,.06));
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.35), inset 0 0 0 1px color-mix(in srgb, var(--accent, #2dd4bf) 35%, transparent);
+    transition: transform .35s cubic-bezier(.3,1.3,.5,1), opacity .2s;
+}
+html body .mobile-bottom-nav:has(button:nth-of-type(1).active)::after { opacity: 1; transform: translateX(0%); }
+html body .mobile-bottom-nav:has(button:nth-of-type(2).active)::after { opacity: 1; transform: translateX(100%); }
+html body .mobile-bottom-nav:has(button:nth-of-type(3).active)::after { opacity: 1; transform: translateX(200%); }
+html body .mobile-bottom-nav:has(button:nth-of-type(4).active)::after { opacity: 1; transform: translateX(300%); }
+html body .mobile-bottom-nav:has(button:nth-of-type(5).active)::after { opacity: 1; transform: translateX(400%); }
+html body .mobile-bottom-nav:has(button:nth-of-type(6).active)::after { opacity: 1; transform: translateX(500%); }
+@media (prefers-reduced-motion: reduce) { html body .mobile-bottom-nav::after { transition: none; } }
+html body .mobile-bottom-nav.glass-panel-3d { padding: 8px; gap: 0; }
+html body .mobile-bottom-nav .mobile-nav-label { white-space: nowrap; }

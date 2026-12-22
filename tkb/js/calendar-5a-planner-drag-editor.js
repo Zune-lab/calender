@@ -59,6 +59,25 @@ let plannerLastScrollAt = 0;
 // scroll không nổi bọt nên phải nghe ở pha capture; bỏ qua cuộn do chính thao tác kéo gây ra
 document.addEventListener('scroll', () => { if (!plannerDrag) plannerLastScrollAt = Date.now(); }, { capture: true, passive: true });
 
+// Giữ 1 việc -> việc đó "mở khoá" vài giây: lưới đứng yên, kéo/co giãn thoải mái không cần giữ lại.
+const PLANNER_ARM_MS = 4000;
+let plannerArmedId = null, plannerArmTimer = null, plannerLastTap = null;
+function plannerArm(id) {
+    plannerDisarm();
+    plannerArmedId = id;
+    document.querySelector(`.planner-block[data-id="${id}"]`)?.classList.add('is-armed');
+    plannerArmTimer = setTimeout(plannerDisarm, PLANNER_ARM_MS);
+}
+function plannerDisarm() {
+    clearTimeout(plannerArmTimer);
+    plannerArmedId = null;
+    document.querySelectorAll('.planner-block.is-armed').forEach(el => el.classList.remove('is-armed'));
+}
+// Chạm ra ngoài việc đang mở khoá -> khoá lại ngay (để cuộn tiếp, khỏi chờ hết giờ)
+document.addEventListener('pointerdown', (e) => {
+    if (plannerArmedId !== null && !/** @type {Element} */ (e.target).closest('.planner-block.is-armed')) plannerDisarm();
+}, true);
+
 // onHold: giữ đủ lâu -> bắt đầu kéo. onTap(upEvent): chạm nhẹ. Vuốt (hoặc trình duyệt nhận là cuộn) -> không làm gì.
 function plannerTouchHold(e, onHold, onTap) {
     if (Date.now() - plannerLastScrollAt < PLANNER_SCROLL_GUARD_MS) return;
@@ -85,19 +104,28 @@ function plannerTouchHold(e, onHold, onTap) {
     document.addEventListener('scroll', off, true);
 }
 // Đang kéo thì chặn cuộn. Phải gắn sẵn với passive:false trước khi ngón tay chạm thì iOS Safari mới cho chặn.
-document.addEventListener('touchmove', (e) => { if (plannerDrag && e.cancelable) e.preventDefault(); }, { passive: false });
+document.addEventListener('touchmove', (e) => { const onArmed = plannerArmedId !== null && /** @type {Element} */ (e.target).closest?.('.planner-block.is-armed');
+    if ((plannerDrag || onArmed) && e.cancelable) e.preventDefault(); }, { passive: false });
 document.addEventListener('contextmenu', (e) => { if (/** @type {Element} */ (e.target).closest('#planner-week-tracks')) e.preventDefault(); });
 
-// ---- Tạo khối mới: kéo (hoặc chạm giữ + vuốt) trên 1 cột ngày trống ----
-function onPlannerTracksPointerDown(e, held) {
+// ---- Tạo khối mới: chuột thì kéo trên cột trống; cảm ứng thì chạm 2 lần (giữ/vuốt chỉ để di chuyển lưới) ----
+function plannerTouchDoubleTap(up, col) {
+    const last = plannerLastTap;
+    plannerLastTap = { t: Date.now(), x: up.clientX, y: up.clientY, date: col.dataset.date };
+    if (!last || last.date !== col.dataset.date || Date.now() - last.t > 350 || Math.hypot(up.clientX - last.x, up.clientY - last.y) > 30) return;
+    plannerLastTap = null;
+    const start = Math.min(1380, plannerSnap(plannerPxToMin(up.clientY - col.getBoundingClientRect().top)));
+    const n = (plannerBlocksByDate[col.dataset.date] || []).length;
+    openPlannerEditor({ id: null, dateStr: col.dataset.date, title: '', start_min: start, end_min: start + 60, color: PLANNER_COLORS[n % PLANNER_COLORS.length] }, up);
+}
+function onPlannerTracksPointerDown(e) {
     if (e.target.closest('.planner-block')) return; // đã có handler riêng cho khối đang tồn tại
     if (e.button !== undefined && e.button !== 0) return;
     const col = e.target.closest('.planner-day-col');
     if (!col) return;
     if (plannerIsPastDate(col.dataset.date)) return; // ngày đã qua: không tạo việc mới
-    if (e.pointerType === 'touch' && !held) {
-        // Chạm nhẹ vào chỗ trống không làm gì: chỉ nhấn giữ mới tạo việc
-        plannerTouchHold(e, () => onPlannerTracksPointerDown(e, true), () => {});
+    if (e.pointerType === 'touch') {
+        plannerTouchHold(e, () => {}, (up) => plannerTouchDoubleTap(up, col));
         return;
     }
     e.preventDefault();
@@ -132,6 +160,7 @@ function plannerCancelDrag() {
     if (plannerDrag) {
         if (plannerDrag.mode === 'create' && plannerDrag.el) plannerDrag.el.remove();
         plannerDrag = null;
+        plannerDisarm();
         renderPlannerBlocks();
     }
 }
@@ -179,7 +208,7 @@ function onPlannerBlockPointerDown(e, blockId, dateStr, mode, held) {
     e.stopPropagation();
     const block = (plannerBlocksByDate[dateStr] || []).find(b => b.id === blockId);
     if (!block) return;
-    if (e.pointerType === 'touch' && !held) {
+    if (e.pointerType === 'touch' && !held && plannerArmedId !== blockId) {
         plannerTouchHold(e, () => onPlannerBlockPointerDown(e, blockId, dateStr, mode, true), (up) => openPlannerEditor({ ...block, dateStr }, up));
         return;
     }
@@ -194,8 +223,10 @@ function onPlannerBlockPointerDown(e, blockId, dateStr, mode, held) {
         mode, col, currentCol: col, el, blockId, dateStr, currentDateStr: dateStr,
         originStart: block.start_min, originEnd: block.end_min,
         pointerStartMin: plannerPxToMin(e.clientY - rect.top),
-        moved: false, lastClientX: e.clientX, lastClientY: e.clientY
+        moved: false, lastClientX: e.clientX, lastClientY: e.clientY, fromHold: !!held
     };
+    if (e.pointerType === 'touch') plannerArm(blockId);
+    clearTimeout(plannerArmTimer); // đang kéo thì chưa đếm giờ khoá lại
     if (mode === 'move') el.classList.add('is-dragging');
 
     window.addEventListener('pointermove', onPlannerBlockPointerMove);
@@ -270,10 +301,14 @@ async function onPlannerBlockPointerUp(e) {
     const { blockId, dateStr, moved, currentDateStr } = plannerDrag;
     const finalDateStr = currentDateStr || dateStr;
     const block = (plannerBlocksByDate[dateStr] || []).find(b => b.id === blockId);
+    const fromHold = plannerDrag.fromHold;
+    if (plannerArmedId === blockId) plannerArm(blockId); // đếm lại 4 giây sau mỗi lần thả tay
 
     if (!moved) {
         // Không kéo -> xem như bấm vào khối để mở popover chỉnh sửa
         plannerDrag = null;
+        if (fromHold && plannerArmedId === blockId) return; // vừa giữ để mở khoá, chưa kéo
+        plannerDisarm();
         if (block) openPlannerEditor({ ...block, dateStr }, e);
         return;
     }
