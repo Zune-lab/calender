@@ -425,7 +425,7 @@ window.handleAuth = async function(e) {
     // Email đã có tài khoản: Supabase vẫn trả "thành công" (không lỗi, không session) nên trước đây app báo nhầm "kiểm tra email" dù
     // sẽ không có thư nào gửi đi. Báo đúng và chuyển sang tab Đăng Nhập.
     if (authMode === 'register' && signUpEmailAlreadyExists(result)) {
-        await showAlert('Email này đã được đăng ký rồi. Hãy đăng nhập (hoặc dùng "quên mật khẩu" nếu bạn không nhớ).', 'Email đã tồn tại');
+        await showAlert('Email này đã được đăng ký rồi. Hãy đăng nhập bằng email này.', 'Email đã tồn tại');
         switchAuthTab('login');
         return;
     }
