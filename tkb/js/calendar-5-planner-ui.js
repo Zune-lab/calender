@@ -304,6 +304,17 @@ function plannerStashCurrentWeek() {
 }
 function plannerWeekSignature(blocks, allDay) { return JSON.stringify([blocks, allDay]); }
 
+// Tải sẵn TUẦN HIỆN TẠI vào bộ nhớ ngay sau đăng nhập -> mở tab Kế Hoạch là vẽ được luôn, không hiện lưới trống rồi mới "nhảy" việc vào.
+async function plannerPrefetchCurrentWeek() {
+    const weekStart = plannerGetMonday(new Date());
+    const key = plannerWeekKey(weekStart);
+    if (_plannerWeekCache.has(key)) return;
+    try {
+        const res = await plannerFetchWeek(weekStart);
+        if (!res.error && !res.dueErr && !_plannerWeekCache.has(key)) plannerRememberWeek(key, res.blocks, res.allDay);
+    } catch (e) { /* lỗi thì thôi: mở tab vẫn tải như bình thường */ }
+}
+
 // Tải 1 tuần (2 truy vấn chạy song song) -> { blocks, allDay, error }
 async function plannerFetchWeek(weekStart) {
     const dates = plannerDatesOf(weekStart);

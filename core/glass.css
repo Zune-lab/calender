@@ -41,22 +41,37 @@ html body .mobile-bottom-nav button.active { border-radius: 999px; box-shadow: i
 
 /* Tab đang chọn: 1 viên kính bo mềm ôm icon + chữ, TRƯỢT sang tab mới (6 tab chia đều, không cần JS) */
 html body .mobile-bottom-nav button { flex: 1 1 0; min-width: 0; position: relative; z-index: 1; transition: color .25s; }
-html body .mobile-bottom-nav button.active { background: transparent; box-shadow: none; color: var(--text-main, #fff); }
-html body .mobile-bottom-nav button.active > svg { color: var(--accent); transform: translateY(-1px) scale(1.08); }
+/* Viên chọn màu trung tính, ngược sáng với thanh nav (không dùng accent) -> không chìm vào ảnh nền tuỳ chỉnh */
+html body .mobile-bottom-nav button.active { background: transparent; box-shadow: none; color: #0f172a; }
+html body.light-mode .mobile-bottom-nav button.active { background: transparent; color: #fff; }
+html body .mobile-bottom-nav button.active > svg { transform: translateY(-1px) scale(1.08); }
 html body .mobile-bottom-nav button > svg { transition: transform .25s, color .25s; }
 html body .mobile-bottom-nav::after {
     content: ''; position: absolute; top: 6px; bottom: 6px; left: 8px; width: calc((100% - 16px) / 6);
     border-radius: 22px; pointer-events: none; z-index: 0; opacity: 0;
-    background: color-mix(in srgb, var(--accent, #2dd4bf) 20%, rgba(255,255,255,.06));
-    box-shadow: inset 0 1px 0 rgba(255,255,255,.35), inset 0 0 0 1px color-mix(in srgb, var(--accent, #2dd4bf) 35%, transparent);
-    transition: transform .35s cubic-bezier(.3,1.3,.5,1), opacity .2s;
+    background: rgba(255,255,255,.93);
+    box-shadow: 0 2px 10px rgba(0,0,0,.3);
+    transition: translate .35s cubic-bezier(.3,1.3,.5,1), opacity .2s;
 }
-html body .mobile-bottom-nav:has(button:nth-of-type(1).active)::after { opacity: 1; transform: translateX(0%); }
-html body .mobile-bottom-nav:has(button:nth-of-type(2).active)::after { opacity: 1; transform: translateX(100%); }
-html body .mobile-bottom-nav:has(button:nth-of-type(3).active)::after { opacity: 1; transform: translateX(200%); }
-html body .mobile-bottom-nav:has(button:nth-of-type(4).active)::after { opacity: 1; transform: translateX(300%); }
-html body .mobile-bottom-nav:has(button:nth-of-type(5).active)::after { opacity: 1; transform: translateX(400%); }
-html body .mobile-bottom-nav:has(button:nth-of-type(6).active)::after { opacity: 1; transform: translateX(500%); }
-@media (prefers-reduced-motion: reduce) { html body .mobile-bottom-nav::after { transition: none; } }
+html body .mobile-bottom-nav:has(button:nth-of-type(1).active)::after { opacity: 1; translate: 0%; }
+html body .mobile-bottom-nav:has(button:nth-of-type(2).active)::after { opacity: 1; translate: 100%; }
+html body .mobile-bottom-nav:has(button:nth-of-type(3).active)::after { opacity: 1; translate: 200%; }
+html body .mobile-bottom-nav:has(button:nth-of-type(4).active)::after { opacity: 1; translate: 300%; }
+html body .mobile-bottom-nav:has(button:nth-of-type(5).active)::after { opacity: 1; translate: 400%; }
+html body .mobile-bottom-nav:has(button:nth-of-type(6).active)::after { opacity: 1; translate: 500%; }
+html body.light-mode .mobile-bottom-nav::after { background: rgba(15,23,42,.88); }
+/* Hiệu ứng jelly, phỏng theo "jello-horizontal" của vinodjangid07 trên Uiverse.io (MIT) */
+html body .mobile-bottom-nav.jelly::after { animation: nav-jelly .6s both; }
+@keyframes nav-jelly {
+    0%, 100% { scale: 1 1; }
+    30% { scale: 1.25 .75; }
+    45% { scale: .85 1.15; }
+    60% { scale: 1.1 .92; }
+    80% { scale: .97 1.03; }
+}
+html body .mobile-bottom-nav button:active > svg { transform: scale(.82); }
+@media (prefers-reduced-motion: reduce) {
+    html body .mobile-bottom-nav::after { transition: none; animation: none !important; }
+}
 html body .mobile-bottom-nav.glass-panel-3d { padding: 8px; gap: 0; }
 html body .mobile-bottom-nav .mobile-nav-label { white-space: nowrap; }

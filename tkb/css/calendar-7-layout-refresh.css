@@ -403,6 +403,7 @@ body.light-mode .sticky-glass-bar.scrolled ~ #timetable-table-container .timetab
 /* iOS Safari vẽ thiếu (mảng trống, chạm mới hiện) khi khung cuộn có blur lồng trong tab cũng blur */
 @media (max-width: 1024px) {
     #planner-wrapper { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
-    #planner-wrapper .planner-sticky-head { background: #1c1f26; }
-    body.light-mode #planner-wrapper .planner-sticky-head { background: #eef1f5; }
+    /* Nền phải phủ đủ 7 cột khi cuộn ngang (khối mặc định chỉ rộng bằng khung nhìn) + lấp 2 dải padding 20px hai bên */
+    #planner-wrapper .planner-sticky-head { width: max-content; min-width: 100%; --head-bg: #1c1f26; background: var(--head-bg); box-shadow: -20px 0 0 var(--head-bg), 20px 0 0 var(--head-bg); }
+    body.light-mode #planner-wrapper .planner-sticky-head { --head-bg: #eef1f5; }
 }

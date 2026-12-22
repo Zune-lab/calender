@@ -338,6 +338,7 @@ function handleSession(session) {
                 }
                 await loadTimetable();
                 loadExams();
+                if (typeof plannerPrefetchCurrentWeek === 'function') plannerPrefetchCurrentWeek(); // chạy nền, không giữ loader
                 checkUpcomingPlannerNotifications();
                 // Đợi thêm cả ảnh nền tuỳ chỉnh (nếu có) tải xong trước khi tắt loader.
                 await Promise.race([window._customBgReadyPromise, new Promise((r) => setTimeout(r, 4000))]);
