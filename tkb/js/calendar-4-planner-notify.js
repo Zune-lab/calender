@@ -358,7 +358,7 @@ async function checkTodayPlannerBlocks() {
 
     const todayStr = fmtLocalDate(new Date());
     const { data, error } = await plannerPlansRead(todayStr, todayStr)
-        .select('id, title, start_min, end_min, is_done')
+        .select('id, title, start_min, end_min, is_done, notify_lead_min')
         .eq('user_id', currentUser.id)
         .eq('plan_date', todayStr);
     if (error || !data) return;
@@ -448,14 +448,14 @@ async function checkUpcomingPlannerNotifications(data, todayStr) {
     if (!data) {
         todayStr = fmtLocalDate(now);
         const { data: fetched, error } = await plannerPlansRead(todayStr, todayStr)
-            .select('id, title, start_min, end_min, is_done')
+            .select('id, title, start_min, end_min, is_done, notify_lead_min')
             .eq('user_id', currentUser.id)
             .eq('plan_date', todayStr);
         if (error || !fetched) return;
         data = fetched;
     }
     const nowMin = now.getHours() * 60 + now.getMinutes();
-    const lead = getPlannerNotifLeadMin();
+    const defaultLead = getPlannerNotifLeadMin();
 
     const notified = plannerNotifiedSet();   // mốc "nhắc trước" đã xử lý
     const fired = plannerAlarmFiredSet();    // mốc "đúng giờ" đã xử lý
@@ -464,6 +464,7 @@ async function checkUpcomingPlannerNotifications(data, todayStr) {
     data.forEach(b => {
         if (b.is_done) return; // đã xong thì khỏi báo
         const minsUntil = b.start_min - nowMin;
+        const lead = b.notify_lead_min ?? defaultLead; // việc có đặt riêng thì dùng số riêng
         const key = `${todayStr}_${b.id}`;
         const title = b.title || 'Việc chưa đặt tên';
         const tag = `evt_${key}`;

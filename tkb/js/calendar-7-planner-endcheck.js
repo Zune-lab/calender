@@ -14,7 +14,7 @@ async function plannerEndCheck(forced) {
     const nowMin = now.getHours() * 60 + now.getMinutes();
     // Lọc ngay trên server: phiên này chạy mỗi phút, không cần tải cả ngày về rồi mới lọc
     let query = plannerPlansRead(date, date)
-        .select('id, title, plan_date, start_min, end_min, color, priority')
+        .select('id, title, plan_date, start_min, end_min, color, priority, notify_lead_min')
         .eq('user_id', currentUser.id).eq('plan_date', date).eq('is_done', false);
     query = forced ? query.eq('id', forced.id) : query.gte('end_min', nowMin - 180).lte('end_min', nowMin);
     const { data, error } = await query;
@@ -52,7 +52,7 @@ function showEndCheck(p) {
             d.setDate(d.getDate() + 1);
             res = await sbClient.from('daily_plans').insert({
                 user_id: currentUser.id, plan_date: fmtLocalDate(d), title: p.title,
-                start_min: p.start_min, end_min: p.end_min, color: p.color, priority: p.priority,
+                start_min: p.start_min, end_min: p.end_min, color: p.color, priority: p.priority, notify_lead_min: p.notify_lead_min,
             });
         }
         if (res.error) {

@@ -97,7 +97,7 @@ async function planReminders(supabase: any, todayStr: string, nowMin: number) {
     const tomorrowStr = addDaysStr(todayStr, 1);
     // planner_plans() = việc thật + các ngày bung ra từ luật lặp (bảng plan_series, 1 dòng/chuỗi; view nằm ở schema planner)
     const { data: plans, error } = await supabase.rpc("planner_plans", { p_from: todayStr, p_to: tomorrowStr })
-        .select("id, user_id, title, start_min, plan_date, push_notified, push_alarm_notified, series_id")
+        .select("id, user_id, title, start_min, plan_date, push_notified, push_alarm_notified, series_id, notify_lead_min")
         .eq("is_done", false).in("plan_date", [todayStr, tomorrowStr])
         .or("push_notified.eq.false,push_alarm_notified.eq.false");
     if (error) throw new Error("daily_plans: " + error.message);
@@ -124,7 +124,7 @@ async function planReminders(supabase: any, todayStr: string, nowMin: number) {
 
     for (const p of plans) {
         const minsLeft = (p.plan_date === todayStr ? p.start_min : p.start_min + 1440) - nowMin;
-        const lead = leads.get(p.user_id) ?? DEFAULT_LEAD_MIN;
+        const lead = p.notify_lead_min ?? leads.get(p.user_id) ?? DEFAULT_LEAD_MIN; // việc đặt riêng > cài đặt chung
         const subs = subsByUser.get(p.user_id) ?? [];
         const title = p.title || "Việc chưa đặt tên";
 

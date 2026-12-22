@@ -111,7 +111,21 @@
     // preloadThenApply, vì gắn crossOrigin có thể khiến ảnh KHÔNG tải được nếu server ảnh không
     // hỗ trợ CORS — trong khi dùng làm background CSS thuần thì không cần CORS gì cả). Nếu việc
     // đo thất bại vì bất kỳ lý do gì, coi như "không xác định" -> mặc định là ảnh tối (an toàn).
+    // Nhớ kết quả đo của ảnh ĐANG DÙNG: mỗi lần đổi theme có nhiều nơi cùng đo lại, mỗi lần đo là giải mã nguyên ảnh nền
+    // -> bấm đổi liên tục thì hàng loạt bản ảnh lớn nằm trong bộ nhớ cùng lúc (điện thoại dễ sập trang).
+    let measuredUrl = null;
+    const measured = new Map(); // topFraction -> Promise kết quả
     function measureImage(url, topFraction) {
+        if (url !== measuredUrl) { measuredUrl = url; measured.clear(); }
+        let result = measured.get(topFraction);
+        if (!result) {
+            result = decodeAndMeasure(url, topFraction);
+            measured.set(topFraction, result);
+            result.then((st) => { if (!st && url === measuredUrl) measured.delete(topFraction); }); // đo hỏng thì lần sau thử lại
+        }
+        return result;
+    }
+    function decodeAndMeasure(url, topFraction) {
         return new Promise((resolve) => {
             const img = new Image();
             img.crossOrigin = 'anonymous';

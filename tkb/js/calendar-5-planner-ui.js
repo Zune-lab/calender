@@ -326,7 +326,7 @@ async function plannerFetchWeek(weekStart) {
     const blocks = plannerEmptyWeekMaps(dates);
     (data || []).forEach(r => {
         if (!blocks[r.plan_date]) blocks[r.plan_date] = [];
-        blocks[r.plan_date].push({ id: r.id, title: r.title || '', start_min: r.start_min, end_min: r.end_min, color: r.color || PLANNER_COLORS[0], priority: r.priority || 'normal', is_done: !!r.is_done, series_id: r.series_id || null });
+        blocks[r.plan_date].push({ id: r.id, title: r.title || '', start_min: r.start_min, end_min: r.end_min, color: r.color || PLANNER_COLORS[0], priority: r.priority || 'normal', notify_lead_min: r.notify_lead_min ?? null, is_done: !!r.is_done, series_id: r.series_id || null });
     });
     const allDay = plannerEmptyWeekMaps(dates);
     (dueItems || []).forEach(item => {
@@ -470,7 +470,13 @@ async function loadPlannerBlocks() {
     }
     const hadData = !!cached || (_plannerRenderedKey === key && Object.values(plannerBlocksByDate).some(a => a.length));
 
-    const res = await plannerFetchWeek(weekStart);
+    // Trong lúc chờ tuần mới, khối việc đang trong suốt (.is-week-loading) -> mạng treo thì phải bỏ chờ, không để "tàng hình" mãi
+    let timer = 0;
+    const res = await Promise.race([
+        plannerFetchWeek(weekStart),
+        new Promise((resolve) => { timer = window.setTimeout(() => resolve({ error: { message: 'Quá thời gian chờ máy chủ' } }), 10000); }),
+    ]);
+    clearTimeout(timer);
     if (loadSeq !== _plannerLoadSeq) return; // đã có lần tải mới hơn (đổi tuần tiếp) -> bỏ kết quả cũ
 
     if (res.error) {

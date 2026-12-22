@@ -51,13 +51,51 @@ function plannerStopAutoScroll() {
     if (plannerAutoScrollRAF) { cancelAnimationFrame(plannerAutoScrollRAF); plannerAutoScrollRAF = null; }
 }
 
+// ---- Cảm ứng: phải NHẤN GIỮ mới kéo được, vuốt bình thường chỉ cuộn lưới (trước đây vuốt trúng việc là dời nó đi mất) ----
+const PLANNER_HOLD_MS = 350;
+const PLANNER_HOLD_SLOP = 10; // px ngón tay được phép rung khi đang giữ
+
+// onHold: giữ đủ lâu -> bắt đầu kéo. onTap(upEvent): chạm nhẹ. Vuốt (hoặc trình duyệt nhận là cuộn) -> không làm gì.
+function plannerTouchHold(e, onHold, onTap) {
+    const off = () => {
+        clearTimeout(timer);
+        window.removeEventListener('pointermove', move);
+        window.removeEventListener('pointerup', up);
+        window.removeEventListener('pointercancel', off);
+    };
+    const move = (ev) => {
+        if (ev.pointerId === e.pointerId && Math.hypot(ev.clientX - e.clientX, ev.clientY - e.clientY) > PLANNER_HOLD_SLOP) off();
+    };
+    const up = (ev) => { if (ev.pointerId === e.pointerId) { off(); onTap(ev); } };
+    const timer = setTimeout(() => {
+        off();
+        if (plannerDrag) return;
+        if (navigator.vibrate) navigator.vibrate(15);
+        onHold();
+    }, PLANNER_HOLD_MS);
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', up);
+    window.addEventListener('pointercancel', off);
+}
+// Đang kéo thì chặn cuộn. Phải gắn sẵn với passive:false trước khi ngón tay chạm thì iOS Safari mới cho chặn.
+document.addEventListener('touchmove', (e) => { if (plannerDrag && e.cancelable) e.preventDefault(); }, { passive: false });
+document.addEventListener('contextmenu', (e) => { if (/** @type {Element} */ (e.target).closest('#planner-week-tracks')) e.preventDefault(); });
+
 // ---- Tạo khối mới: kéo (hoặc chạm giữ + vuốt) trên 1 cột ngày trống ----
-function onPlannerTracksPointerDown(e) {
+function onPlannerTracksPointerDown(e, held) {
     if (e.target.closest('.planner-block')) return; // đã có handler riêng cho khối đang tồn tại
     if (e.button !== undefined && e.button !== 0) return;
     const col = e.target.closest('.planner-day-col');
     if (!col) return;
     if (plannerIsPastDate(col.dataset.date)) return; // ngày đã qua: không tạo việc mới
+    if (e.pointerType === 'touch' && !held) {
+        plannerTouchHold(e, () => onPlannerTracksPointerDown(e, true), (up) => {
+            onPlannerTracksPointerDown(e, true);
+            window.removeEventListener('pointerup', onPlannerTracksPointerUp);
+            onPlannerTracksPointerUp(up);
+        });
+        return;
+    }
     e.preventDefault();
 
     const rect = col.getBoundingClientRect();
@@ -133,11 +171,15 @@ function onPlannerTracksPointerUp(e) {
 }
 
 // ---- Kéo dời / co giãn khối đã có (kéo dọc = đổi giờ, kéo ngang khi "move" = đổi sang ngày khác) ----
-function onPlannerBlockPointerDown(e, blockId, dateStr, mode) {
+function onPlannerBlockPointerDown(e, blockId, dateStr, mode, held) {
     e.stopPropagation();
-    e.preventDefault();
     const block = (plannerBlocksByDate[dateStr] || []).find(b => b.id === blockId);
     if (!block) return;
+    if (e.pointerType === 'touch' && !held) {
+        plannerTouchHold(e, () => onPlannerBlockPointerDown(e, blockId, dateStr, mode, true), (up) => openPlannerEditor({ ...block, dateStr }, up));
+        return;
+    }
+    e.preventDefault();
     const col = document.getElementById(`planner-col-${plannerWeekDates().findIndex(d => fmtLocalDate(d) === dateStr)}`);
     if (!col) return;
     const rect = col.getBoundingClientRect();
@@ -287,6 +329,7 @@ function openPlannerEditor(block, e) {
     /** @type {HTMLInputElement} */ (endInput).value = plannerFmtHM(block.end_min);
     /** @type {HTMLInputElement} */ (titleInput).value = block.title || '';
     deleteBtn.style.display = block.id ? 'flex' : 'none';
+    /** @type {HTMLSelectElement} */ (document.getElementById('planner-editor-remind')).value = String(block.notify_lead_min ?? '');
 
     // Lặp lại: hiện cho việc mới và việc đơn lẻ; việc đã thuộc 1 chuỗi thì hiện ô "áp dụng cho các lần lặp sau"
     const repeatBox = document.getElementById('planner-editor-repeat');
@@ -577,7 +620,7 @@ async function plannerReSeries(draft, newDate, fields, rep) {
 async function plannerInsertSeries(seriesId, startStr, rule, until, fields) {
     return sbClient.from('plan_series').insert([{
         id: seriesId, user_id: currentUser.id, title: fields.title, start_min: fields.start, end_min: fields.end,
-        color: fields.color, priority: fields.priority, start_date: startStr, end_date: until, repeat_rule: rule
+        color: fields.color, priority: fields.priority, notify_lead_min: fields.notify_lead_min, start_date: startStr, end_date: until, repeat_rule: rule
     }]);
 }
 
@@ -633,6 +676,9 @@ async function savePlannerEditor() {
     const color = activeSwatch ? /** @type {HTMLElement} */ (activeSwatch).dataset.color : plannerEditingDraft.color;
     const priority = activePriorityBtn ? /** @type {HTMLElement} */ (activePriorityBtn).dataset.priority : (plannerEditingDraft.priority || 'normal');
     const draft = plannerEditingDraft;
+    const remindVal = /** @type {HTMLSelectElement} */ (document.getElementById('planner-editor-remind')).value;
+    const notify_lead_min = remindVal === '' ? null : Number(remindVal); // null = theo cài đặt chung
+    const remindChanged = notify_lead_min !== (draft.notify_lead_min ?? null);
     const dateInput = document.getElementById('planner-editor-date');
     const newDate = (dateInput && /^\d{4}-\d{2}-\d{2}$/.test(/** @type {HTMLInputElement} */ (dateInput).value)) ? /** @type {HTMLInputElement} */ (dateInput).value : draft.dateStr;
     const dateChanged = newDate !== draft.dateStr;
@@ -667,13 +713,13 @@ async function savePlannerEditor() {
 
     if (draft.id) {
         const local = (plannerBlocksByDate[draft.dateStr] || []).find(b => b.id === draft.id);
-        if (local) { local.title = title; local.color = color; local.start_min = start; local.end_min = end; local.priority = priority; }
+        if (local) { local.title = title; local.color = color; local.start_min = start; local.end_min = end; local.priority = priority; local.notify_lead_min = notify_lead_min; }
         if (dateChanged && local) { // đổi sang ngày khác -> dời khối sang mảng của ngày mới (nếu ngày đó đang hiện)
             plannerBlocksByDate[draft.dateStr] = (plannerBlocksByDate[draft.dateStr] || []).filter(b => b.id !== draft.id);
             if (plannerBlocksByDate[newDate]) plannerBlocksByDate[newDate].push(local);
         }
         renderPlannerBlocks();
-        const updatePayload = { title, color, start_min: start, end_min: end, priority };
+        const updatePayload = { title, color, start_min: start, end_min: end, priority, notify_lead_min };
         if (dateChanged) updatePayload.plan_date = newDate;
         const { error } = await plannerPlanUpdate(draft.id, updatePayload);
         if (error) {
@@ -683,13 +729,13 @@ async function savePlannerEditor() {
             return;
         }
         if (seriesRepeat) { // đổi kiểu lặp: chuỗi mới (mang cả tên/màu/giờ vừa sửa) bắt đầu đúng từ ô này, nên không cần ô "áp dụng cho các lần sau"
-            await plannerReSeries(draft, newDate, { title, start, end, color, priority }, seriesRepeat);
+            await plannerReSeries(draft, newDate, { title, start, end, color, priority, notify_lead_min }, seriesRepeat);
             return;
         }
         if (draft.series_id && /** @type {HTMLInputElement} */ (document.getElementById('planner-apply-series')).checked) {
             // Áp thay đổi (tên/màu/giờ/mức ưu tiên — KHÔNG đổi ngày) cho mọi lần lặp SAU việc này; trigger DB tự reset cờ báo nếu giờ đổi
             const { error: seriesErr } = await sbClient.rpc('plan_series_edit_following', {
-                p_series: draft.series_id, p_after: draft.dateStr, p_title: title, p_color: color, p_start: start, p_end: end, p_priority: priority
+                p_series: draft.series_id, p_after: draft.dateStr, p_title: title, p_color: color, p_start: start, p_end: end, p_priority: priority, p_lead: notify_lead_min
             });
             if (seriesErr) {
                 console.error('[Planner] Lỗi cập nhật các lần lặp sau:', seriesErr.message);
@@ -703,7 +749,7 @@ async function savePlannerEditor() {
                 const seriesId = plannerNewSeriesId();
                 // việc đã có sẵn thành lần đầu của chuỗi (dòng thật, nên giữ nguyên trạng thái xong/báo), các ngày sau do luật tự bung ra
                 const { error: headErr } = await sbClient.from('daily_plans').update({ series_id: seriesId }).eq('id', draft.id).eq('user_id', currentUser.id);
-                const { error: repErr } = headErr ? { error: headErr } : await plannerInsertSeries(seriesId, newDate, repRule, repUntil, { title, start, end, color, priority });
+                const { error: repErr } = headErr ? { error: headErr } : await plannerInsertSeries(seriesId, newDate, repRule, repUntil, { title, start, end, color, priority, notify_lead_min });
                 if (repErr) {
                     console.error('[Planner] Lỗi tạo việc lặp lại:', repErr.message);
                     if (!headErr) await sbClient.from('daily_plans').update({ series_id: null }).eq('id', draft.id).eq('user_id', currentUser.id);
@@ -717,13 +763,13 @@ async function savePlannerEditor() {
                 return;
             }
         }
-        if (dateChanged || start !== draft.start_min) plannerClearNotifiedFor(draft.dateStr, draft.id); // chỉ khi giờ/ngày đổi mới cho báo lại
+        if (dateChanged || remindChanged || start !== draft.start_min) plannerClearNotifiedFor(draft.dateStr, draft.id); // chỉ khi giờ/ngày đổi mới cho báo lại
         if (dateChanged && !plannerBlocksByDate[newDate]) await plannerShowWeekOf(newDate); // ngày mới ngoài tuần đang xem -> nhảy tới đó
     } else {
         const { dates: repeatDates, rule: repeatRule, until: repeatUntil } = plannerRepeatDatesFor(newDate);
         if (repeatDates.length > 1 && repeatRule) {
             const seriesId = plannerNewSeriesId();
-            const { error: repErr } = await plannerInsertSeries(seriesId, newDate, repeatRule, repeatUntil, { title, start, end, color, priority });
+            const { error: repErr } = await plannerInsertSeries(seriesId, newDate, repeatRule, repeatUntil, { title, start, end, color, priority, notify_lead_min });
             if (repErr) {
                 console.error('[Planner] Lỗi tạo việc lặp lại:', repErr.message);
                 if (typeof showAlert === 'function') showAlert('Không tạo được việc lặp lại. Vui lòng thử lại.', 'Lỗi kết nối');
@@ -737,7 +783,7 @@ async function savePlannerEditor() {
         }
         const { data, error } = await sbClient.from('daily_plans').insert([{
             user_id: currentUser.id, plan_date: newDate, title,
-            start_min: start, end_min: end, color, priority
+            start_min: start, end_min: end, color, priority, notify_lead_min
         }]).select().single();
         if (error) {
             console.error('[Planner] Lỗi tạo việc mới:', error.message);
@@ -750,7 +796,7 @@ async function savePlannerEditor() {
             await plannerShowWeekOf(newDate);
             plannerScrollToMinute(start, { smooth: false });
         } else {
-            plannerBlocksByDate[newDate].push({ id: data.id, title: data.title, start_min: data.start_min, end_min: data.end_min, color: data.color, priority: data.priority || 'normal', is_done: !!data.is_done });
+            plannerBlocksByDate[newDate].push({ id: data.id, title: data.title, start_min: data.start_min, end_min: data.end_min, color: data.color, priority: data.priority || 'normal', notify_lead_min: data.notify_lead_min, is_done: !!data.is_done });
             renderPlannerBlocks();
             plannerScrollToMinute(start, { ifHidden: true, smooth: true });
         }

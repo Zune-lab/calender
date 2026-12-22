@@ -24,7 +24,7 @@ body {
     background-position: center;
     background-size: cover;
     background-repeat: no-repeat;
-    transition: background-image var(--duration-normal) var(--ease-standard), background-color var(--duration-normal) var(--ease-standard);
+    transition: background-color var(--duration-normal) var(--ease-standard);
 }
 
 /* ---------- TOPBAR ---------- */

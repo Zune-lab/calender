@@ -80,7 +80,7 @@ body {
     width: 100%; overflow: hidden;
     background-position: center;
     background-size: cover;
-    transition: background-image 0.5s ease-in-out, background-color 0.5s ease;
+    transition: background-color 0.5s ease; /* KHÔNG chuyển mượt background-image: nền mặc định có 5-6 lớp ảnh, đổi theme liên tục làm trình duyệt chồng nhiều lớp pha trộn rồi sập */
 }
 
 .auth-ambient-bg { position: absolute; width: 100%; height: 100%; z-index: -1; pointer-events: none; overflow: hidden; }

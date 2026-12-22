@@ -156,6 +156,9 @@ document.addEventListener('DOMContentLoaded', () => {
         // Đổi công tắc thủ công -> luôn thoát khỏi chế độ "Theo giao diện hệ thống" (nếu đang
         // bật), vì người dùng vừa tự chọn rõ ràng 1 theme cụ thể.
         themeToggle.addEventListener('change', function() {
+            // Mỗi lần đổi là vẽ lại toàn bộ nền + lớp kính (nặng trên iPhone) -> khoá ngắn, vẽ xong mới cho bấm tiếp
+            themeToggle.style.pointerEvents = 'none';
+            setTimeout(() => { themeToggle.style.pointerEvents = ''; }, 900);
             if (themeSystemToggle) /** @type {HTMLInputElement} */ (themeSystemToggle).checked = false;
             setThemePreference(/** @type {HTMLInputElement} */ (this).checked ? 'light' : 'dark');
         });
