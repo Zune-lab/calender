@@ -309,14 +309,20 @@ async function onPlannerBlockPointerUp(e) {
 const plannerExtraBoxes = () => /** @type {HTMLInputElement[]} */ ([...document.querySelectorAll('#planner-editor-extra input')]);
 
 // draft.extraLoaded: chỉ ghi khi đã đọc được (hoặc việc mới) để không xoá nhầm mốc đã lưu
+// null = đọc lỗi (khác với [] = không có mốc nào)
+async function plannerReadExtra(refId) {
+    const { data, error } = await sbClient.from('planner_extra_remind').select('mins').eq('user_id', currentUser.id).eq('ref_id', refId);
+    return error ? null : (data?.[0]?.mins ?? []);
+}
+
 async function plannerLoadExtra(draft) {
     plannerExtraBoxes().forEach((b) => { b.checked = false; b.disabled = !!draft.id; });
     draft.extraLoaded = !draft.id;
+    draft.extraMins = [];
     if (!draft.id) return;
-    const { data, error } = await sbClient.from('planner_extra_remind').select('mins')
-        .eq('user_id', currentUser.id).eq('ref_id', draft.series_id || draft.id);
-    if (error || plannerEditingDraft !== draft) return;
-    const mins = (data && data[0] && data[0].mins) || [];
+    const mins = await plannerReadExtra(draft.series_id || draft.id);
+    if (!mins || plannerEditingDraft !== draft) return;
+    draft.extraMins = mins;
     plannerExtraBoxes().forEach((b) => { b.checked = mins.includes(Number(b.value)); b.disabled = false; });
     draft.extraLoaded = true;
 }
@@ -711,7 +717,8 @@ async function savePlannerEditor() {
     const notify_lead_min = remindVal === '' ? null : Number(remindVal); // null = theo cài đặt chung
     const remindChanged = notify_lead_min !== (draft.notify_lead_min ?? null);
     // Đọc trước khi đóng popup; null = chưa đọc được mốc cũ -> không ghi đè
-    const extra = draft.extraLoaded ? plannerExtraBoxes().filter((b) => b.checked).map((b) => Number(b.value)) : null;
+    let extra = draft.extraLoaded ? plannerExtraBoxes().filter((b) => b.checked).map((b) => Number(b.value)) : null;
+    const extraChanged = !!extra && String(extra) !== String(draft.extraMins);
     const dateInput = document.getElementById('planner-editor-date');
     const newDate = (dateInput && /^\d{4}-\d{2}-\d{2}$/.test(/** @type {HTMLInputElement} */ (dateInput).value)) ? /** @type {HTMLInputElement} */ (dateInput).value : draft.dateStr;
     const dateChanged = newDate !== draft.dateStr;
@@ -761,7 +768,9 @@ async function savePlannerEditor() {
             loadPlannerBlocks();
             return;
         }
-        if (extra) await plannerSaveExtra(draft.series_id || draft.id, extra); // lưu trước khi tách chuỗi
+        if (extraChanged) await plannerSaveExtra(draft.series_id || draft.id, extra); // lưu trước khi tách chuỗi
+        // Đóng popup trước khi đọc xong mốc cũ mà lại sắp tạo chuỗi mới -> đọc lại để mang theo
+        if (!extra && (seriesRepeat || !draft.series_id)) extra = await plannerReadExtra(draft.series_id || draft.id);
         if (seriesRepeat) { // đổi kiểu lặp: chuỗi mới (mang cả tên/màu/giờ vừa sửa) bắt đầu đúng từ ô này, nên không cần ô "áp dụng cho các lần sau"
             await plannerReSeries(draft, newDate, { title, start, end, color, priority, notify_lead_min, extra }, seriesRepeat);
             return;
