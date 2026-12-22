@@ -3,10 +3,10 @@
 // pg_cron gọi Edge Function này MỖI PHÚT (xem supabase/push_setup.sql). Toàn bộ thông báo chạy PHÍA SERVER nên nhận được
 // kể cả khi app/trình duyệt đã tắt hẳn — người dùng KHÔNG cần mở app:
 //   1) Báo trước N phút cho việc trong Kế Hoạch Ngày (N = user_settings.notif_lead_min, mặc định 5)
-//   2) Chuông "⏰ Đến giờ" đúng giờ bắt đầu
-//   3) Báo HẠN cho Ghi chú/Công việc (và việc kế hoạch các ngày sau) theo mức ưu tiên: 1 lần khi vào cửa sổ báo trước + 1 lần đúng ngày hạn
+//   2) Chuông "⏰ Đến giờ" đúng giờ bắt đầu (cùng tag với mốc 1 -> thay thế, không chồng 2 thông báo)
+//   3) Báo HẠN cho Ghi chú/Công việc theo mức ưu tiên: 1 lần khi vào cửa sổ báo trước + 1 lần đúng ngày hạn
 // Ngoài ra: POST {"test": true} kèm JWT người dùng -> gửi 1 thông báo thử tới thiết bị của chính người đó (nút "Gửi thử" ở Cài đặt).
-// Tag thông báo trùng với client (planner_<id>, alarm_<ngày>_<id>, detail_..., plan_...) nên nếu app đang mở thì chỉ hiện 1 thông báo.
+// Tag thông báo trùng với client (evt_<ngày>_<id>, detail_...) nên nếu app đang mở thì chỉ hiện 1 thông báo.
 // =========================================================
 
 import { createClient } from "npm:@supabase/supabase-js@2";
@@ -128,27 +128,27 @@ async function planReminders(supabase: any, todayStr: string, nowMin: number) {
         const subs = subsByUser.get(p.user_id) ?? [];
         const title = p.title || "Việc chưa đặt tên";
 
-        // Báo trước: trong cửa sổ [0, lead] phút. Đã trễ giờ (minsLeft<0) mà chưa báo -> bỏ qua, chỉ đánh dấu (chuông đúng giờ lo).
-        if (!leadSent(p)) {
-            if (minsLeft < 0) leadDone.push(p);
-            else if (minsLeft <= lead) {
-                if (!subs.length) leadDone.push(p);
+        // MỖI VIỆC CHỈ 1 THÔNG BÁO TẠI MỖI THỜI ĐIỂM (giống Google Calendar). Cả "nhắc trước" và "đúng giờ" dùng chung tag evt_<ngày>_<id>
+        // (cùng tag với client) nên cái sau thay thế cái trước. Cả hai mốc cùng đến hạn (cron trễ nhịp) thì chỉ gửi mốc mới nhất.
+        const tag = `evt_${p.plan_date}_${p.id}`;
+        if (minsLeft <= 0) {
+            // Đã tới / qua giờ: mốc "nhắc trước" không còn nghĩa -> chỉ đánh dấu, không gửi bù.
+            if (!leadSent(p)) leadDone.push(p);
+            // Chuông đúng giờ: cho phép trễ tối đa 5 phút.
+            if (!alarmSent(p)) {
+                if (minsLeft < -5 || !subs.length) alarmDone.push(p);
                 else {
-                    const body = minsLeft > 0 ? `Còn ${minsLeft} phút nữa tới giờ — bắt đầu lúc ${hm(p.start_min)}` : `Đã tới giờ (${hm(p.start_min)})`;
-                    const o = await sendToSubs(supabase, subs, { title, body, tag: `planner_${p.id}` }, 600);
+                    const o = await sendToSubs(supabase, subs, { title: "⏰ Đến giờ: " + title, body: `Bắt đầu lúc ${hm(p.start_min)}`, tag }, 600);
                     sent += o.delivered;
-                    if (o.delivered > 0 || !o.transient) leadDone.push(p);
+                    if (o.delivered > 0 || !o.transient) alarmDone.push(p);
                 }
             }
-        }
-        // Chuông đúng giờ: cho phép trễ tối đa 5 phút (cron bị trễ nhịp). Tag giống client để không hiện 2 lần.
-        if (!alarmSent(p) && minsLeft <= 0) {
-            if (minsLeft < -5 || !subs.length) alarmDone.push(p);
+        } else if (!leadSent(p) && minsLeft <= lead) {
+            if (!subs.length) leadDone.push(p);
             else {
-                const o = await sendToSubs(supabase, subs,
-                    { title: "⏰ Đến giờ: " + title, body: `Bắt đầu lúc ${hm(p.start_min)}`, tag: `alarm_${p.plan_date}_${p.id}` }, 600);
+                const o = await sendToSubs(supabase, subs, { title, body: `Còn ${minsLeft} phút nữa — bắt đầu lúc ${hm(p.start_min)}`, tag }, 600);
                 sent += o.delivered;
-                if (o.delivered > 0 || !o.transient) alarmDone.push(p);
+                if (o.delivered > 0 || !o.transient) leadDone.push(p);
             }
         }
     }
@@ -201,14 +201,11 @@ type Pending = { userId: string; key: string; title: string; body: string };
 
 async function deadlineReminders(supabase: any, todayStr: string) {
     const horizon = addDaysStr(todayStr, MAX_LEAD_DAYS);
-    const [det, pl] = await Promise.all([
+    const [det] = await Promise.all([
         supabase.from("subject_details").select("id, user_id, type, content, priority, due_date")
             .eq("status", "upcoming").gte("due_date", todayStr).lte("due_date", horizon),
-        supabase.from("daily_plans").select("id, user_id, title, priority, plan_date, series_id")
-            .eq("is_done", false).gt("plan_date", todayStr).lte("plan_date", horizon),
     ]);
     if (det.error) throw new Error("subject_details: " + det.error.message);
-    if (pl.error) throw new Error("daily_plans(hạn): " + pl.error.message);
 
     const pending: Pending[] = [];
     for (const d of det.data ?? []) {
@@ -222,16 +219,6 @@ async function deadlineReminders(supabase: any, todayStr: string) {
             key: `detail_${due}_${d.id}_${days === 0 ? "due" : "lead"}`,
             title: `${label}: ${d.content || "(không có nội dung)"}`,
             body: days === 0 ? `Hôm nay là hạn chót! (${info.label})` : `Còn ${days} ngày nữa tới hạn — ${info.label}`,
-        });
-    }
-    for (const p of pl.data ?? []) {
-        if (p.series_id) continue; // việc lặp là thói quen: không báo "Còn N ngày nữa" cho từng lần (đã có báo trước + chuông đúng giờ trong ngày)
-        const days = dayDiff(p.plan_date, todayStr);
-        const info = prio(p.priority);
-        if (days <= 0 || days > info.leadDays) continue;
-        pending.push({
-            userId: p.user_id, key: `plan_${p.plan_date}_${p.id}_lead`,
-            title: `Kế hoạch: ${p.title || "Việc chưa đặt tên"}`, body: `Còn ${days} ngày nữa — ${info.label}`,
         });
     }
     if (!pending.length) return { sent: 0 };

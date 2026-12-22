@@ -1,0 +1,40 @@
+/* Kính lỏng kiểu iOS: nhòe + tăng bão hoà phía sau, viền bắt sáng, vệt bóng trên mặt kính.
+   Chỉ áp cho các mảng NỔI (thanh điều hướng, thẻ, hộp thoại) và không lồng nhau, để máy yếu đỡ phải tính blur chồng.
+   Nạp SAU default-bg.css. */
+html body {
+    --lg-tint: rgba(14, 34, 29, 0.42);
+    --lg-sheen: linear-gradient(135deg, rgba(255,255,255,0.20), rgba(255,255,255,0.04) 38%, rgba(255,255,255,0) 62%, rgba(255,255,255,0.10));
+    --lg-edge: inset 0 1px 1px rgba(255,255,255,0.55), inset 0 -1px 1px rgba(255,255,255,0.18), inset 0 0 18px rgba(255,255,255,0.07), 0 10px 30px rgba(0,0,0,0.28);
+    --lg-blur: blur(18px) saturate(180%) brightness(1.08);
+}
+html body.light-mode {
+    --lg-tint: rgba(255, 255, 255, 0.45);
+    --lg-sheen: linear-gradient(135deg, rgba(255,255,255,0.75), rgba(255,255,255,0.15) 38%, rgba(255,255,255,0) 62%, rgba(255,255,255,0.45));
+    --lg-edge: inset 0 1px 1px #fff, inset 0 -1px 1px rgba(255,255,255,0.8), inset 0 0 18px rgba(255,255,255,0.35), 0 10px 30px rgba(30,60,110,0.16);
+}
+
+html body :is(.mobile-bottom-nav.glass-panel-3d, .widget-box, .profile-card, .shortcut-btn, .back-btn,
+              .popup-panel.glass-panel-3d, .custom-dialog-box, .planner-editor-inner.glass-panel-3d, .auth-overlay .auth-panel),
+html body .desktop-environment .dashboard-topbar::before {
+    background: var(--lg-sheen), var(--lg-tint) !important;
+    border: 1px solid rgba(255,255,255,0.28) !important;
+    box-shadow: var(--lg-edge) !important;
+    -webkit-backdrop-filter: var(--lg-blur) !important;
+    backdrop-filter: var(--lg-blur) !important;
+}
+/* Hộp thoại nhiều chữ: đục hơn để dễ đọc */
+html body :is(.popup-panel.glass-panel-3d, .custom-dialog-box, .planner-editor-inner.glass-panel-3d) { --lg-tint: rgba(14, 24, 24, 0.72); }
+html body.light-mode :is(.popup-panel.glass-panel-3d, .custom-dialog-box, .planner-editor-inner.glass-panel-3d) { --lg-tint: rgba(255, 255, 255, 0.74); }
+html body .mobile-bottom-nav.glass-panel-3d { border-radius: 999px !important; }
+html body .mobile-bottom-nav button.active { border-radius: 999px; box-shadow: inset 0 1px 1px rgba(255,255,255,0.5), inset 0 0 10px rgba(255,255,255,0.12); }
+
+/* Trình duyệt không có backdrop-filter, hoặc người dùng bật "Giảm độ trong suốt": nền gần đặc */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    html body { --lg-tint: rgba(14, 34, 29, 0.94); }
+    html body.light-mode { --lg-tint: rgba(255, 255, 255, 0.95); }
+}
+@media (prefers-reduced-transparency: reduce) {
+    html body, html body.light-mode { --lg-blur: none; }
+    html body { --lg-tint: rgba(14, 34, 29, 0.95); }
+    html body.light-mode { --lg-tint: rgba(255, 255, 255, 0.96); }
+}

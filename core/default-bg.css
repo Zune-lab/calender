@@ -1,22 +1,33 @@
 /* Nền mặc định khi CHƯA đặt ảnh: sáng = vở ô ly (ô nhỏ + ô lớn + lề đỏ), tối = bảng xanh phấn trắng.
    Ảnh tuỳ chỉnh được gán inline dạng url -> :not([style*="url"]) tự nhường chỗ. */
+/* Mỗi trang/tab một bộ hình riêng (sinh bằng scripts/gen-doodles.js) */
+html body { --doodle-dark: url("../assets/doodle/home-dark.webp"); --doodle-light: url("../assets/doodle/home-light.svg"); }
+html body[data-page="profile"] { --doodle-dark: url("../assets/doodle/profile-dark.webp"); --doodle-light: url("../assets/doodle/profile-light.svg"); }
+html body:has(#tab-timetable.active) { --doodle-dark: url("../assets/doodle/timetable-dark.webp"); --doodle-light: url("../assets/doodle/timetable-light.svg"); }
+html body:has(#tab-exams.active) { --doodle-dark: url("../assets/doodle/exams-dark.webp"); --doodle-light: url("../assets/doodle/exams-light.svg"); }
+html body:has(#tab-planner.active) { --doodle-dark: url("../assets/doodle/planner-dark.webp"); --doodle-light: url("../assets/doodle/planner-light.svg"); }
+html body:has(#tab-settings.active) { --doodle-dark: url("../assets/doodle/settings-dark.webp"); --doodle-light: url("../assets/doodle/settings-light.svg"); }
+
 html body:not([style*="url"]),
 html body:not([style*="url"]) .auth-overlay {
     background-color: #12352b;
     background-image:
-        url("../assets/doodle-dark.svg"),
+        var(--doodle-dark),
         linear-gradient(rgba(255,255,255,0.13) 1px, transparent 1px),
         linear-gradient(90deg, rgba(255,255,255,0.13) 1px, transparent 1px),
         linear-gradient(rgba(255,255,255,0.05) 1px, transparent 1px),
         linear-gradient(90deg, rgba(255,255,255,0.05) 1px, transparent 1px) !important;
     background-size: 400px 640px, 40px 40px, 40px 40px, 8px 8px, 8px 8px !important;
-    background-attachment: fixed;
+}
+/* Nền cố định chỉ trên máy có chuột: trên cảm ứng nó buộc vẽ lại cả trang khi cuộn */
+@media (hover: hover) and (pointer: fine) {
+    html body:not([style*="url"]) { background-attachment: fixed; }
 }
 html body.light-mode:not([style*="url"]),
 html body.light-mode:not([style*="url"]) .auth-overlay {
     background-color: #fbfcff;
     background-image:
-        url("../assets/doodle-light.svg"),
+        var(--doodle-light),
         linear-gradient(90deg, transparent 6px, #e5484d 6px 8px, transparent 8px),
         linear-gradient(rgba(45,100,200,0.34) 1px, transparent 1px),
         linear-gradient(90deg, rgba(45,100,200,0.34) 1px, transparent 1px),
@@ -39,6 +50,20 @@ html body.light-mode:not([style*="url"]) :is(.tab-pane, .main-glass-dashboard, .
 }
 @media (min-width: 761px) {
     html body:not([style*="url"]) .desktop-environment .main-glass-dashboard { background: var(--panel) !important; }
+}
+
+/* Màn đăng nhập: cảnh riêng, không lặp */
+html body:not([style*="url"]) .auth-overlay {
+    background-image: url("../assets/doodle/auth-sky-dark.webp"), url("../assets/doodle/auth-gate-dark.webp"), linear-gradient(rgba(255,255,255,0.13) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.13) 1px, transparent 1px) !important;
+    background-size: 400px 130px, 340px 157px, 40px 40px, 40px 40px !important;
+    background-position: center top, center bottom, 0 0, 0 0;
+    background-repeat: no-repeat, no-repeat, repeat, repeat;
+}
+html body.light-mode:not([style*="url"]) .auth-overlay {
+    background-image: url("../assets/doodle/auth-sky-light.svg"), url("../assets/doodle/auth-gate-light.svg"), linear-gradient(rgba(45,100,200,0.22) 1px, transparent 1px), linear-gradient(90deg, rgba(45,100,200,0.22) 1px, transparent 1px) !important;
+    background-size: 400px 130px, 340px 157px, 40px 40px, 40px 40px !important;
+    background-position: center top, center bottom, 0 0, 0 0;
+    background-repeat: no-repeat, no-repeat, repeat, repeat;
 }
 
 body .ambient-bg { display: none; }

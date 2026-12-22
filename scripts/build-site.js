@@ -13,7 +13,8 @@ const ENTRIES = [
     'assets', 'core', 'home', 'profile', 'tkb', 'vendor',
 ];
 // Thư viện nặng chỉ nạp khi cần (loadScriptOnce) -> không precache để lần cài app đầu không tải thêm ~1 MB.
-const LAZY_VENDOR = new Set(['vendor/xlsx.full.min.js', 'vendor/html2canvas-pro.min.js']);
+// Font latin-ext chỉ cần khi có ký tự hiếm (không phải tiếng Việt) -> cũng tải khi cần.
+const LAZY_VENDOR = new Set(['vendor/xlsx.full.min.js', 'vendor/html2canvas-pro.min.js', 'vendor/fonts/inter-latin-ext-wght-normal.woff2']);
 
 function walk(dir) {
     return fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) =>

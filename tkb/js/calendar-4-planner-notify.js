@@ -341,6 +341,7 @@ function startPlannerNotifPolling() {
         checkUpcomingDeadlineNotifications(); // MỤC 3: thông báo theo Hạn (ngày)
     });
     plannerNotifTimer = setInterval(checkTodayPlannerBlocks, PLANNER_NOTIF_POLL_MS);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) checkTodayPlannerBlocks(); }); // quay lại tab: kiểm tra bù ngay
     // Thông báo theo HẠN (ngày) chỉ cần kiểm tra thưa: mỗi key chỉ bắn 1 lần/ngày, trước đây 2 truy vấn
     // Supabase mỗi 30 giây (~5.700 lượt/ngày/tab) cho kết quả gần như không đổi.
     plannerDeadlineTimer = setInterval(checkUpcomingDeadlineNotifications, PLANNER_DEADLINE_POLL_MS);
@@ -352,6 +353,8 @@ function startPlannerNotifPolling() {
 // không cần thiết. Query 1 lần ở đây, rồi truyền thẳng data cho cả 2 hàm logic bên dưới.
 async function checkTodayPlannerBlocks() {
     if (!plannerCanNotify()) return;
+    // Tab đang ẩn: server (planner-push-cron) đã gửi push nên không hỏi database mỗi 30 giây vô ích
+    if (document.hidden) return;
 
     const todayStr = fmtLocalDate(new Date());
     const { data, error } = await plannerPlansRead(todayStr, todayStr)
@@ -360,8 +363,7 @@ async function checkTodayPlannerBlocks() {
         .eq('plan_date', todayStr);
     if (error || !data) return;
 
-    checkUpcomingPlannerNotifications(data, todayStr);
-    checkPlannerAlarmArrival(data, todayStr);
+    checkUpcomingPlannerNotifications(data, todayStr); // 1 hàm duy nhất lo cả "nhắc trước" lẫn "đúng giờ"
 }
 
 function stopPlannerNotifPolling() {
@@ -425,36 +427,6 @@ function playPlannerAlarmSound() {
     });
 }
 
-// Kiểm tra mọi việc hôm nay xem có việc nào VỪA ĐIỂM đúng giờ bắt đầu chưa (cho phép trễ tối đa
-// 1 phút so với lúc poll thực sự chạy, vì poll cách nhau 30s — đủ để không bỏ lỡ mốc chính xác
-// dù JS timer có thể trôi vài giây). Chỉ báo ĐÚNG 1 LẦN mỗi việc/ngày.
-async function checkPlannerAlarmArrival(data, todayStr) {
-    if (!plannerCanNotify()) return;
-
-    const now = new Date();
-    const nowMin = now.getHours() * 60 + now.getMinutes();
-
-    const fired = plannerAlarmFiredSet();
-    let changed = false;
-
-    data.forEach(b => {
-        if (b.is_done) return; // việc đã tick xong rồi thì khỏi báo thức nữa
-        const key = `${todayStr}_${b.id}`;
-        if (nowMin >= b.start_min && nowMin <= b.start_min + 5 && !fired.has(key)) { // 5 phút: tab nền bị giãn timer, cửa sổ 1 phút hay trượt mất; `fired` đảm bảo chỉ 1 lần
-            plannerShowNotification('⏰ Đến giờ: ' + (b.title || 'Việc chưa đặt tên'), {
-                body: `Bắt đầu lúc ${plannerFmtHM(b.start_min)}`,
-                tag: 'alarm_' + key,
-                requireInteraction: true, // giữ nguyên trên màn hình tới khi người dùng bấm tắt, giống báo thức thật
-            });
-            playPlannerAlarmSound();
-            fired.add(key);
-            changed = true;
-        }
-    });
-
-    if (changed) plannerSaveAlarmFiredSet(fired);
-}
-
 function plannerClearNotifiedFor(dateStr, id) {
     const set = plannerNotifiedSet();
     if (set.delete(`${dateStr}_${id}`)) plannerSaveNotifiedSet(set);
@@ -464,14 +436,15 @@ function plannerClearNotifiedFor(dateStr, id) {
     if (alarmSet.delete(`${dateStr}_${id}`)) plannerSaveAlarmFiredSet(alarmSet);
 }
 
+// MỖI VIỆC CHỈ CÓ 1 THÔNG BÁO TẠI MỖI THỜI ĐIỂM (giống Google Calendar): 1 lần "nhắc trước N phút" rồi 1 lần "đúng giờ".
+// Cả hai dùng CHUNG 1 tag (evt_<ngày>_<id>) nên lần sau thay thế lần trước trong khay thông báo thay vì chất đống; cùng tag với
+// push từ server nên máy nào nhận cả hai nguồn vẫn chỉ thấy 1 thông báo. Nếu cả hai mốc cùng đến hạn (mở app trễ) thì chỉ báo mốc
+// mới nhất (đúng giờ) — không báo mốc cũ đã qua.
 async function checkUpcomingPlannerNotifications(data, todayStr) {
     if (!plannerCanNotify()) return;
 
     const now = new Date();
-    // 2 CHỖ GỌI KHÁC (đăng nhập xong, vừa lưu 1 việc mới) không có sẵn data để truyền vào —
-    // vẫn giữ khả năng tự query lấy data khi không được gọi kèm tham số, để không phải sửa lại
-    // 2 nơi đó. Chỉ khi gọi TỪ checkTodayPlannerBlocks() (vòng lặp poll mỗi 30s, tần suất cao
-    // nhất) mới thực sự tận dụng được data đã có sẵn, tránh query Supabase thừa.
+    // Một số nơi gọi không kèm data (vừa đăng nhập, vừa lưu 1 việc) -> tự query lấy.
     if (!data) {
         todayStr = fmtLocalDate(now);
         const { data: fetched, error } = await plannerPlansRead(todayStr, todayStr)
@@ -482,32 +455,40 @@ async function checkUpcomingPlannerNotifications(data, todayStr) {
         data = fetched;
     }
     const nowMin = now.getHours() * 60 + now.getMinutes();
+    const lead = getPlannerNotifLeadMin();
 
-    const notified = plannerNotifiedSet();
+    const notified = plannerNotifiedSet();   // mốc "nhắc trước" đã xử lý
+    const fired = plannerAlarmFiredSet();    // mốc "đúng giờ" đã xử lý
     let changed = false;
 
     data.forEach(b => {
-        if (b.is_done) return; // việc đã tick xong thì khỏi báo (chuông đúng giờ + cron server vốn đã bỏ qua, riêng nhánh này trước đây quên)
+        if (b.is_done) return; // đã xong thì khỏi báo
         const minsUntil = b.start_min - nowMin;
         const key = `${todayStr}_${b.id}`;
-        // Báo khi còn 0-5 phút nữa (kể cả khi vừa mới bắt đầu, phòng trường hợp máy đang tắt/app
-        // đang đóng đúng lúc mốc 5 phút trôi qua), và chỉ báo ĐÚNG 1 LẦN cho mỗi việc mỗi ngày.
-        if (minsUntil <= getPlannerNotifLeadMin() && minsUntil >= -1 && !notified.has(key)) {
-            const body = minsUntil > 0
-                ? `Còn ${minsUntil} phút nữa tới giờ — bắt đầu lúc ${plannerFmtHM(b.start_min)}`
-                : `Đã tới giờ (${plannerFmtHM(b.start_min)})`;
-            // tag giống push từ server (planner_<id>) -> nếu cả 2 cùng tới, trình duyệt thay thế nhau thay vì báo 2 lần
-            plannerShowNotification(b.title || 'Việc chưa đặt tên', { body, tag: `planner_${b.id}` });
+        const title = b.title || 'Việc chưa đặt tên';
+        const tag = `evt_${key}`;
+
+        if (minsUntil <= 0 && minsUntil >= -5 && !fired.has(key)) {
+            // Đúng giờ (cho trễ tối đa 5 phút vì tab nền bị giãn timer). Đánh dấu luôn mốc nhắc trước: không bao giờ báo "còn N phút" sau giờ bắt đầu.
+            plannerShowNotification('⏰ Đến giờ: ' + title, { body: `Bắt đầu lúc ${plannerFmtHM(b.start_min)}`, tag, requireInteraction: true });
+            playPlannerAlarmSound();
+            fired.add(key); notified.add(key);
+            changed = true;
+        } else if (minsUntil > 0 && minsUntil <= lead && !notified.has(key)) {
+            plannerShowNotification(title, { body: `Còn ${minsUntil} phút nữa — bắt đầu lúc ${plannerFmtHM(b.start_min)}`, tag });
             notified.add(key);
+            changed = true;
+        } else if (minsUntil < -5 && !notified.has(key)) {
+            notified.add(key); fired.add(key); // đã quá hạn báo: chỉ đánh dấu, không báo bù
             changed = true;
         }
     });
 
-    if (changed) plannerSaveNotifiedSet(notified);
+    if (changed) { plannerSaveNotifiedSet(notified); plannerSaveAlarmFiredSet(fired); }
 }
 
 // =========================================
-// MỤC 3: THÔNG BÁO THEO "HẠN" (NGÀY) DỰA TRÊN MỨC ƯU TIÊN
+// MỤC 3: THÔNG BÁO THEO "HẠN" (NGÀY) DỰA TRÊN MỨC ƯU TIÊN — chỉ cho Ghi chú/Công việc có đặt Hạn
 // Khác với checkUpcomingPlannerNotifications (báo theo PHÚT, cho việc có giờ cụ thể hôm nay),
 // hàm này báo theo NGÀY — áp dụng cho: (1) Ghi chú/Công việc có đặt "Hạn" (subject_details.due_date),
 // và (2) việc trong Kế Hoạch Ngày (daily_plans, dùng plan_date làm "hạn"). Số ngày báo trước tuỳ
@@ -547,33 +528,7 @@ async function checkUpcomingDeadlineNotifications() {
         });
     }
 
-    // (2) Việc trong Kế Hoạch Ngày — dùng plan_date làm "hạn". Chỉ cần xét trong vòng tối đa số
-    // ngày của mức ưu tiên cao nhất (hiện là 7 ngày) kể từ hôm nay.
-    const maxLeadDays = Math.max(...Object.values(PRIORITY_LEVELS).map(p => p.leadDays));
-    const futureLimit = new Date();
-    futureLimit.setDate(futureLimit.getDate() + maxLeadDays);
-    const { data: plans, error: plansErr } = await sbClient.from('daily_plans')
-        .select('id, title, plan_date, priority, series_id')
-        .eq('user_id', currentUser.id)
-        .eq('is_done', false) // việc đã xong không cần nhắc
-        .gte('plan_date', todayStr)
-        .lte('plan_date', fmtLocalDate(futureLimit));
-
-    if (!plansErr && plans) {
-        plans.forEach(item => {
-            if (item.series_id) return; // việc lặp: không báo "Còn N ngày nữa" cho từng lần (đã có báo trước + chuông đúng giờ trong ngày)
-            const daysUntil = daysBetweenDateStrings(todayStr, item.plan_date);
-            const leadDays = getPriorityInfo(item.priority).leadDays;
-            // Việc trong Kế Hoạch đã có báo theo PHÚT trong ngày -> ở đây chỉ báo 1 lần khi vào cửa sổ báo trước (không báo đúng ngày).
-            const key = `plan_${item.plan_date}_${item.id}_lead`;
-            if (daysUntil > 0 && daysUntil <= leadDays && !notified.has(key)) {
-                const body = `Còn ${daysUntil} ngày nữa — ${getPriorityInfo(item.priority).label}`;
-                plannerShowNotification(`Kế hoạch: ${item.title || 'Việc chưa đặt tên'}`, { body, tag: key });
-                notified.add(key);
-                changed = true;
-            }
-        });
-    }
+    // Việc trong Kế Hoạch Ngày KHÔNG còn báo "Còn N ngày nữa": việc có giờ chỉ nhắc trước N phút + đúng giờ (như Google Calendar).
 
     if (changed) deadlineSaveNotifiedSet(notified);
 }

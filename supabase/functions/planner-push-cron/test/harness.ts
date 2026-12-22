@@ -27,29 +27,33 @@ DB.subject_details = [
 DB.push_log = [];
 
 vn(7, 40); await call(); let s = take();
-ok(s.filter((x) => x.tag.startsWith('planner_') || x.tag.startsWith('alarm_')).length === 0, "07:40 (còn 20' > lead 15') chưa báo việc kế hoạch");
+ok(s.filter((x) => x.tag.startsWith('evt_')).length === 0, "07:40 (còn 20' > lead 15') chưa báo việc kế hoạch");
 vn(7, 46); await call(); s = take();
-ok(s.some((x) => x.tag === "planner_p1" && x.body.includes("Còn 14 phút")), "07:46 báo trước theo lead 15' của user (không phải 5')");
+ok(s.some((x) => x.tag === "evt_2026-11-02_p1" && x.body.includes("Còn 14 phút")), "07:46 báo trước theo lead 15' của user (không phải 5')");
 ok(!s.some((x) => x.tag.includes("p2")), "việc đã xong không bị báo");
-vn(7, 47); await call(); ok(take().filter((x) => x.tag === "planner_p1").length === 0, "07:47 không báo lặp");
+vn(7, 47); await call(); ok(take().filter((x) => x.tag.startsWith("evt_")).length === 0, "07:47 không báo lặp");
 vn(8, 1); await call(); s = take();
-ok(s.some((x) => x.tag === "alarm_2026-11-02_p1" && x.title.startsWith("⏰")), "08:01 chuông đúng giờ (trễ 1' vẫn trong 5')");
-vn(8, 2); await call(); ok(take().filter((x) => x.tag.startsWith("alarm_")).length === 0, "chuông không lặp");
+ok(s.some((x) => x.tag === "evt_2026-11-02_p1" && x.title.startsWith("⏰")), "08:01 chuông đúng giờ (trễ 1' vẫn trong 5'), cùng tag với nhắc trước -> thay thế, không chồng");
+ok(s.filter((x) => x.tag.startsWith("evt_")).length === 1, "08:01 chỉ 1 thông báo (không thêm \"Đã tới giờ\" thứ hai)");
+vn(8, 2); await call(); ok(take().filter((x) => x.tag.startsWith("evt_")).length === 0, "chuông không lặp");
 // báo hạn đã chạy từ 07:40 (khung ban ngày, mỗi 5') -> kiểm tra trên toàn bộ log
 vn(9, 0); await call(); take();
 const tags = all.map((x) => x.tag);
 ok(tags.includes("detail_2026-11-04_d1_lead"), "báo hạn việc ưu tiên cao còn 2 ngày");
 ok(tags.includes("detail_2026-11-02_d3_due"), "báo việc hạn hôm nay (due)");
 ok(!tags.some((t) => t.includes("d2")), "việc low còn 7 ngày (>3) chưa báo");
-ok(tags.includes("plan_2026-11-03_p3_lead"), "việc kế hoạch ngày mai (high) báo hạn");
-ok(tags.includes("plan_2026-11-05_p4_lead"), "việc kế hoạch 3 ngày tới (normal=5) báo hạn");
+ok(!tags.some((t) => t.startsWith("plan_")), "việc kế hoạch có giờ KHÔNG còn báo \"Còn N ngày nữa\" (chỉ nhắc trước + đúng giờ)");
 ok(tags.filter((t) => t === "detail_2026-11-04_d1_lead").length === 1, "mỗi mốc hạn chỉ gửi đúng 1 lần dù cron chạy nhiều lần");
 vn(9, 5); await call(); ok(take().filter((x) => x.tag.startsWith("detail_") || x.tag.startsWith("plan_")).length === 0, "09:05 không báo hạn lặp");
 vn(9, 1); await call(); take();
 vn(23, 0); DB.push_log = []; await call(); ok(take().filter((x) => x.tag.startsWith("detail_")).length === 0, "23:00 không báo hạn ban đêm");
+DB.daily_plans.push({ id: "p6", user_id: "u1", title: "Mở trễ", start_min: 1000, plan_date: "2026-11-02", is_done: false, push_notified: false, push_alarm_notified: false, priority: "normal" });
+vn(16, 40); await call(); take(); // đúng giờ 16:40 mà chưa từng báo trước: chỉ 1 thông báo
+vn(16, 40); DB.daily_plans.find((x) => x.id === "p6").push_alarm_notified = false; DB.daily_plans.find((x) => x.id === "p6").push_notified = false;
+vn(16, 41); await call(); s = take(); ok(s.filter((x) => x.tag === "evt_2026-11-02_p6").length <= 1, "cả 2 mốc cùng đến hạn -> tối đa 1 thông báo");
 // qua nửa đêm: 23:57 thấy việc 00:05 ngày mai (lead 15)
 vn(23, 50); await call(); s = take();
-ok(s.some((x) => x.tag === "planner_p3" && x.body.includes("Còn 15 phút")), "23:50 báo việc 00:05 ngày mai (qua nửa đêm)");
+ok(s.some((x) => x.tag === "evt_2026-11-03_p3" && x.body.includes("Còn 15 phút")), "23:50 báo việc 00:05 ngày mai (qua nửa đêm)");
 // subscription chết bị dọn
 DB.push_subscriptions.push({ id: "s2", user_id: "u1", endpoint: "https://push/dead", p256dh: "a", auth: "b" });
 DB.daily_plans.push({ id: "p5", user_id: "u1", title: "X", start_min: 1435, plan_date: "2026-11-02", is_done: false, push_notified: false, push_alarm_notified: false, priority: "normal" });

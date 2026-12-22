@@ -273,6 +273,7 @@ body.light-mode .tkb-next-line { background: rgba(255,255,255,0.6); }
     display: flex; flex-direction: column; align-items: center; justify-content: center;
     gap: clamp(8px, 2.4vh, 18px); z-index: 10;
     overflow-y: auto; overflow-x: hidden; scrollbar-width: thin;
+    padding-block: 8px; /* chừa chỗ cho icon nhấc lên khi hover, nếu không khung cuộn cắt mất đỉnh */
 }
 .right-icons-container::-webkit-scrollbar { width: 4px; }
 .right-icons-container::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.15); border-radius: 10px; }
