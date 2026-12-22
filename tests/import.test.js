@@ -120,3 +120,13 @@ test('file không có dòng hợp lệ thì không xoá gì', async () => {
     await runImport(db, { rows: [{ a: 'b' }] });
     assert.deepStrictEqual(db, seed());
 });
+
+test('nhập TKB: dòng không đọc được tiết thì hỏi trước khi xoá, huỷ là giữ nguyên', async () => {
+    const db = seed();
+    db.subjects.push({ id: 2, user_id: 'u', name: 'Môn mới', course_code: '200', day: 5, time_slot: 'Tiết 4-5' });
+    const before = JSON.stringify(db);
+    const rows = [...ROWS, { ...ROWS[0], 'Thứ': '5', 'Tiết bắt đầu': '', 'Số tiết': '' },
+        { 'Mã MH': '100', 'Tên môn học': 'Môn cũ', 'Thứ': '3', 'Tiết bắt đầu': 1, 'Số tiết': 2 }];
+    await runImport(db, { confirm: false, rows });
+    assert.strictEqual(JSON.stringify(db), before);
+});

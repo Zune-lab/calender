@@ -202,6 +202,7 @@ document.getElementById('excel-file').addEventListener('change', async function(
             let pendingSemesterStart = null; // chỉ GHI (biến toàn cục + DB) sau khi chèn TKB mới thành công
 
             const formattedData = [];
+            const skipped = []; // dòng có tên môn nhưng thứ/tiết không đọc được -> phải báo, không bỏ im lặng
 
             // ============================================================
             // FIX: TỰ ĐỘNG DÒ LẠI "NGÀY BẮT ĐẦU HỌC KỲ" TỪ CHÍNH FILE EXCEL MỚI.
@@ -244,7 +245,7 @@ document.getElementById('excel-file').addEventListener('change', async function(
                 const day = /^(cn|chủ nhật)$/i.test(rawDay) ? 8 : parseInt(rawDay, 10);
 
                 // Thứ phải là 2..8 (8 = Chủ Nhật) — giá trị khác làm bảng TKB ném lỗi lúc vẽ
-                if (isNaN(day) || day < 2 || day > 8 || !subjectName) continue; 
+                if (isNaN(day) || day < 2 || day > 8 || !subjectName) { if (subjectName) skipped.push(subjectName); continue; }
                 
                 let timeSlot = String(row['Tiết'] || '').trim();
                 let startTiet = 0;
@@ -299,7 +300,7 @@ document.getElementById('excel-file').addEventListener('change', async function(
                         exact_time: exactTime, 
                         weeks: weeks
                     });
-                }
+                } else skipped.push(subjectName);
             }
 
             if (formattedData.length === 0) {
@@ -322,8 +323,15 @@ document.getElementById('excel-file').addEventListener('change', async function(
             // Môn không còn trong file mới sẽ bị xoá VĨNH VIỄN cùng ghi chú/bài tập -> hỏi trước khi ghi bất cứ gì.
             const stillThere = buildSubjectIdRemap(plan.unmatchedOld, formattedData.map((r, i) => ({ ...r, id: i })));
             const droppedNames = [...new Set(plan.unmatchedOld.filter(r => !stillThere.has(r.id)).map(r => baseSubjectLabel(r.name)))];
-            if (droppedNames.length) {
-                const ok = await showConfirm(`Các môn sau không có trong file mới và sẽ bị XOÁ VĨNH VIỄN cùng toàn bộ ghi chú/bài tập:\n\n• ${droppedNames.join('\n• ')}\n\nTiếp tục?`, 'Xác nhận thay TKB');
+            const skippedNote = skipped.length
+                ? `\n\n${skipped.length} dòng trong file không đọc được thứ/tiết nên bị bỏ qua: ${[...new Set(skipped)].join(', ')}.`
+                : '';
+            // Có dòng bị bỏ qua mà lại sắp xoá buổi cũ -> có thể xoá nhầm buổi vẫn còn học
+            if (droppedNames.length || (skipped.length && plan.unmatchedOld.length)) {
+                const gone = droppedNames.length
+                    ? `Các môn sau không có trong file mới và sẽ bị XOÁ VĨNH VIỄN cùng toàn bộ ghi chú/bài tập:\n\n• ${droppedNames.join('\n• ')}`
+                    : `${plan.unmatchedOld.length} buổi học cũ không khớp với file mới và sẽ bị xoá.`;
+                const ok = await showConfirm(`${gone}${skippedNote}\n\nTiếp tục?`, 'Xác nhận thay TKB');
                 if (!ok) return;
             }
 
@@ -402,7 +410,7 @@ document.getElementById('excel-file').addEventListener('change', async function(
                 if (settingsErr) console.error('[Import] Lỗi lưu mốc học kỳ mới:', settingsErr);
             }
 
-            showAlert("Đã đồng bộ TKB thành công! Ghi chú và bài tập của các môn còn trong TKB được giữ nguyên." + summary + keptNote, "Hoàn tất"); 
+            showAlert("Đã đồng bộ TKB thành công! Ghi chú và bài tập của các môn còn trong TKB được giữ nguyên." + summary + skippedNote + keptNote, "Hoàn tất"); 
 
             // FIX: TKB mới là 1 lịch học hoàn toàn khác, không được giữ nguyên tuần đang xem dở của TKB cũ
             // (vd đang ở "Tuần 20" thì nhập TKB mới vào vẫn cứ hiện tiếp "Tuần 20" vì loadTimetable() chỉ đọc
