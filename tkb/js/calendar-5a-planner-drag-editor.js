@@ -52,16 +52,22 @@ function plannerStopAutoScroll() {
 }
 
 // ---- Cảm ứng: phải NHẤN GIỮ mới kéo được, vuốt bình thường chỉ cuộn lưới (trước đây vuốt trúng việc là dời nó đi mất) ----
-const PLANNER_HOLD_MS = 350;
-const PLANNER_HOLD_SLOP = 10; // px ngón tay được phép rung khi đang giữ
+const PLANNER_HOLD_MS = 500;
+const PLANNER_HOLD_SLOP = 8; // px ngón tay được phép rung khi đang giữ
+const PLANNER_SCROLL_GUARD_MS = 200; // chạm ngay khi lưới còn đang trôi = chỉ để hãm cuộn
+let plannerLastScrollAt = 0;
+// scroll không nổi bọt nên phải nghe ở pha capture; bỏ qua cuộn do chính thao tác kéo gây ra
+document.addEventListener('scroll', () => { if (!plannerDrag) plannerLastScrollAt = Date.now(); }, { capture: true, passive: true });
 
 // onHold: giữ đủ lâu -> bắt đầu kéo. onTap(upEvent): chạm nhẹ. Vuốt (hoặc trình duyệt nhận là cuộn) -> không làm gì.
 function plannerTouchHold(e, onHold, onTap) {
+    if (Date.now() - plannerLastScrollAt < PLANNER_SCROLL_GUARD_MS) return;
     const off = () => {
         clearTimeout(timer);
         window.removeEventListener('pointermove', move);
         window.removeEventListener('pointerup', up);
         window.removeEventListener('pointercancel', off);
+        document.removeEventListener('scroll', off, true);
     };
     const move = (ev) => {
         if (ev.pointerId === e.pointerId && Math.hypot(ev.clientX - e.clientX, ev.clientY - e.clientY) > PLANNER_HOLD_SLOP) off();
@@ -76,6 +82,7 @@ function plannerTouchHold(e, onHold, onTap) {
     window.addEventListener('pointermove', move);
     window.addEventListener('pointerup', up);
     window.addEventListener('pointercancel', off);
+    document.addEventListener('scroll', off, true);
 }
 // Đang kéo thì chặn cuộn. Phải gắn sẵn với passive:false trước khi ngón tay chạm thì iOS Safari mới cho chặn.
 document.addEventListener('touchmove', (e) => { if (plannerDrag && e.cancelable) e.preventDefault(); }, { passive: false });
@@ -89,11 +96,8 @@ function onPlannerTracksPointerDown(e, held) {
     if (!col) return;
     if (plannerIsPastDate(col.dataset.date)) return; // ngày đã qua: không tạo việc mới
     if (e.pointerType === 'touch' && !held) {
-        plannerTouchHold(e, () => onPlannerTracksPointerDown(e, true), (up) => {
-            onPlannerTracksPointerDown(e, true);
-            window.removeEventListener('pointerup', onPlannerTracksPointerUp);
-            onPlannerTracksPointerUp(up);
-        });
+        // Chạm nhẹ vào chỗ trống không làm gì: chỉ nhấn giữ mới tạo việc
+        plannerTouchHold(e, () => onPlannerTracksPointerDown(e, true), () => {});
         return;
     }
     e.preventDefault();

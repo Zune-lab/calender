@@ -377,6 +377,8 @@ body.light-mode .sticky-glass-bar.scrolled ~ #timetable-table-container .timetab
 @media (max-width: 760px) {
     #exams-wrapper { margin: 0 !important; padding: 0 16px !important; text-align: center; }
     #exams-wrapper .exam-grid { grid-template-columns: minmax(0, 1fr) !important; text-align: left; }
+    /* Trạng thái trống: bù chiều cao tiêu đề để khối nằm giữa cả thẻ theo mắt nhìn, không chỉ giữa phần còn lại */
+    #exams-wrapper > div:not(.exam-grid) { box-sizing: border-box; padding-bottom: 72px; }
 }
 
 /* Máy hẹp (< ~390px): cột grid tự nở theo min-content (~360px) -> cả trang tràn và bị cắt bên phải. */
