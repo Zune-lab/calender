@@ -53,7 +53,7 @@ function plannerStopAutoScroll() {
 
 // ---- Cảm ứng: phải NHẤN GIỮ mới kéo được, vuốt bình thường chỉ cuộn lưới (trước đây vuốt trúng việc là dời nó đi mất) ----
 const PLANNER_HOLD_MS = 500;
-const PLANNER_HOLD_SLOP = 8; // px ngón tay được phép rung khi đang giữ
+const PLANNER_HOLD_SLOP = 12; // px ngón tay được phép rung khi đang giữ
 const PLANNER_SCROLL_GUARD_MS = 200; // chạm ngay khi lưới còn đang trôi = chỉ để hãm cuộn
 let plannerLastScrollAt = 0;
 // scroll không nổi bọt nên phải nghe ở pha capture; bỏ qua cuộn do chính thao tác kéo gây ra
@@ -61,7 +61,7 @@ document.addEventListener('scroll', () => { if (!plannerDrag) plannerLastScrollA
 
 // Giữ 1 việc -> việc đó "mở khoá" vài giây: lưới đứng yên, kéo/co giãn thoải mái không cần giữ lại.
 const PLANNER_ARM_MS = 4000;
-let plannerArmedId = null, plannerArmTimer = null, plannerLastTap = null;
+let plannerArmedId = null, plannerArmTimer = null, plannerDisarmedAt = -1;
 function plannerArm(id) {
     plannerDisarm();
     plannerArmedId = id;
@@ -75,7 +75,7 @@ function plannerDisarm() {
 }
 // Chạm ra ngoài việc đang mở khoá -> khoá lại ngay (để cuộn tiếp, khỏi chờ hết giờ)
 document.addEventListener('pointerdown', (e) => {
-    if (plannerArmedId !== null && !/** @type {Element} */ (e.target).closest('.planner-block.is-armed')) plannerDisarm();
+    if (plannerArmedId !== null && !/** @type {Element} */ (e.target).closest('.planner-block.is-armed')) { plannerDisarmedAt = e.timeStamp; plannerDisarm(); }
 }, true);
 
 // onHold: giữ đủ lâu -> bắt đầu kéo. onTap(upEvent): chạm nhẹ. Vuốt (hoặc trình duyệt nhận là cuộn) -> không làm gì.
@@ -108,12 +108,8 @@ document.addEventListener('touchmove', (e) => { const onArmed = plannerArmedId !
     if ((plannerDrag || onArmed) && e.cancelable) e.preventDefault(); }, { passive: false });
 document.addEventListener('contextmenu', (e) => { if (/** @type {Element} */ (e.target).closest('#planner-week-tracks')) e.preventDefault(); });
 
-// ---- Tạo khối mới: chuột thì kéo trên cột trống; cảm ứng thì chạm 2 lần (giữ/vuốt chỉ để di chuyển lưới) ----
-function plannerTouchDoubleTap(up, col) {
-    const last = plannerLastTap;
-    plannerLastTap = { t: Date.now(), x: up.clientX, y: up.clientY, date: col.dataset.date };
-    if (!last || last.date !== col.dataset.date || Date.now() - last.t > 350 || Math.hypot(up.clientX - last.x, up.clientY - last.y) > 30) return;
-    plannerLastTap = null;
+// ---- Tạo khối mới: chuột thì kéo trên cột trống; cảm ứng thì chạm 1 lần (giữ/vuốt chỉ để di chuyển lưới) ----
+function plannerTouchTap(up, col) {
     const start = Math.min(1380, plannerSnap(plannerPxToMin(up.clientY - col.getBoundingClientRect().top)));
     const n = (plannerBlocksByDate[col.dataset.date] || []).length;
     openPlannerEditor({ id: null, dateStr: col.dataset.date, title: '', start_min: start, end_min: start + 60, color: PLANNER_COLORS[n % PLANNER_COLORS.length] }, up);
@@ -125,7 +121,9 @@ function onPlannerTracksPointerDown(e) {
     if (!col) return;
     if (plannerIsPastDate(col.dataset.date)) return; // ngày đã qua: không tạo việc mới
     if (e.pointerType === 'touch') {
-        plannerTouchHold(e, () => {}, (up) => plannerTouchDoubleTap(up, col));
+        // Đang mở form hoặc đang mở khoá 1 việc -> chạm ra ngoài không tạo việc mới (khỏi mất chữ đang gõ)
+        if (plannerDisarmedAt === e.timeStamp || !document.getElementById('planner-editor').classList.contains('hidden')) return;
+        plannerTouchHold(e, () => {}, (up) => plannerTouchTap(up, col));
         return;
     }
     e.preventDefault();

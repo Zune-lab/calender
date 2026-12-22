@@ -285,7 +285,7 @@ function renderTimetable() {
     const savedSubjectColors = getSavedSubjectColors();
 
     for (let t = 1; t <= SGU_PERIOD_COUNT; t++) {
-        tableHtml += `<tr><td class="grid-time"><span class="tiet-n">Tiết ${t}</span><span class="tiet-time">${sguPeriodStartText(t)}</span></td>`;
+        tableHtml += `<tr><td class="grid-time" data-period="${t}"><span class="tiet-n">Tiết ${t}</span><span class="tiet-time">${sguPeriodStartText(t)}</span></td>`;
 
         for (let d = 2; d <= 8; d++) {
             const slot = matrix[t][d];
@@ -388,6 +388,7 @@ function renderTimetable() {
 
     // FIX: Nếu tuần đang xem có chứa "hôm nay" -> tự cuộn ngang wrapper để cột đó lọt vào giữa
     // màn hình ngay khi mở TKB, tránh phải tự vuốt/dò từng cột trên điện thoại.
+    markCurrentPeriod();
     const todayTh = wrapper.querySelector('.current-day-th');
     if (todayTh) {
         requestAnimationFrame(() => {
@@ -414,3 +415,17 @@ function renderTimetable() {
 }
 
 window.addEventListener('themeChanged', requestTintUpdate);
+
+// Tô tiết đang học (giờ ra chơi/nghỉ trưa: tô tiết sắp tới). Chỉ khi tuần đang xem có hôm nay.
+function markCurrentPeriod() {
+    const now = new Date();
+    const min = now.getHours() * 60 + now.getMinutes();
+    let period = 0;
+    if (document.querySelector('.timetable-table .current-day-th') && min >= sguPeriodStartMin(1)) {
+        for (let p = 1; p <= SGU_PERIOD_COUNT; p++) if (min < sguPeriodEndMin(p)) { period = p; break; }
+    }
+    document.querySelectorAll('.timetable-table .grid-time').forEach(td =>
+        td.classList.toggle('is-now', Number(/** @type {HTMLElement} */ (td).dataset.period) === period));
+}
+setInterval(markCurrentPeriod, 30000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) markCurrentPeriod(); });
