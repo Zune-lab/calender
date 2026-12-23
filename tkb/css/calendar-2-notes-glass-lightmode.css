@@ -778,9 +778,12 @@ body.light-mode #planner-editor-extra label:not(:has(input:checked)) { border-co
 .planner-editor-inner > .planner-editor-actions { position: sticky; bottom: -10px; z-index: 2; margin: 0 -12px -10px; padding: 8px 12px 10px; background: #10191a; }
 body.light-mode .planner-editor-inner > .planner-editor-actions { background: #fff; }
 
-/* Cột giờ trong suốt kiểu kính giống hàng Thứ (làm mờ phần lịch trượt bên dưới) */
-#planner-wrapper .planner-hours-col, #planner-wrapper .planner-header-spacer,
-body.light-mode #planner-wrapper .planner-hours-col, body.light-mode #planner-wrapper .planner-header-spacer {
-    background: rgba(255,255,255,0.03); -webkit-backdrop-filter: blur(24px); backdrop-filter: blur(24px);
-}
-#planner-wrapper .planner-header-spacer { border-bottom: 1px solid var(--panel-border, rgba(255,255,255,0.08)); }
+/* Cột giờ và hàng Thứ: cùng một nền phẳng, đặc, để lịch trượt bên dưới không lộ hay nhoè */
+#planner-wrapper .planner-sticky-head, #planner-wrapper .planner-hours-col, #planner-wrapper .planner-header-spacer { background: #1b2628; -webkit-backdrop-filter: none; backdrop-filter: none; }
+body.light-mode #planner-wrapper .planner-sticky-head, body.light-mode #planner-wrapper .planner-hours-col, body.light-mode #planner-wrapper .planner-header-spacer { background: #f7f8fa; }
+#planner-wrapper .planner-hours-col { box-shadow: inset -1px 0 0 rgba(128,140,160,0.25); }
+#planner-wrapper .planner-sticky-head { box-shadow: 0 1px 0 rgba(128,140,160,0.25); }
+#planner-wrapper .planner-sticky-head { min-width: fit-content; }
+
+/* Cột "cả ngày" phải hẹp theo cột ngày trên màn nhỏ, nếu không hàng Thứ bị kéo rộng hơn lưới (lệch cột, hụt Chủ Nhật) */
+@media (max-width: 850px) { .planner-allday-col { min-width: 100px; box-sizing: border-box; } }

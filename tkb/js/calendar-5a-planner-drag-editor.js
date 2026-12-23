@@ -11,16 +11,21 @@ function plannerUpdateAutoScroll(clientX, clientY) {
     const wrapper = document.getElementById('planner-wrapper');
     if (!wrapper) return;
     const rect = wrapper.getBoundingClientRect();
+    // Cột giờ (ghim trái) và hàng Thứ (ghim trên) che mất mép khung -> vùng tự cuộn tính từ mép ngoài của chúng
+    const hours = document.getElementById('planner-hours-col');
+    const head = wrapper.querySelector('.planner-sticky-head');
+    const left = rect.left + (hours ? hours.offsetWidth : 0);
+    const top = rect.top + (head ? /** @type {HTMLElement} */ (head).offsetHeight : 0);
 
     let vy = 0;
-    if (clientY < rect.top + PLANNER_EDGE_ZONE) {
-        vy = -PLANNER_MAX_SCROLL_SPD * (1 - Math.max(0, clientY - rect.top) / PLANNER_EDGE_ZONE);
+    if (clientY < top + PLANNER_EDGE_ZONE) {
+        vy = -PLANNER_MAX_SCROLL_SPD * (1 - Math.max(0, clientY - top) / PLANNER_EDGE_ZONE);
     } else if (clientY > rect.bottom - PLANNER_EDGE_ZONE) {
         vy = PLANNER_MAX_SCROLL_SPD * (1 - Math.max(0, rect.bottom - clientY) / PLANNER_EDGE_ZONE);
     }
     let vx = 0;
-    if (clientX < rect.left + PLANNER_EDGE_ZONE) {
-        vx = -PLANNER_MAX_SCROLL_SPD * (1 - Math.max(0, clientX - rect.left) / PLANNER_EDGE_ZONE);
+    if (clientX < left + PLANNER_EDGE_ZONE) {
+        vx = -PLANNER_MAX_SCROLL_SPD * (1 - Math.max(0, clientX - left) / PLANNER_EDGE_ZONE);
     } else if (clientX > rect.right - PLANNER_EDGE_ZONE) {
         vx = PLANNER_MAX_SCROLL_SPD * (1 - Math.max(0, rect.right - clientX) / PLANNER_EDGE_ZONE);
     }
