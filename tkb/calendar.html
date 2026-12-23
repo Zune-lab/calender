@@ -35,7 +35,7 @@
     <meta name="apple-mobile-web-app-title" content="SGU Workspace">
     <link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
     <link rel="icon" href="../assets/icon-192.png" sizes="192x192">
-    <link rel="apple-touch-icon" href="../assets/icon-192.png">
+    <link rel="apple-touch-icon" href="../assets/apple-touch-icon-light.png">
     
     <!-- xlsx (~0.9MB) và html2canvas-pro chỉ nạp khi bấm Nhập Excel / Chụp TKB (loadScriptOnce ở shared.js;
          URL khai báo ở calendar-1-core.js) — trước đây cả 2 chặn trang ở mọi lần mở. -->
@@ -420,7 +420,7 @@
                         <!-- MỨC ĐỘ QUAN TRỌNG: quyết định thời gian báo trước theo NGÀY (dựa trên
                              ngày của việc này) — Quan trọng: báo trước 1 tuần, Bình thường: 5 ngày,
                              Không quan trọng lắm: 3 ngày. Xem PRIORITY_LEVELS trong calendar.js. -->
-                        <select class="planner-repeat-weeks" id="planner-editor-remind" aria-label="Nhắc trước">
+                        <select class="planner-editor-time-input" id="planner-editor-remind" aria-label="Nhắc trước">
                             <option value="">Nhắc: theo cài đặt chung</option>
                             <option value="0">Chỉ báo đúng giờ</option>
                             <option value="5">Nhắc trước 5 phút</option>

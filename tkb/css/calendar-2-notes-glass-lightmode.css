@@ -674,13 +674,11 @@ body.light-mode #notes-trash-wrapper, body.light-mode #tasks-trash-wrapper { bor
 
 @keyframes rewindSpin { 0% { transform: rotate(0deg); } 100% { transform: rotate(-360deg); } }
 .restore-all-btn.animating svg { animation: rewindSpin 0.6s cubic-bezier(0.25, 1, 0.5, 1) infinite; }
-/* POPUP SỬA VIỆC GỌN, KHÔNG CẦN CUỘN: ghép cặp Ngày|Tên việc và Áp dụng|Nút, thu khoảng cách. */
+/* POPUP SỬA VIỆC: tên việc và ngày mỗi ô 1 hàng; phần còn lại theo đúng thứ tự trong HTML (nút Lưu luôn ở cuối). */
 .planner-editor-inner { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 8px; align-content: start; align-items: center; width: 420px; padding: 10px 12px; }
 .planner-editor-inner > * { grid-column: 1 / -1; min-width: 0; margin-top: 0; margin-bottom: 0; }
-.planner-editor-inner > .planner-editor-date-input { grid-column: 1; grid-row: 1; }
-.planner-editor-inner > .planner-editor-input { grid-column: 2; grid-row: 1; }
-.planner-editor-inner > .planner-series-apply { grid-column: 1; grid-row: 7; }
-.planner-editor-inner > .planner-editor-actions { grid-column: 2; grid-row: 7; }
+.planner-editor-inner > .planner-editor-input { grid-row: 1; }
+.planner-editor-inner > .planner-editor-date-input { grid-row: 2; }
 .planner-editor-inner .planner-editor-time-input, .planner-editor-inner .planner-editor-input { height: 32px; padding-top: 4px; padding-bottom: 4px; }
 .planner-editor-inner .planner-editor-dur-row button, .planner-editor-inner .priority-btn, .planner-editor-inner .planner-repeat-summary { padding-top: 5px; padding-bottom: 5px; }
 .planner-editor-inner .planner-editor-colors { gap: 6px; }
@@ -742,3 +740,47 @@ body.light-mode .endcheck-card small { color: #b91c1c; }
 #planner-editor-extra { font-size: 13px; }
 #planner-editor-extra summary { cursor: pointer; padding: 6px 0; }
 #planner-editor-extra label { display: inline-flex; align-items: center; gap: 4px; margin: 0 10px 6px 0; }
+
+/* iOS: ô ngày/giờ mặc định có bề rộng tối thiểu riêng, dễ tràn đè ô bên cạnh */
+.planner-editor-inner input[type="date"], .planner-editor-inner input[type="time"] { -webkit-appearance: none; appearance: none; display: block; min-width: 0; max-width: 100%; text-align: center; }
+.planner-editor-inner .priority-btn { flex: 1 1 auto; padding-left: 8px; padding-right: 8px; font-size: 0.74rem; white-space: nowrap; }
+.planner-editor-actions > :last-child { margin-left: auto; }
+/* Nền đặc hơn để chữ của lịch phía sau không lộ xuyên qua form */
+html body .planner-editor-inner.glass-panel-3d { --lg-tint: rgba(14, 24, 24, 0.96); }
+html body.light-mode .planner-editor-inner.glass-panel-3d { --lg-tint: rgba(255, 255, 255, 0.97); }
+@media (max-width: 850px) {
+    /* chữ từ 16px trở lên thì iOS không tự phóng to trang khi chạm vào ô */
+    .planner-editor-inner input[type="text"], .planner-editor-inner input[type="date"], .planner-editor-inner input[type="time"], .planner-editor-inner select { font-size: 16px; }
+}
+
+/* Cột giờ đứng yên khi vuốt ngang để xem các ngày khác */
+#planner-wrapper { padding-left: 0 !important; }
+#planner-wrapper .planner-hours-col, #planner-wrapper .planner-header-spacer { position: sticky; left: 0; background: #17201f; }
+#planner-wrapper .planner-hours-col { z-index: 40; align-self: stretch; }
+#planner-wrapper .planner-header-spacer { z-index: 1; align-self: stretch; }
+body.light-mode #planner-wrapper .planner-hours-col, body.light-mode #planner-wrapper .planner-header-spacer { background: #eef1f6; }
+
+/* Khung "Nhắc thêm": nút mở/đóng và các mốc giờ dạng viên bấm */
+#planner-editor-extra { border: 1px solid rgba(255,255,255,0.12); border-radius: 10px; background: rgba(0,0,0,0.3); }
+#planner-editor-extra summary { list-style: none; display: flex; justify-content: space-between; gap: 8px; padding: 8px 12px; font-weight: 700; color: var(--text-muted); }
+#planner-editor-extra summary::-webkit-details-marker { display: none; }
+#planner-editor-extra summary::after { content: "+"; }
+#planner-editor-extra[open] summary::after { content: "−"; }
+#planner-editor-extra label { position: relative; justify-content: center; margin: 0 0 8px 8px; min-height: 32px; padding: 0 12px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.12); background: rgba(255,255,255,0.06); color: var(--text-muted); font-weight: 700; cursor: pointer; }
+#planner-editor-extra input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
+#planner-editor-extra label:has(input:checked) { background: var(--accent); border-color: var(--accent); color: #fff; }
+#planner-editor-extra label:has(input:focus-visible) { outline: 2px solid #fff; outline-offset: 2px; }
+body.light-mode #planner-editor-extra { background: rgba(255,255,255,0.7); border-color: rgba(0,0,0,0.08); }
+body.light-mode #planner-editor-extra summary, body.light-mode #planner-editor-extra label:not(:has(input:checked)) { color: #475569; }
+body.light-mode #planner-editor-extra label:not(:has(input:checked)) { border-color: rgba(0,0,0,0.12); background: rgba(0,0,0,0.04); }
+
+/* Màn hình thấp: form cuộn bên trong, hàng Xoá / Lưu luôn dính ở đáy nên không bị cắt */
+.planner-editor-inner > .planner-editor-actions { position: sticky; bottom: -10px; z-index: 2; margin: 0 -12px -10px; padding: 8px 12px 10px; background: #10191a; }
+body.light-mode .planner-editor-inner > .planner-editor-actions { background: #fff; }
+
+/* Cột giờ trong suốt kiểu kính giống hàng Thứ (làm mờ phần lịch trượt bên dưới) */
+#planner-wrapper .planner-hours-col, #planner-wrapper .planner-header-spacer,
+body.light-mode #planner-wrapper .planner-hours-col, body.light-mode #planner-wrapper .planner-header-spacer {
+    background: rgba(255,255,255,0.03); -webkit-backdrop-filter: blur(24px); backdrop-filter: blur(24px);
+}
+#planner-wrapper .planner-header-spacer { border-bottom: 1px solid var(--panel-border, rgba(255,255,255,0.08)); }

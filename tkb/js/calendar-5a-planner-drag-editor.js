@@ -451,6 +451,9 @@ function openPlannerEditor(block, e) {
         });
     }
 
+    // Đưa popup ra thẳng <body>: nằm trong .main-glass-dashboard (có backdrop-filter) thì position:fixed bị tính theo khung đó
+    // và bị overflow:hidden cắt mất trên màn hình nhỏ.
+    if (editor.parentElement !== document.body) document.body.appendChild(editor);
     editor.classList.remove('hidden');
 
     // Đo kích thước THẬT của popup sau khi hiện ra (khác nhau giữa desktop 250px và mobile tới 280px),
@@ -475,8 +478,7 @@ function openPlannerEditor(block, e) {
     // -> Đo đúng khung chứa thật (getBoundingClientRect của .main-glass-dashboard) và quy đổi toạ
     // độ con trỏ (vốn tính theo viewport) sang toạ độ TƯƠNG ĐỐI trong khung đó trước khi kẹp, để
     // nếu không đủ chỗ phía dưới thì popup tự "chạy lên" bên trong đúng khung nhìn thấy được.
-    const containingEl = document.querySelector('.main-glass-dashboard') || document.body;
-    const cRect = containingEl.getBoundingClientRect();
+    const cRect = plannerViewportRect();
 
     const pad = 12;
     const popW = /** @type {HTMLElement} */ (inner).offsetWidth || 250;
@@ -522,6 +524,9 @@ function openPlannerEditor(block, e) {
 
 // Chiều cao tối đa của popup: bằng khung nhìn thật (.main-glass-dashboard) trừ lề; ở dạng bottom-sheet trên điện thoại (khớp
 // @media max-width 850px bên CSS) còn trừ chỗ thanh điều hướng dưới (80px + vùng an toàn iPhone).
+function plannerViewportRect() {
+    return { left: 0, top: 0, width: window.innerWidth, height: window.innerHeight };
+}
 function plannerEditorMaxHeight(cRect, pad) {
     const sheet = !!(window.matchMedia && window.matchMedia('(max-width: 850px)').matches);
     return Math.max(220, cRect.height - pad * 2 - (sheet ? 80 + 34 : 0));
@@ -532,7 +537,7 @@ function plannerEditorMaxHeight(cRect, pad) {
 function plannerFitEditor() {
     const inner = /** @type {HTMLElement | null} */ (document.querySelector('#planner-editor .planner-editor-inner'));
     if (!inner) return;
-    const cRect = (document.querySelector('.main-glass-dashboard') || document.body).getBoundingClientRect();
+    const cRect = plannerViewportRect();
     const pad = 12;
     inner.style.maxHeight = plannerEditorMaxHeight(cRect, pad) + 'px';
     const top = parseFloat(inner.style.top);
