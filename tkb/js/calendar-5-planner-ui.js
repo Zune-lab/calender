@@ -186,12 +186,6 @@ function plannerDayColumnLeft(dateStr) {
     }
     return Math.max(0, left);
 }
-function plannerScrollToDayColumn(dateStr, smooth) {
-    const wrapper = document.getElementById('planner-wrapper');
-    if (!wrapper || !wrapper.clientWidth) return;
-    wrapper.scrollTo({ left: plannerDayColumnLeft(dateStr), behavior: smooth ? 'smooth' : 'auto' });
-}
-
 window.goToPlannerNow = function () {
     plannerNeedScrollNow = true;
     if (!plannerIsSameDate(plannerGetMonday(new Date()), plannerWeekStart)) {
