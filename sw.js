@@ -125,7 +125,7 @@ self.addEventListener('push', (event) => {
     const options = {
         body: payload.body || '',
         icon: payload.icon || scopedUrl('assets/icon-192.png'),
-        badge: payload.badge || scopedUrl('assets/icon-192.png'),
+        badge: payload.badge || scopedUrl('assets/badge-96.png'),
         tag: payload.tag || 'sgu-planner',
         renotify: true, // cùng tag (vd bấm "Gửi thử" nhiều lần) vẫn rung/kêu lại thay vì thay thế im lặng
         data: {
@@ -133,9 +133,13 @@ self.addEventListener('push', (event) => {
             check: payload.check || null,
             snooze: payload.snooze || null,
         },
-        actions: payload.snooze ? [{ action: 'snooze', title: 'Hoãn 10 phút' }] : [], // iPhone không hiện nút này
+        // iPhone không hiện các nút này (chạm vào thông báo để trả lời trong app)
+        // Đủ 4 lựa chọn như trong app; máy chỉ hiện được Notification.maxActions nút đầu (thường là 2)
+        actions: payload.check ? [{ action: 'done', title: '✓ Xong rồi' }, { action: 'more', title: '+30 phút' },
+            { action: 'tomorrow', title: 'Dời sang mai' }, { action: 'skip', title: 'Để sau' }]
+            : payload.snooze ? [{ action: 'snooze', title: 'Hoãn 10 phút' }] : [],
         vibrate: [100, 50, 100],
-        requireInteraction: false,
+        requireInteraction: !!payload.check, // câu hỏi cần trả lời thì nằm lại (Android/máy tính)
     };
 
     event.waitUntil(self.registration.showNotification(title, options));
@@ -149,13 +153,15 @@ self.addEventListener('notificationclick', (event) => {
     const min = event.action === 'snooze' ? 10 : 0;
     const snooze = event.notification.data && event.notification.data.snooze;
     if (min && snooze) targetUrl += `&min=${min}`;
+    const check = event.notification.data && event.notification.data.check;
+    const act = ['done', 'more', 'tomorrow', 'skip'].includes(event.action) ? event.action : null;
+    if (check && act) targetUrl += `&act=${act}`;
 
     event.waitUntil(
         self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clientList) => {
             for (const client of clientList) {
                 if (client.url.includes(CALENDAR_PAGE) && 'focus' in client) {
-                    const check = event.notification.data && event.notification.data.check;
-                    if (check) client.postMessage({ type: 'planner-end-check', check });
+                    if (check) client.postMessage({ type: 'planner-end-check', check: { ...check, act } });
                     if (snooze) client.postMessage({ type: 'planner-snooze', snooze: { ...snooze, min } });
                     return client.focus();
                 }

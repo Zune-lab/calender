@@ -221,11 +221,13 @@ async function snoozeReminders(supabase: any) {
     return { sent };
 }
 
+const hm = (min: number) => `${String(Math.floor(min / 60)).padStart(2, "0")}:${String(min % 60).padStart(2, "0")}`;
+
 // ---------- Hết giờ 1 việc -> hỏi "xong chưa?" (1 lần cho mỗi giờ kết thúc; kéo thêm giờ thì hỏi lại) ----------
 async function endChecks(supabase: any, todayStr: string, nowMin: number) {
     const yesterday = addDaysStr(todayStr, -1); // việc kết thúc sát nửa đêm
     const { data, error } = await supabase.rpc("planner_plans", { p_from: yesterday, p_to: todayStr })
-        .select("id, user_id, title, end_min, plan_date")
+        .select("id, user_id, title, start_min, end_min, plan_date")
         .eq("is_done", false).in("plan_date", [yesterday, todayStr]);
     if (error) throw new Error("planner_plans(hết giờ): " + error.message);
     const due = (data ?? []).filter((p: any) => {
@@ -244,7 +246,8 @@ async function endChecks(supabase: any, todayStr: string, nowMin: number) {
             .upsert({ user_id: p.user_id, key }, { onConflict: "user_id,key", ignoreDuplicates: true }).select("key");
         if (!fresh?.length) continue;
         const o = await sendToSubs(supabase, subs, {
-            title: `Xong chưa: ${p.title || "Việc chưa đặt tên"}?`, body: "Đã hết giờ. Chạm để trả lời.",
+            title: `${p.title || "Việc chưa đặt tên"}: xong chưa?`,
+            body: `${hm(p.start_min)} – ${hm(p.end_min)} đã hết giờ. Chạm để trả lời.`,
             tag: key, check: { id: p.id, date: p.plan_date },
         }, 1800);
         sent += o.delivered;

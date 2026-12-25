@@ -97,17 +97,69 @@ function _withTimeout(promise, ms) {
     return Promise.race([promise, new Promise((resolve) => setTimeout(resolve, ms))]);
 }
 
+// Nút chụp dùng chung cho 3 tab: đang đứng ở tab nào thì chụp đúng tab đó.
+const CAPTURE_TABS = {
+    timetable: { label: 'Chụp TKB', file: 'TKB', needs: 'table', empty: 'Chưa có dữ liệu thời khóa biểu để chụp.' },
+    exams: { label: 'Chụp lịch thi', file: 'LichThi', needs: '.exam-card', empty: 'Chưa có lịch thi để chụp.' },
+    planner: { label: 'Chụp kế hoạch', file: 'KeHoach', needs: null, empty: '' },
+};
+
+function _activeCaptureTab() {
+    const pane = document.querySelector('.tab-pane.active');
+    const id = pane ? pane.id.replace('tab-', '') : '';
+    return CAPTURE_TABS[id] ? id : null;
+}
+
+// Gọi mỗi lần đổi tab (applyTabState): đổi tên nút, ẩn nút ở tab không chụp được.
+window.syncCaptureButton = function () {
+    const btn = document.getElementById('capture-timetable-btn');
+    const text = document.getElementById('capture-timetable-text');
+    const tab = _activeCaptureTab();
+    if (!btn) return;
+    btn.style.display = tab ? '' : 'none';
+    if (!tab) return;
+    btn.title = `${CAPTURE_TABS[tab].label} thành ảnh`;
+    if (text && !_isCapturingTimetable) text.textContent = CAPTURE_TABS[tab].label;
+};
+
+// html2canvas vẽ sai chữ cắt "…" và nền pha color-mix trong suốt -> trên bản sao cho chữ xuống
+// dòng, khối việc/nhãn dùng nền đặc đúng màu của việc.
+function _solidifyPlannerClone(clone) {
+    const style = (selector, styles) => clone.querySelectorAll(selector)
+        .forEach((el) => Object.assign(/** @type {HTMLElement} */ (el).style, styles));
+    const wrap = { whiteSpace: 'normal', overflow: 'visible', textOverflow: 'clip', overflowWrap: 'anywhere' };
+    style('.planner-block', { background: 'var(--block-color)', boxShadow: 'none' });
+    style('.planner-block-body', { justifyContent: 'flex-start', paddingLeft: '6px', paddingRight: '6px' });
+    style('.planner-block-time', { color: '#fff' });
+    style('.planner-block-title', { ...wrap, color: '#fff' });
+    style('.planner-block-check:not(.checked)', { display: 'none' });
+    style('.pov-chip', { background: 'var(--c)', boxShadow: 'none', color: '#fff' });
+    style('.pov-chip .pov-ico', { color: '#fff' });
+    style('.pov-chip-text', wrap);
+}
+
 window.captureFullTimetable = async function () {
     if (_isCapturingTimetable) return;
 
-    const wrapper = document.getElementById('timetable-wrapper');
+    const tab = _activeCaptureTab();
+    if (!tab) return;
+    const config = CAPTURE_TABS[tab];
+    const isOverview = tab === 'planner' && typeof plannerViewMode !== 'undefined' && plannerViewMode === 'overview';
+    const sourceId = { timetable: 'timetable-wrapper', exams: 'exams-wrapper', planner: isOverview ? 'planner-overview' : 'planner-wrapper' }[tab];
+    const wrapper = document.getElementById(sourceId);
     const btn = document.getElementById('capture-timetable-btn');
     const btnText = document.getElementById('capture-timetable-text');
 
     if (!wrapper) return;
 
-    if (!wrapper.querySelector('table')) {
-        showAlert('Chưa có dữ liệu thời khóa biểu để chụp.', 'Không có gì để chụp');
+    if (config.needs && !wrapper.querySelector(config.needs)) {
+        showAlert(config.empty, 'Không có gì để chụp');
+        return;
+    }
+
+    // Đang đổi tuần: dữ liệu cũ đang bị ẩn/mờ, chụp lúc này sẽ ra lưới trống.
+    if (tab === 'planner' && (wrapper.classList.contains('is-week-loading') || wrapper.querySelector('.is-week-loading'))) {
+        showAlert('Kế hoạch đang tải, bạn thử lại sau giây lát nhé.', 'Chưa chụp được');
         return;
     }
 
@@ -121,6 +173,8 @@ window.captureFullTimetable = async function () {
     // "Chụp TKB" cho tới khi tải lại trang. Chuyển "try" lên ngay đây để bọc TOÀN BỘ phần còn lại
     // của hàm - lỗi ở bất kỳ đâu cũng đều được "finally" dọn dẹp/khôi phục trạng thái nút đúng cách.
     let stage;
+    const targetWidth = wrapper.clientWidth;
+    const scrollWidth = wrapper.scrollWidth;
     try {
         // Nạp html2canvas-pro theo nhu cầu (lần đầu bấm "Chụp TKB") thay vì chặn trang lúc khởi động.
         try {
@@ -131,7 +185,6 @@ window.captureFullTimetable = async function () {
         }
         // Bề ngang khung đang hiển thị THẬT trên màn hình người dùng - dùng làm mốc "vừa khung" để
         // tính scale, vì bản sao khi tách ra ngoài màn hình sẽ không còn khung nào giới hạn nữa.
-        const targetWidth = wrapper.clientWidth;
         const isLight = document.body.classList.contains('light-mode');
 
         // Vùng chứa tạm ngoài màn hình - gắn trực tiếp vào <body>, KHÔNG nằm trong
@@ -157,8 +210,12 @@ window.captureFullTimetable = async function () {
         // Gỡ id trên bản sao (và mọi phần tử con có id bên trong) để tránh trùng id với trang thật
         // trong lúc bản sao còn tồn tại trong DOM (getElementById luôn ưu tiên phần tử THẬT xuất hiện
         // trước trong tài liệu nên không lỗi chức năng gì, nhưng tránh trùng id vẫn sạch hơn).
-        clone.removeAttribute('id');
-        clone.querySelectorAll('[id]').forEach((el) => el.removeAttribute('id'));
+        // Lịch thi / Kế hoạch có CSS bám theo id (#exams-wrapper, #planner-wrapper...) nên phải giữ id;
+        // bản sao nằm cuối <body> nên getElementById vẫn trả về phần tử thật.
+        if (tab === 'timetable') {
+            clone.removeAttribute('id');
+            clone.querySelectorAll('[id]').forEach((el) => el.removeAttribute('id'));
+        }
         // .sticky-glass-bar chỉ là thanh nền trang trí (position:sticky, đồng bộ theo cuộn thật của
         // trang) - tách khỏi trang thật thì không còn gì để "sticky" theo nữa, dễ hiện sai vị trí
         // trong ảnh chụp. Bỏ hẳn khỏi bản sao, không ảnh hưởng gì đến nội dung TKB thật sự.
@@ -215,23 +272,36 @@ window.captureFullTimetable = async function () {
         /** @type {HTMLElement} */ (clone).style.webkitMaskImage = 'none';
         /** @type {HTMLElement} */ (clone).style.maskImage = 'none';
 
+        if (tab !== 'timetable') {
+            clone.style.flex = 'none';
+            clone.style.margin = '0';
+            clone.querySelector('.planner-empty-hint')?.remove();
+            if (tab === 'exams') clone.style.padding = '20px';
+            if (isOverview) clone.style.padding = '12px';
+        }
+
         stage.appendChild(clone);
         document.body.appendChild(stage);
 
-        // BUG ĐÃ SỬA: vòng quét "tắt nốt backdrop-filter còn sót" này trước đây chạy TRƯỚC khi
-        // stage/clone được gắn vào <body> (tức lúc clone vẫn là 1 node "detached", chưa thuộc cây tài
-        // liệu) - getComputedStyle() trên 1 node detached không đọc đúng theo cascade CSS thật của
-        // trang (thường trả về giá trị mặc định/rỗng), nên bất kể phần tử nào có backdrop-filter từ
-        // stylesheet cũng KHÔNG bị phát hiện - đoạn code chạy nhưng chưa từng thật sự bắt được gì,
-        // trái ngược hẳn với những gì comment ở trên hứa hẹn. Chuyển xuống ĐÂY, sau khi đã
-        // appendChild vào <body> thật, để getComputedStyle đọc đúng giá trị đã áp dụng.
+        // Quét 1 lượt SAU khi bản sao đã nằm trong <body> (getComputedStyle mới đọc đúng):
+        // tắt backdrop-filter còn sót (html2canvas không vẽ được); ngoài tab TKB thì tắt thêm
+        // animation (kẻo chụp lúc còn mờ) và bỏ sticky (không còn khung cuộn để bám).
         ;/** @type {NodeListOf<HTMLElement>} */ (clone.querySelectorAll('*')).forEach((el) => {
-        const cs = getComputedStyle(el);
-        if (cs.backdropFilter && cs.backdropFilter !== 'none') {
-            el.style.backdropFilter = 'none';
-            el.style.webkitBackdropFilter = 'none';
-        }
+            const cs = getComputedStyle(el);
+            if (cs.backdropFilter && cs.backdropFilter !== 'none') {
+                el.style.backdropFilter = 'none';
+                el.style.webkitBackdropFilter = 'none';
+            }
+            if (tab === 'timetable') return;
+            el.style.animation = 'none';
+            el.style.transition = 'none';
+            if (cs.position === 'sticky') {
+                el.style.position = 'relative';
+                el.style.top = 'auto';
+                el.style.left = 'auto';
+            }
         });
+        if (tab === 'planner') _solidifyPlannerClone(clone);
 
         await _waitTwoFrames();
 
@@ -240,6 +310,7 @@ window.captureFullTimetable = async function () {
         const tableEl = clone.querySelector('.timetable-table');
         const naturalWidth = Math.max(
             tableEl ? tableEl.scrollWidth : 0,
+            tab === 'planner' ? scrollWidth : 0,
             targetWidth
         );
 
@@ -249,7 +320,7 @@ window.captureFullTimetable = async function () {
         // nổi (giờ học nhìn như vệt). Giờ KHÔNG thu nhỏ nữa: giãn thẳng bản sao ra đúng bề rộng tự
         // nhiên của bảng (+ padding 2 bên của wrapper) rồi để html2canvas nhân scale x2 => ảnh ~2300px
         // ngang, nét gấp nhiều lần và đủ cả 8 cột. Người xem ảnh tự zoom trong thư viện ảnh nếu cần.
-        /** @type {HTMLElement} */ (clone).style.width = `${naturalWidth + 44}px`;
+        /** @type {HTMLElement} */ (clone).style.width = `${naturalWidth + (tab === 'timetable' ? 44 : 0)}px`;
         /** @type {HTMLElement} */ (clone).style.height = 'auto';
 
         await _waitTwoFrames();
@@ -278,6 +349,8 @@ window.captureFullTimetable = async function () {
             backgroundColor: isLight ? '#eef2f7' : '#0b0f1a',
             scale: renderScale, // ảnh nét nhưng có trần an toàn, xem giải thích ở trên
             useCORS: true,
+            // Chỉ cần dựng lại bản sao: bỏ qua app thật và các lớp phủ để chụp nhanh, đỡ tốn RAM.
+            ignoreElements: (el) => ['main-app', 'auth-screen', 'global-loader'].includes(el.id),
             logging: false,
             // onclone được html2canvas CHỜ xong (hỗ trợ async) rồi mới vẽ -> chỗ đúng để đảm bảo
             // bản nhân bản đã có đủ CSS + font trước khi chụp.
@@ -324,19 +397,20 @@ window.captureFullTimetable = async function () {
         if (!blob) throw new Error('canvas.toBlob trả về null');
 
         _pendingCaptureUrl = URL.createObjectURL(blob);
-        _pendingCaptureFilename = `TKB_${stamp}.png`;
+        _pendingCaptureFilename = `${config.file}_${stamp}.png`;
         _openCapturePreview(_pendingCaptureUrl);
     } catch (err) {
-        console.error('Lỗi khi chụp toàn bộ TKB:', err);
-        showAlert('Đã có lỗi xảy ra khi chụp thời khóa biểu. Vui lòng thử lại.', 'Lỗi chụp ảnh');
+        console.error('Lỗi khi chụp ảnh:', err);
+        showAlert('Đã có lỗi xảy ra khi chụp ảnh. Vui lòng thử lại.', 'Lỗi chụp ảnh');
     } finally {
         // Dọn hẳn bản sao khỏi DOM - trang thật chưa từng bị đụng vào nên không cần khôi phục gì
         // cả, khác hẳn cách làm (rủi ro) của bản trước. Dùng "?." vì "stage" có thể vẫn chưa được
         // gán (undefined) nếu lỗi xảy ra ngay từ những dòng đầu try, trước khi kịp tạo nó.
         stage?.remove();
         if (btn) btn.classList.remove('is-capturing');
-        if (btnText) btnText.textContent = 'Chụp TKB';
         _isCapturingTimetable = false;
+        if (btnText) btnText.textContent = config.label;
+        window.syncCaptureButton();
     }
 };
 

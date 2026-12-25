@@ -5,9 +5,50 @@
 const endCheckKey = (p) => `endcheck_${p.plan_date}_${p.id}_${p.end_min}`;
 let endCheckOpen = false;
 
-// forced = {id, date} khi mở từ thông báo; không có thì tìm việc hết giờ trong 3 tiếng gần nhất chưa trả lời
+// Lưu câu trả lời cho 1 việc vừa hết giờ (dùng chung cho hộp thoại và nút trên thông báo)
+async function applyEndCheck(p, act) {
+    let res = { error: null };
+    if (act === 'done') res = await plannerPlanUpdate(p.id, { is_done: true });
+    if (act === 'more') {
+        const now = new Date();
+        const nowMin = now.getHours() * 60 + now.getMinutes();
+        res = await plannerPlanUpdate(p.id, { end_min: Math.min(1440, Math.max(p.end_min, nowMin) + 30) });
+    }
+    if (act === 'tomorrow') {
+        const d = new Date();
+        d.setDate(d.getDate() + 1);
+        const next = fmtLocalDate(d);
+        // Đã có sẵn việc y hệt vào ngày mai (bấm ở máy khác, hoặc việc lặp hằng ngày) thì không chép thêm
+        const { data: rows, error } = await plannerPlansRead(next, next)
+            .select('title, start_min, end_min').eq('user_id', currentUser.id).eq('plan_date', next);
+        if (error) return false;
+        const exists = (rows || []).some((r) => r.title === p.title && r.start_min === p.start_min && r.end_min === p.end_min);
+        if (!exists) res = await sbClient.from('daily_plans').insert({
+            user_id: currentUser.id, plan_date: next, title: p.title,
+            start_min: p.start_min, end_min: p.end_min, color: p.color, priority: p.priority, notify_lead_min: p.notify_lead_min,
+        }).select('id').single();
+        if (!exists && !res.error) { // bản chép mang theo các mốc nhắc thêm
+            const mins = await plannerReadExtra(p.series_id || p.id);
+            if (mins && mins.length) await plannerSaveExtra(res.data.id, mins);
+        }
+    }
+    if (res.error) return false;
+    if (act !== 'more') lsSet(endCheckKey(p), '1');
+    if (act !== 'skip') loadPlannerBlocks();
+    return true;
+}
+
+// Kéo thêm chỉ có nghĩa với việc hôm nay và chưa sát nửa đêm
+function canExtend(p) {
+    const now = new Date();
+    return p.plan_date === fmtLocalDate(now) && now.getHours() * 60 + now.getMinutes() < 1410;
+}
+
+// forced = {id, date, act?} khi mở từ thông báo; không có thì tìm việc hết giờ trong 3 tiếng gần nhất chưa trả lời.
+// Trả về false = chưa xử lý được (app đang ẩn, chưa đăng nhập, lỗi mạng...) để nơi gọi giữ lại và thử sau.
 async function plannerEndCheck(forced) {
-    if (endCheckOpen || !currentUser || document.hidden) return;
+    const act = forced && forced.act;
+    if (!currentUser || document.hidden || (endCheckOpen && !act)) return false;
     const now = new Date();
     const today = fmtLocalDate(now);
     const date = (forced && forced.date) || today;
@@ -18,15 +59,31 @@ async function plannerEndCheck(forced) {
         .eq('user_id', currentUser.id).eq('plan_date', date).eq('is_done', false);
     query = forced ? query.eq('id', forced.id) : query.gte('end_min', nowMin - 180).lte('end_min', nowMin);
     const { data, error } = await query;
-    if (error || !data || endCheckOpen) return;
+    if (error || !data) return false;
     const p = data.find((r) => forced || !lsGet(endCheckKey(r)));
-    if (p) showEndCheck(p);
+    if (!p) return true; // đã xong / đã xoá
+
+    if (act) {
+        // Thông báo cũ: việc đã được kéo giờ rồi thì không cộng thêm lần nữa
+        if (act === 'more' && p.plan_date === today && p.end_min > nowMin) return true;
+        // Hộp thoại đang hỏi đúng việc này thì đóng lại, vì đã trả lời trên thông báo
+        const open = /** @type {HTMLElement} */ (document.querySelector(`.endcheck-overlay[data-id="${p.id}"]`));
+        if (open) { open.remove(); endCheckOpen = false; }
+        if ((act !== 'more' || canExtend(p)) && (await applyEndCheck(p, act))) {
+            const done = { done: 'Đã đánh dấu xong', more: 'Đã thêm 30 phút', tomorrow: 'Đã dời sang mai' }[act];
+            if (done) showAlert(p.title || 'Việc chưa đặt tên', done); // "Để sau" thì im lặng
+            return true;
+        }
+    }
+    if (!endCheckOpen) showEndCheck(p); // không lưu được / không kéo thêm được -> hỏi lại trong app
+    return true;
 }
 
 function showEndCheck(p) {
     endCheckOpen = true;
     const box = document.createElement('div');
     box.className = 'endcheck-overlay';
+    box.dataset.id = p.id;
     box.innerHTML = `<div class="endcheck-card" role="dialog" aria-modal="true">
         <p>Hết giờ rồi, việc này xong chưa?</p><strong></strong>
         <button type="button" data-act="done" class="primary">Xong rồi</button>
@@ -35,39 +92,18 @@ function showEndCheck(p) {
         <button type="button" data-act="skip">Để sau</button>
         <small></small></div>`;
     box.querySelector('strong').textContent = p.title || 'Việc chưa đặt tên';
-    const now = new Date();
-    const nowMin = now.getHours() * 60 + now.getMinutes();
-    // Kéo thêm chỉ có nghĩa với việc hôm nay và chưa sát nửa đêm
-    if (p.plan_date !== fmtLocalDate(now) || nowMin >= 1410) box.querySelector('[data-act="more"]').remove();
+    if (!canExtend(p)) box.querySelector('[data-act="more"]').remove();
     box.addEventListener('click', async (e) => {
         const btn = /** @type {HTMLElement} */ (e.target).closest('button');
         if (!btn) return;
-        const act = btn.dataset.act;
         box.querySelectorAll('button').forEach((b) => { b.disabled = true; });
-        let res = { error: null };
-        if (act === 'done') res = await plannerPlanUpdate(p.id, { is_done: true });
-        if (act === 'more') res = await plannerPlanUpdate(p.id, { end_min: Math.min(1440, Math.max(p.end_min, nowMin) + 30) });
-        if (act === 'tomorrow') {
-            const d = new Date();
-            d.setDate(d.getDate() + 1);
-            res = await sbClient.from('daily_plans').insert({
-                user_id: currentUser.id, plan_date: fmtLocalDate(d), title: p.title,
-                start_min: p.start_min, end_min: p.end_min, color: p.color, priority: p.priority, notify_lead_min: p.notify_lead_min,
-            }).select('id').single();
-            if (!res.error) { // bản chép mang theo các mốc nhắc thêm
-                const mins = await plannerReadExtra(p.series_id || p.id);
-                if (mins && mins.length) await plannerSaveExtra(res.data.id, mins);
-            }
-        }
-        if (res.error) {
+        if (!(await applyEndCheck(p, btn.dataset.act))) {
             box.querySelector('small').textContent = 'Chưa lưu được, thử lại nhé.';
             box.querySelectorAll('button').forEach((b) => { b.disabled = false; });
             return;
         }
-        if (act !== 'more') lsSet(endCheckKey(p), '1');
         box.remove();
         endCheckOpen = false;
-        if (act !== 'skip') loadPlannerBlocks();
     });
     document.body.appendChild(box);
 }
@@ -104,19 +140,20 @@ async function plannerSnooze(s) {
 
 (function initPlannerEndCheck() {
     const q = new URLSearchParams(location.search);
-    let pending = q.get('check') ? { id: q.get('check'), date: q.get('date') } : null;
+    let pending = q.get('check') ? { id: q.get('check'), date: q.get('date'), act: q.get('act') } : null;
     let snooze = q.get('snooze') ? { id: q.get('snooze'), date: q.get('date'), min: Number(q.get('min')) } : null;
     if (pending || snooze) history.replaceState(null, '', location.pathname);
     const run = () => {
         if (!currentUser) return;
-        plannerEndCheck(pending);
-        pending = null;
+        const forced = pending;
+        pending = null; // lấy ra trước khi await để 2 lần run() không cộng giờ 2 lần
+        plannerEndCheck(forced).then((handled) => { if (!handled && forced) pending = pending || forced; });
         if (snooze) plannerSnooze(snooze);
         snooze = null;
     };
     if (navigator.serviceWorker) {
         navigator.serviceWorker.addEventListener('message', (e) => {
-            if (e.data && e.data.type === 'planner-end-check') plannerEndCheck(e.data.check);
+            if (e.data && e.data.type === 'planner-end-check') { pending = e.data.check; run(); }
             if (e.data && e.data.type === 'planner-snooze') { snooze = e.data.snooze; run(); } // chưa đăng nhập xong thì giữ lại
         });
     }
