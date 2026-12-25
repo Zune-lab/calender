@@ -48,7 +48,11 @@ function canExtend(p) {
 // Trả về false = chưa xử lý được (app đang ẩn, chưa đăng nhập, lỗi mạng...) để nơi gọi giữ lại và thử sau.
 async function plannerEndCheck(forced) {
     const act = forced && forced.act;
-    if (!currentUser || document.hidden || (endCheckOpen && !act)) return false;
+    if (!currentUser || document.hidden) return false;
+    if (endCheckOpen && !act) { // hộp đang hỏi đúng việc này thì coi như đã xử lý, kẻo đóng xong lại hỏi nữa
+        const open = /** @type {HTMLElement} */ (document.querySelector('.endcheck-overlay[data-id]'));
+        return !!forced && open?.dataset.id === forced.id;
+    }
     const now = new Date();
     const today = fmtLocalDate(now);
     const date = (forced && forced.date) || today;
@@ -143,11 +147,20 @@ async function plannerSnooze(s) {
     let pending = q.get('check') ? { id: q.get('check'), date: q.get('date'), act: q.get('act') } : null;
     let snooze = q.get('snooze') ? { id: q.get('snooze'), date: q.get('date'), min: Number(q.get('min')) } : null;
     if (pending || snooze) history.replaceState(null, '', location.pathname);
+    let busy = false; // chạy lần lượt: tự kiểm tra không được chen vào lúc đang lưu câu trả lời từ thông báo
+    const check = async () => {
+        if (busy) return;
+        busy = true;
+        const forced = pending;
+        pending = null;
+        let handled = false;
+        try { handled = await plannerEndCheck(forced); } finally { busy = false; }
+        if (!handled && forced) pending = pending || forced;
+        else if (pending) check(); // có thông báo mới bấm trong lúc đang chạy
+    };
     const run = () => {
         if (!currentUser) return;
-        const forced = pending;
-        pending = null; // lấy ra trước khi await để 2 lần run() không cộng giờ 2 lần
-        plannerEndCheck(forced).then((handled) => { if (!handled && forced) pending = pending || forced; });
+        check();
         if (snooze) plannerSnooze(snooze);
         snooze = null;
     };

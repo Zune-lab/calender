@@ -785,5 +785,18 @@ body.light-mode #planner-wrapper .planner-sticky-head, body.light-mode #planner-
 #planner-wrapper .planner-sticky-head { box-shadow: 0 1px 0 rgba(128,140,160,0.25); }
 #planner-wrapper .planner-sticky-head { min-width: fit-content; }
 
+/* Máy dùng chuột (laptop/desktop, rộng hẹp gì cũng vậy): bỏ nền đặc vì trông như khung đen. Phần lịch cuộn
+   khuất sau hàng Thứ / cột giờ được cắt đi theo --planner-scroll(-x). Máy cảm ứng giữ nguyên.
+   Có #tab-planner phía trước để bản sao lúc chụp ảnh không bị cắt theo. */
+@media (hover: hover) and (pointer: fine) {
+    #tab-planner #planner-wrapper .planner-sticky-head, #tab-planner #planner-wrapper .planner-hours-col, #tab-planner #planner-wrapper .planner-header-spacer,
+    body.light-mode #tab-planner #planner-wrapper .planner-sticky-head, body.light-mode #tab-planner #planner-wrapper .planner-hours-col, body.light-mode #tab-planner #planner-wrapper .planner-header-spacer { background: transparent; }
+    #tab-planner #planner-wrapper .planner-hours-col { box-shadow: none; }
+    #tab-planner #planner-wrapper .planner-grid-body { clip-path: inset(var(--planner-scroll, 0px) -20px -20px -20px); }
+    #tab-planner #planner-wrapper .planner-week-tracks { clip-path: inset(0 0 0 var(--planner-scroll-x, 0px)); }
+    #tab-planner #planner-wrapper .planner-week-header, #tab-planner #planner-wrapper .planner-allday-row { clip-path: inset(0 -20px 0 calc(var(--planner-scroll-x, 0px) + var(--planner-gutter, 58px))); }
+}
+@media (max-width: 850px) { #planner-wrapper { --planner-gutter: 44px; } }
+
 /* Cột "cả ngày" phải hẹp theo cột ngày trên màn nhỏ, nếu không hàng Thứ bị kéo rộng hơn lưới (lệch cột, hụt Chủ Nhật) */
 @media (max-width: 850px) { .planner-allday-col { min-width: 100px; box-sizing: border-box; } }

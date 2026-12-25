@@ -764,3 +764,9 @@ function applyPlannerBlockColumn(el, col, totalCols, span = 1) {
     el.style.left = `calc(${PLANNER_COL_EDGE}px + (100% - ${edge2}px) * ${frac} + ${PLANNER_COL_GAP / 2}px)`;
     el.style.width = `calc((100% - ${edge2}px) * ${span / totalCols} - ${PLANNER_COL_GAP}px)`;
 }
+
+// Desktop: hàng Thứ và cột giờ trong suốt nên CSS cần biết đã cuộn bao nhiêu để cắt phần khuất phía sau.
+document.getElementById('planner-wrapper')?.addEventListener('scroll', function () {
+    this.style.setProperty('--planner-scroll', `${this.scrollTop}px`);
+    this.style.setProperty('--planner-scroll-x', `${this.scrollLeft}px`);
+}, { passive: true });

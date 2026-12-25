@@ -221,8 +221,6 @@ async function snoozeReminders(supabase: any) {
     return { sent };
 }
 
-const hm = (min: number) => `${String(Math.floor(min / 60)).padStart(2, "0")}:${String(min % 60).padStart(2, "0")}`;
-
 // ---------- Hết giờ 1 việc -> hỏi "xong chưa?" (1 lần cho mỗi giờ kết thúc; kéo thêm giờ thì hỏi lại) ----------
 async function endChecks(supabase: any, todayStr: string, nowMin: number) {
     const yesterday = addDaysStr(todayStr, -1); // việc kết thúc sát nửa đêm
