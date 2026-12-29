@@ -59,8 +59,8 @@ window.showCustomDialog = function(message, isConfirm = false, title = "Thông b
 
         const onOk = () => finish(true);
         const onCancel = () => finish(false);
-        const onKey = (e) => { if (e.key === 'Escape') { e.preventDefault(); finish(isConfirm ? false : true); } };
-        function finish(result) {
+        const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.preventDefault(); finish(isConfirm ? false : true); } };
+        function finish(result: boolean) {
             overlay.classList.add('hidden');
             okBtn.removeEventListener('click', onOk);
             cancelBtn.removeEventListener('click', onCancel);
@@ -101,7 +101,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // getSessionOrOffline (shared.js): mất mạng / token không làm mới được -> dùng user đã nhớ để vẫn xem được dữ liệu đã lưu
     getSessionOrOffline(sbClient).then(({ session }) => handleSession(session));
-    sbClient.auth.onAuthStateChange((_event, session) => { handleSession(session); });
+    sbClient.auth.onAuthStateChange((_event: string, session: AuthSession) => { handleSession(session); });
     if (navigator.onLine === false && OfflineStore.getUser()) showOfflineBadge();
 
     updateDesktopClock();
@@ -142,7 +142,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // Bật/tắt trạng thái khoá của công tắc thủ công (Sáng/Tối) tuỳ theo có đang ở chế độ
     // "Theo giao diện hệ thống" hay không — không cho bấm công tắc thủ công khi HĐH đang
     // quyết định theme, tránh gây hiểu nhầm là đổi được nhưng bấm không ăn thua gì.
-    function syncManualSwitchLockState(isSystemMode) {
+    function syncManualSwitchLockState(isSystemMode: boolean) {
         if (!themeToggle) return;
         (themeToggle as HTMLInputElement).disabled = isSystemMode;
         (themeToggle as HTMLInputElement).checked = applyTheme();
@@ -262,7 +262,7 @@ function initAdaptiveHeaderContrast() {
 
 // escapeHtml() và parseVNExamDate() giờ nằm ở shared.js (load trước file này trong calendar.html)
 
-function handleSession(session) {
+function handleSession(session: AuthSession) {
     const loader = document.getElementById('global-loader');
     
     // ĐÃ XÓA LỆNH TẮT LOADER SỚM Ở ĐÂY

@@ -25,12 +25,12 @@ function wallpaperGenToken() {
 }
 
 function wallpaperSize() {
-    let saved: any = null;
+    let saved: string | null = null;
     saved = lsGet(STORAGE_KEYS.wallpaperSize);
-    return WALLPAPER_SIZES[saved] ? saved : '1179x2556';
+    return saved && Object.prototype.hasOwnProperty.call(WALLPAPER_SIZES, saved) ? saved : '1179x2556';
 }
 
-function wallpaperUrl(withCacheBust) {
+function wallpaperUrl(withCacheBust?: boolean) {
     if (!wallpaperToken) return '';
     const [w, h] = (wallpaperSize() as string).split('x');
     const accent = (typeof getSavedAccentColor === 'function' && getSavedAccentColor()) || '';
@@ -139,7 +139,7 @@ async function wallpaperDownload() {
     } finally { if (btn) (btn as HTMLInputElement).disabled = false; }
 }
 
-async function wallpaperSaveToken(isRegen) {
+async function wallpaperSaveToken(isRegen?: boolean) {
     if (wallpaperBusy || !currentUser) return;
     wallpaperBusy = true;
     const token = wallpaperGenToken();

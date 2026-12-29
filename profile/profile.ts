@@ -30,7 +30,7 @@ window.goBackFromProfile = function() {
 // giờ nằm ở shared.js (load trước file này trong profile.html)
 let currentAccentBase: string | null = null;
 
-function applyAccentColor(hex) {
+function applyAccentColor(hex: string) {
     currentAccentBase = hex;
     let r = parseInt(hex.slice(1, 3), 16);
     let g = parseInt(hex.slice(3, 5), 16);
@@ -55,7 +55,7 @@ function applyAccentColor(hex) {
     }
 }
 
-function pickAccentForUser(userId) {
+function pickAccentForUser(userId: string) {
     // resolveAccentForUser() (shared.js) = màu tự chọn ở Cài Đặt, nếu chưa có thì hash ổn định theo tài khoản.
     // Trước đây trang này tự lọc ACCENT_POOL theo màu môn học rồi mới hash -> cùng 1 tài khoản ra MÀU KHÁC với
     // Dashboard/TKB dù comment ở shared.js nói 3 trang dùng chung 1 quy tắc.
@@ -121,7 +121,7 @@ function updateTopbarScrimFromBg() {
 // ==========================================
 // 2. HIỂN THỊ LỖI RÕ RÀNG NGAY TRÊN TRANG (thay vì đứng im khó hiểu)
 // ==========================================
-function showFatalError(message) {
+function showFatalError(message: string) {
     const subtitle = document.getElementById('user-email');
     if (subtitle) {
         subtitle.innerText = "⚠ " + message;

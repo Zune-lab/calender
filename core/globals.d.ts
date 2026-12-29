@@ -33,6 +33,9 @@ declare var selectCustomWeek: (...args: any[]) => any;
 declare var loadExams: (...args: any[]) => any;
 declare var renderExamsFromCache: (...args: any[]) => any;
 
+// Phiên đăng nhập Supabase (chỉ các trường app dùng)
+type AuthSession = { user: { id: string; email?: string; user_metadata: Record<string, any> } } | null;
+
 // Dữ liệu dùng chung
 declare var allTasks: any[];
 declare var allNotes: any[];

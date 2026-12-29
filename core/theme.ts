@@ -12,7 +12,7 @@
 // ---------------------------------------------------------
 const ACCENT_POOL = ['#FF3366', '#00C9FF', '#7c3aed', '#11998e', '#FDBB2D', '#22C1C3', '#E100FF', '#92FE9D', '#0A84FF', '#f97316'];
 
-function hashStringToIndex(str, arrayLength) {
+function hashStringToIndex(str: string, arrayLength: number) {
     if (!str) return 0;
     let hash = 0;
     for (let i = 0; i < str.length; i++) {
@@ -25,7 +25,7 @@ function getSavedAccentColor() {
     try { return localStorage.getItem(STORAGE_KEYS.customAccent) || null; } catch (e) { return null; }
 }
 
-function setSavedAccentColor(hex) {
+function setSavedAccentColor(hex: string) {
     try { localStorage.setItem(STORAGE_KEYS.customAccent, hex); } catch (e: any) { console.warn('[Accent] Không lưu được màu (bộ nhớ đầy?):', e.message); }
 }
 
@@ -35,7 +35,7 @@ function clearSavedAccentColor() {
 
 // Màu accent cuối cùng cho 1 user: ưu tiên màu tự chọn đã lưu (nếu có), nếu chưa
 // từng đổi thì rơi về hash ổn định theo userId trong ACCENT_POOL mặc định.
-function resolveAccentForUser(userId) {
+function resolveAccentForUser(userId: string) {
     return getSavedAccentColor() || ACCENT_POOL[hashStringToIndex(userId, ACCENT_POOL.length)];
 }
 
@@ -98,7 +98,7 @@ if (window.matchMedia) {
 const STATUS_BAR_THEME_COLOR = { dark: '#08090c', light: '#e2e8f0' }; // = --bg-color của 3 trang (manifest dùng #08090c)
 let _statusBarSeq = 0; // yêu cầu đo ảnh cũ bị bỏ khi đã có yêu cầu mới (đổi ảnh/đổi theme liên tục)
 
-function setThemeColorMeta(color) {
+function setThemeColorMeta(color: string) {
     let meta = document.querySelector('meta[name="theme-color"]');
     if (!meta) {
         meta = document.createElement('meta');
@@ -110,7 +110,7 @@ function setThemeColorMeta(color) {
 
 // iOS (status bar "default") tô thanh trạng thái theo màu nền <body>, nên phải gán cả <body> lẫn <html>.
 // '' = trả về màu trong CSS. 'important' để thắng rule nền của chế độ sáng/tối.
-function setPageBaseColor(color) {
+function setPageBaseColor(color: string) {
     [document.documentElement, document.body].forEach((el) => {
         if (color) el.style.setProperty('background-color', color, 'important');
         else el.style.removeProperty('background-color');
@@ -150,7 +150,7 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
 else setTimeout(syncStatusBarArea, 0);
 
 // Đổi theme thủ công (calendar-1 trước đây tự ghi class + localStorage ở 3 chỗ)
-function setThemePreference(value) { // 'light' | 'dark' | 'system'
+function setThemePreference(value: 'light' | 'dark' | 'system') { // 'light' | 'dark' | 'system'
     try { localStorage.setItem(STORAGE_KEYS.theme, value); } catch (e) {}
     return refreshTheme();
 }
