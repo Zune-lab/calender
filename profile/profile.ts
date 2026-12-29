@@ -1,6 +1,9 @@
 // @ts-check
-// SUPABASE_URL / SUPABASE_KEY giờ nằm ở supabase-config.js (load trước file này trong
-// profile.html), không khai báo riêng ở đây nữa — sửa 1 chỗ là mọi trang đổi theo.
+import '../core'; // phải đứng đầu: chạy phần khởi tạo của core/ trước code trang
+import { SUPABASE_URL, SUPABASE_KEY } from '../core/supabase-config';
+import { signOutAndClear, STORAGE_KEYS, lsGet, lsSet, lsRemove, appUrl, isSafeImageSrc, registerAppServiceWorker, byId } from '../core/shared';
+import { resolveAccentForUser, applyTheme, bodyBackgroundImageUrl } from '../core/theme';
+// SUPABASE_URL / SUPABASE_KEY giờ nằm ở supabase-config.js (import từ core/), không khai báo riêng ở đây nữa — sửa 1 chỗ là mọi trang đổi theo.
 
 let base64Image: string | null = null;
 
@@ -27,7 +30,7 @@ window.goBackFromProfile = function() {
 //    Ở light-mode: tự giảm sáng/giảm chói vì màu gốc được thiết kế cho nền tối.
 // ==========================================
 // ACCENT_POOL, hashStringToIndex(), getSavedAccentColor(), resolveAccentForUser()...
-// giờ nằm ở shared.js (load trước file này trong profile.html)
+// giờ nằm ở shared.js (import ở đầu file)
 let currentAccentBase: string | null = null;
 
 function applyAccentColor(hex: string) {
