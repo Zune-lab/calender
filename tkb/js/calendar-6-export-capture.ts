@@ -93,7 +93,7 @@ function _collectPageCss() {
     return imports.map((href) => `@import url("${href}");`).join('\n') + '\n' + css;
 }
 
-function _withTimeout(promise, ms) {
+function _withTimeout(promise: any, ms: number) {
     return Promise.race([promise, new Promise((resolve) => setTimeout(resolve, ms))]);
 }
 
@@ -107,7 +107,7 @@ const CAPTURE_TABS = {
 function _activeCaptureTab() {
     const pane = document.querySelector('.tab-pane.active');
     const id = pane ? pane.id.replace('tab-', '') : '';
-    return CAPTURE_TABS[id] ? id : null;
+    return CAPTURE_TABS[id as keyof typeof CAPTURE_TABS] ? id : null;
 }
 
 // Gọi mỗi lần đổi tab (applyTabState): đổi tên nút, ẩn nút ở tab không chụp được.
@@ -118,15 +118,15 @@ window.syncCaptureButton = function () {
     if (!btn) return;
     btn.style.display = tab ? '' : 'none';
     if (!tab) return;
-    btn.title = `${CAPTURE_TABS[tab].label} thành ảnh`;
-    if (text && !_isCapturingTimetable) text.textContent = CAPTURE_TABS[tab].label;
+    btn.title = `${CAPTURE_TABS[tab as keyof typeof CAPTURE_TABS].label} thành ảnh`;
+    if (text && !_isCapturingTimetable) text.textContent = CAPTURE_TABS[tab as keyof typeof CAPTURE_TABS].label;
 };
 
 // html2canvas vẽ sai chữ cắt "…" và nền pha color-mix trong suốt -> trên bản sao cho chữ xuống
 // dòng, khối việc/nhãn dùng nền đặc đúng màu của việc.
-function _solidifyPlannerClone(clone) {
-    const style = (selector, styles) => clone.querySelectorAll(selector)
-        .forEach((el) => Object.assign((el as HTMLElement).style, styles));
+function _solidifyPlannerClone(clone: any) {
+    const style = (selector: string, styles: any) => clone.querySelectorAll(selector)
+        .forEach((el: any) => Object.assign((el as HTMLElement).style, styles));
     const wrap = { whiteSpace: 'normal', overflow: 'visible', textOverflow: 'clip', overflowWrap: 'anywhere' };
     style('.planner-block', { background: 'var(--block-color)', boxShadow: 'none' });
     style('.planner-block-body', { justifyContent: 'flex-start', paddingLeft: '6px', paddingRight: '6px' });
@@ -143,7 +143,7 @@ window.captureFullTimetable = async function () {
 
     const tab = _activeCaptureTab();
     if (!tab) return;
-    const config = CAPTURE_TABS[tab];
+    const config = CAPTURE_TABS[tab as keyof typeof CAPTURE_TABS];
     const isOverview = tab === 'planner' && typeof plannerViewMode !== 'undefined' && plannerViewMode === 'overview';
     const sourceId = { timetable: 'timetable-wrapper', exams: 'exams-wrapper', planner: isOverview ? 'planner-overview' : 'planner-wrapper' }[tab];
     const wrapper = document.getElementById(sourceId!);
@@ -350,11 +350,11 @@ window.captureFullTimetable = async function () {
             scale: renderScale, // ảnh nét nhưng có trần an toàn, xem giải thích ở trên
             useCORS: true,
             // Chỉ cần dựng lại bản sao: bỏ qua app thật và các lớp phủ để chụp nhanh, đỡ tốn RAM.
-            ignoreElements: (el) => ['main-app', 'auth-screen', 'global-loader'].includes(el.id),
+            ignoreElements: (el: any) => ['main-app', 'auth-screen', 'global-loader'].includes(el.id),
             logging: false,
             // onclone được html2canvas CHỜ xong (hỗ trợ async) rồi mới vẽ -> chỗ đúng để đảm bảo
             // bản nhân bản đã có đủ CSS + font trước khi chụp.
-            onclone: async (clonedDoc) => {
+            onclone: async (clonedDoc: any) => {
                 try {
                     const styleEl = clonedDoc.createElement('style');
                     styleEl.setAttribute('data-capture-inline', '1');
@@ -424,13 +424,13 @@ let _pendingCaptureFilename: any = null;
 // hình khiến Safari phải vẽ lại từng lớp blur ở độ phân giải phóng to liên tục -> phình bộ nhớ GPU ->
 // đứng máy/restart. "gesturestart" là sự kiện riêng của Safari cho pinch; touchmove nhiều ngón bao
 // các trình duyệt khác.
-function _blockPinchZoom(e) {
+function _blockPinchZoom(e: any) {
     if (e.type === 'gesturestart' || e.type === 'gesturechange' || (e.touches && e.touches.length > 1)) {
         e.preventDefault();
     }
 }
 
-function _openCapturePreview(url) {
+function _openCapturePreview(url: string) {
     const overlay = document.getElementById('capture-preview-overlay');
     const img = document.getElementById('capture-preview-img');
     const closeX = document.getElementById('capture-preview-close-x');

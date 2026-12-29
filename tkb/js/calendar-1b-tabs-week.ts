@@ -51,7 +51,7 @@ const TAB_TITLES = { timetable: 'Thời Khóa Biểu', exams: 'Lịch Thi Học 
 // Áp trạng thái giao diện của 1 tab (active nav, pane, tiêu đề, nút Nhập, khởi tạo Kế Hoạch).
 // Dùng chung cho chuyển tab bằng tay (switchTab) và nhảy tab lúc mở trang (applyTargetTabInstant) —
 // trước đây 2 hàm này chép nguyên khối logic giống hệt nhau.
-function applyTabState(tabId, titleText?) {
+function applyTabState(tabId: string, titleText?: string) {
     document.querySelectorAll('[data-tab]').forEach(el => el.classList.remove('active'));
     document.querySelectorAll(`[data-tab="${tabId}"]`).forEach(el => el.classList.add('active'));
 
@@ -59,7 +59,7 @@ function applyTabState(tabId, titleText?) {
     const pane = document.getElementById(`tab-${tabId}`);
     if (pane) pane.classList.add('active');
 
-    const title = titleText || TAB_TITLES[tabId];
+    const title = titleText || TAB_TITLES[tabId as keyof typeof TAB_TITLES];
     const topbarTitle = document.getElementById('topbar-title');
     if (topbarTitle && title) topbarTitle.innerText = title;
 
@@ -73,7 +73,7 @@ function applyTabState(tabId, titleText?) {
         const importConfig = {
             timetable: { forId: 'excel-file', text: 'Nhập TKB' },
             exams: { forId: 'excel-exam-file', text: 'Nhập Lịch Thi' },
-        }[tabId];
+        }[tabId as 'timetable' | 'exams'];
         if (importConfig) {
             importLabel.style.display = 'inline-flex';
             importLabel.setAttribute('for', importConfig.forId);
@@ -189,7 +189,7 @@ function initWeekSelector(maxW = MAX_SEMESTER_WEEKS) {
 
 // Phần chung của 2 nút nhập Excel (TKB và Lịch thi): kiểm tra đăng nhập, đọc file, báo lỗi,
 // và xoá giá trị input để chọn lại cùng file vẫn kích hoạt 'change'.
-function onExcelPicked(inputId, loginMessage, handle) {
+function onExcelPicked(inputId: string, loginMessage: string, handle: any) {
     byId(inputId).addEventListener('change', (e) => {
         const input = (e.target as HTMLInputElement);
         if (!currentUser) {
@@ -218,7 +218,7 @@ function onExcelPicked(inputId, loginMessage, handle) {
     });
 }
 
-onExcelPicked('excel-file', 'Vui lòng đăng nhập trước khi tải lên TKB!', async (workbook) => {
+onExcelPicked('excel-file', 'Vui lòng đăng nhập trước khi tải lên TKB!', async (workbook: any) => {
     const jsonArray = XLSX.utils.sheet_to_json(workbook.Sheets[workbook.SheetNames[0]]);
     let pendingSemesterStart: any = null; // chỉ GHI (biến toàn cục + DB) sau khi chèn TKB mới thành công
 
@@ -364,10 +364,10 @@ onExcelPicked('excel-file', 'Vui lòng đăng nhập trước khi tải lên TKB
 
     // Buổi giữ lại: chỉ gửi UPDATE cho dòng thật sự có thay đổi. Lỗi ở đây KHÔNG gây mất dữ liệu (dòng cũ còn nguyên).
     const SYNC_FIELDS = ['name', 'course_code', 'group_id', 'day', 'time_slot', 'room', 'lecturer', 'exact_time', 'weeks'];
-    const same = (a, b) => String(a == null ? '' : a) === String(b == null ? '' : b);
+    const same = (a: any, b: any) => String(a == null ? '' : a) === String(b == null ? '' : b);
     let updatedCount = 0, updateFailed = 0;
     await Promise.all(plan.matches.map(async ({ oldRow, newRow }) => {
-        const patch = {};
+        const patch: Record<string, any> = {};
         SYNC_FIELDS.forEach((f) => { if (!same(oldRow[f], newRow[f])) patch[f] = newRow[f]; });
         if (!Object.keys(patch).length) return;
         const { error: upErr } = await sbClient.from('subjects').update(patch).eq('id', oldRow.id).eq('user_id', currentUser.id);

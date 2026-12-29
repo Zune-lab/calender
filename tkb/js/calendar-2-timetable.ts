@@ -4,11 +4,11 @@
 // Nội dung: tô màu tự động thanh sticky và renderTimetable().
 // Popup môn học, ghi chú/công việc, thùng rác, priority picker nằm ở calendar-2b-subject-modal.js.
 
-function hexToRgba(hex, alpha) {
+function hexToRgba(hex: string, alpha: number) {
     // alpha 0.1: 0.32 vẫn còn rõ quá theo phản hồi thực tế -> hạ tiếp xuống rất nhẹ, chỉ đủ
     // ánh sắc màu thẻ lên thanh sticky một chút chứ không tạo thành mảng màu rõ rệt.
     hex = (hex || '').trim().replace('#', '');
-    if (hex.length === 3) hex = hex.split('').map(c => c + c).join('');
+    if (hex.length === 3) hex = hex.split('').map((c: any) => c + c).join('');
     const num = parseInt(hex, 16);
     // FIX BUG "THANH BLUR MÀU TÍM DÙ NỀN ĐANG ĐEN": trước đây cột nào KHÔNG có thẻ môn học ngay
     // dưới (ô trống) thì rơi vào nhánh fallback "tím nền mặc định app" (rgba(94,23,235,...)) một
@@ -34,7 +34,7 @@ function hexToRgba(hex, alpha) {
 let _lastTintRunAt = 0;
 const _barTintMemo: any[] = []; // màu tint gần nhất của từng cột Thứ (giữ khi không dò được thẻ)
 
-function updateStickyTint(skipCells?) {
+function updateStickyTint(skipCells?: any) {
     const wrapper = document.getElementById('timetable-wrapper');
     const bar = document.getElementById('sticky-header-bg');
     const table = wrapper && wrapper.querySelector('.timetable-table');
@@ -118,7 +118,7 @@ function requestTintUpdate() {
 // Thẻ môn học của tuần mới trượt vào từ phía bấm tới, lần lượt theo CỘT Thứ (Thứ 2 trước ... Chủ Nhật sau); ngày/tháng
 // ở hàng tiêu đề mờ dần. Chỉ animate nội dung bên trong bảng (không đụng thanh Thứ/cột Tiết đang sticky) nên không làm
 // lệch hiệu ứng kính mờ. Tuần trống/hết chương trình tự có animation fadeInSlide riêng nên bỏ qua.
-function animateTimetableWeek(dir) {
+function animateTimetableWeek(dir: any) {
     const container = document.getElementById('timetable-table-container');
     if (!container || !dir) return;
     const cards = container.querySelectorAll('.subject-card-td');
@@ -127,7 +127,7 @@ function animateTimetableWeek(dir) {
         const r = th.getBoundingClientRect();
         return r.left + r.width / 2;
     });
-    const colOf = (el) => {
+    const colOf = (el: any) => {
         const r = el.getBoundingClientRect();
         const cx = r.left + r.width / 2;
         let best = 0;
@@ -135,8 +135,8 @@ function animateTimetableWeek(dir) {
         return Math.max(0, best - 1); // cột 0 là "Tiết"
     };
     const cols = Array.from(cards, colOf); // đo hết TRƯỚC khi animate, tránh trình duyệt tính lại layout sau mỗi thẻ
-    weekSlideIn(cards, dir, { dist: 16, stagger: 16, duration: 280, scale: 1, step: (el, i) => cols[i] });
-    weekSlideIn(container.querySelectorAll('thead .date-sub'), dir, { dist: 0, stagger: 34, duration: 260, step: (el, i) => i });
+    weekSlideIn(cards, dir, { dist: 16, stagger: 16, duration: 280, scale: 1, step: (el: any, i: number) => cols[i] });
+    weekSlideIn(container.querySelectorAll('thead .date-sub'), dir, { dist: 0, stagger: 34, duration: 260, step: (el: any, i: number) => i });
 }
 
 function renderTimetable() {
@@ -215,7 +215,7 @@ function renderTimetable() {
         return; 
     }
 
-    const matrix = {};
+    const matrix: Record<number, any> = {};
     for (let t = 1; t <= SGU_PERIOD_COUNT; t++) {
         matrix[t] = {};
         for (let d = 2; d <= 8; d++) {
@@ -361,7 +361,7 @@ function renderTimetable() {
     // Giờ chỉ là 2 trạng thái (0/1) có độ trễ (hysteresis, tránh dội qua lại ở mép scrollTop≈0 / rubber-band của iOS),
     // chỉ ghi khi thật sự đổi trạng thái; độ mượt do transition theo thời gian trong CSS đảm nhiệm.
     const SCROLL_ON_PX = 8, SCROLL_OFF_PX = 2;
-    const applyScrolledState = (/** @type {HTMLElement} */ el) => {
+    const applyScrolledState = (/** @type {HTMLElement} */ el: any) => {
         const bar = document.getElementById('sticky-header-bg');
         const on = el.dataset.scrolled === '1';
         const top = el.scrollTop;

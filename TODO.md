@@ -15,7 +15,7 @@
 - [x] `profile/`
 - [x] `home/` (một số biến còn kiểu `any`, siết lại khi bật `strict`)
 - [x] `tkb/`
-- [ ] Bật `strict` (đã bật các cờ con nhỏ; còn `noImplicitAny`)
+- [x] Bật `strict` (bật từng cờ, gồm `noImplicitAny`; nhiều chỗ còn kiểu `any`)
 
 ## Dễ mở rộng và tốc độ
 - [x] Tách `calendar-5-planner-ui.js`

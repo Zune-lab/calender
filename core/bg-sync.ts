@@ -34,7 +34,7 @@
     window.isCustomBackgroundLight = function () { return cachedIsLightBg; };
 
     // Escape đúng chuẩn CSS string: " \ và ký tự xuống dòng -> \HEX + khoảng trắng kết thúc escape.
-    function cssUrl(url) {
+    function cssUrl(url: string) {
         const safe = String(url).replace(/["\\\n\r\f]/g, (c) => '\\' + c.charCodeAt(0).toString(16) + ' ');
         return `url("${safe}")`;
     }
@@ -47,7 +47,7 @@
     // Gán ảnh cho CẢ <html>: html có background-color riêng (xám sáng #eef0f5 ở chế độ sáng) nên nền của body KHÔNG còn lan ra
     // toàn màn hình -> phần nằm DƯỚI thanh trạng thái / thanh home của iPhone lộ ra đúng màu xám/trắng đó (dải xám phía trên).
     // Cho html cùng ảnh (cùng cover/center) thì vùng đó là ảnh thật, liền mạch với body.
-    function applyToBody(url) {
+    function applyToBody(url: string) {
         document.body.style.backgroundImage = cssUrl(url);
         document.body.style.backgroundSize = 'cover';
         document.body.style.backgroundPosition = 'center';
@@ -120,17 +120,17 @@
         if (!result) {
             result = decodeAndMeasure(url, topFraction);
             measured.set(topFraction, result);
-            result.then((st) => { if (!st && url === measuredUrl) measured.delete(topFraction); }); // đo hỏng thì lần sau thử lại
+            result.then((st: any) => { if (!st && url === measuredUrl) measured.delete(topFraction); }); // đo hỏng thì lần sau thử lại
         }
         return result;
     }
-    function decodeAndMeasure(url, topFraction) {
+    function decodeAndMeasure(url: string, topFraction?: number) {
         return new Promise<{ r: number; g: number; b: number; luminance: number } | null>((resolve) => {
             const img = new Image();
             img.crossOrigin = 'anonymous';
             let done = false;
             let timer: ReturnType<typeof setTimeout> | undefined;
-            const finish = (val) => { if (!done) { done = true; clearTimeout(timer); resolve(val); } };
+            const finish = (val: any) => { if (!done) { done = true; clearTimeout(timer); resolve(val); } };
             img.onload = () => finish(computeImageStats(img, topFraction));
             img.onerror = () => finish(null);
             img.src = url;
@@ -139,7 +139,7 @@
     }
     // Cho các trang khác (header TKB, topbar Hồ Sơ) dùng lại thay vì tự vẽ canvas riêng.
     window.measureImageStats = measureImage;
-    const detectBrightness = (url) => measureImage(url).then((st) => (st ? st.luminance : null));
+    const detectBrightness = (url: string) => measureImage(url).then((st: any) => (st ? st.luminance : null));
 
     // Ngưỡng coi là "ảnh sáng màu" — trên thang 0-255. 165 chọn hơi nghiêng về phía "chữ sáng"
     // (tức ảnh phải khá sáng mới bị coi là nền sáng), vì chữ sáng + đổ bóng tối vốn đã đọc được
@@ -147,7 +147,7 @@
     const LIGHT_THRESHOLD = 165;
 
     // Preload ảnh trước khi gán vào body, tránh khoảng trống/vênh lúc ảnh còn đang tải.
-    function preloadThenApply(url, seq) {
+    function preloadThenApply(url: string, seq: number) {
         return new Promise<void>((resolve) => {
             const img = new Image();
             let finished = false;
@@ -167,7 +167,7 @@
     }
 
     // Preload -> gán -> đo độ sáng -> báo; mọi bước tự huỷ nếu có yêu cầu mới hơn xen vào.
-    function loadAndNotify(url) {
+    function loadAndNotify(url: string) {
         const seq = ++bgRequestSeq;
         return preloadThenApply(url, seq)
             .then(() => (seq === bgRequestSeq ? detectBrightness(url) : null))
@@ -221,7 +221,7 @@
     // rồi lưu + áp dụng qua setCustomBackground(). Dùng window.showAlert() nếu trang có sẵn
     // (TKB), fallback về alert() thường nếu trang chưa có hàm này (Dashboard/Hồ Sơ).
     // Hiện thông báo: dùng showAlert của trang (TKB) nếu có, không thì alert() thường.
-    function notify(msg, title) {
+    function notify(msg: string, title: string) {
         if (typeof window.showAlert === 'function') window.showAlert(msg, title);
         else alert(title ? `${title}: ${msg}` : msg);
     }
@@ -268,7 +268,7 @@
     // (~4.7 triệu ký tự base64) gần như chiếm hết hạn mức ~5MB của localStorage, khiến các lần
     // setItem khác (đổi màu, theme, thông báo...) bắt đầu ném QuotaExceededError; bản nén chỉ
     // ~0.3-0.8MB và cũng tải/giải mã nhanh hơn nhiều. Lỗi giải mã -> giữ nguyên ảnh gốc.
-    function compressImageDataUrl(dataUrl, maxSide = 1920, quality = 0.85) {
+    function compressImageDataUrl(dataUrl: string, maxSide = 1920, quality = 0.85) {
         return new Promise((resolve) => {
             const img = new Image();
             img.onload = () => {

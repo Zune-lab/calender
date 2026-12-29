@@ -16,7 +16,7 @@
 // tải lại modal để các hàm bulk-action dùng `.in()` thay vì `.eq()` với 1 id duy nhất.
 let currentRelatedSubjectIds: any[] = [];
 
-async function openModal(subject) {
+async function openModal(subject: any) {
     currentSubjectId = subject.id; 
     byId('modal-subject-name').innerText = subject.name;
 
@@ -58,7 +58,7 @@ async function openModal(subject) {
 }
 
 // Mọi dòng subjects cùng 1 môn (mỗi buổi/thứ là 1 dòng riêng) — ghi chú/công việc được gom theo tất cả id này
-function getRelatedSubjectIds(subject) {
+function getRelatedSubjectIds(subject: any) {
     const key = baseSubjectKey(subject.name);
     return allLoadedSubjects.filter(s => baseSubjectKey(s.name) === key).map(s => s.id);
 }
@@ -68,7 +68,7 @@ byId('close-modal-btn').addEventListener('click', closeModal);
 byId('subject-modal').addEventListener('click', function(e) { if (e.target === this) closeModal(); });
 
 let _detailsLoadSeq = 0;
-async function loadSubjectDetails(relatedSubjectIds) {
+async function loadSubjectDetails(relatedSubjectIds: any) {
     const seq = ++_detailsLoadSeq;
     const { data, error } = await offlineRead('details:' + [...relatedSubjectIds].sort().join(','), () =>
         sbClient.from('subject_details').select('*').in('subject_id', relatedSubjectIds).eq('user_id', currentUser.id));
@@ -185,7 +185,7 @@ async function loadSubjectDetails(relatedSubjectIds) {
 
 // Bật/tắt nút mở thùng rác của 1 khối ('notes' | 'tasks'): không có mục nào trong rác -> mờ + ẩn khối.
 // Trước đây đoạn này được chép nguyên văn 2 lần (ghi chú / công việc).
-function syncTrashToggle(prefix, trashCount) {
+function syncTrashToggle(prefix: string, trashCount: number) {
     const toggle = document.getElementById(`${prefix}-trash-toggle`);
     const wrapper = document.getElementById(`${prefix}-trash-wrapper`);
     const list = document.getElementById(`${prefix}-trash`);
@@ -254,7 +254,7 @@ window.toggleTrash = function(wrapperId, btnId) {
 }
 
 // Đổi trạng thái hàng loạt ghi chú/công việc của môn đang mở (dùng cho "xoá tất cả" và "khôi phục tất cả")
-async function bulkSetStatus(btnElement, type, { from, to, question, title, errorText, delay }) {
+async function bulkSetStatus(btnElement: any, type: any, { from, to, question, title, errorText, delay }: any) {
     if (btnElement.classList.contains('animating')) return;
     const typeName = type === 'note' ? 'ghi chú' : 'công việc';
     if (!(await showConfirm(question(typeName), title))) return;
@@ -279,16 +279,16 @@ async function bulkSetStatus(btnElement, type, { from, to, question, title, erro
 
 window.clearAllActiveItems = (btnElement, type) => bulkSetStatus(btnElement, type, {
     from: 'upcoming', to: 'deleted', delay: 1200, title: 'Xác nhận xóa', errorText: 'Lỗi khi dọn dẹp: ',
-    question: (name) => `Bạn có muốn chuyển TẤT CẢ ${name} đang hiển thị vào thùng rác không?`,
+    question: (name: string) => `Bạn có muốn chuyển TẤT CẢ ${name} đang hiển thị vào thùng rác không?`,
 });
 
 window.restoreAllTrashItems = (btnElement, type) => bulkSetStatus(btnElement, type, {
     from: 'deleted', to: 'upcoming', delay: 600, title: 'Khôi phục hàng loạt', errorText: 'Lỗi khi khôi phục: ',
-    question: (name) => `Bạn có muốn khôi phục TẤT CẢ ${name} từ thùng rác không?`,
+    question: (name: string) => `Bạn có muốn khôi phục TẤT CẢ ${name} từ thùng rác không?`,
 });
 
 // Đọc mức ưu tiên đang được chọn (nút .active) trong 1 bộ .priority-selector theo id container
-function getSelectedPriority(containerId) {
+function getSelectedPriority(containerId: string) {
     const container = document.getElementById(containerId);
     if (!container) return 'normal';
     const activeBtn = container.querySelector('.priority-btn.active');
@@ -297,8 +297,8 @@ function getSelectedPriority(containerId) {
 
 // Chọn 1 mức ưu tiên trong bộ chọn — dùng chung cho note/task/planner (gọi qua onclick trực tiếp
 // trên từng nút, xem event delegation gắn ở initPriorityPickers() bên dưới)
-function selectPriorityBtn(container, btn) {
-    container.querySelectorAll('.priority-btn').forEach(b => b.classList.remove('active'));
+function selectPriorityBtn(container: any, btn: any) {
+    container.querySelectorAll('.priority-btn').forEach((b: any) => b.classList.remove('active'));
     btn.classList.add('active');
 }
 
@@ -368,7 +368,7 @@ window.addDetail = async function(type) {
 // chỉ cần đoán/biết đúng UUID. Thêm `.eq('user_id', currentUser.id)` vào mọi câu lệnh — không
 // đổi hành vi bình thường (id hiển thị luôn đã thuộc đúng user rồi), chỉ chặn thêm 1 lớp an toàn.
 // Cập nhật 1 dòng subject_details của user hiện tại rồi vẽ lại popup (5 hàm bên dưới trước đây chép nguyên khối này).
-async function updateDetailStatus(id, status, errPrefix) {
+async function updateDetailStatus(id: string, status: string, errPrefix: string) {
     const { error } = await sbClient.from('subject_details').update({ status }).eq('id', id).eq('user_id', currentUser.id);
     if (error) { showAlert(`${errPrefix}: ${error.message}`, "Lỗi kết nối"); console.error(error); }
     else reloadCurrentModal();

@@ -281,7 +281,7 @@ function plannerDatesOf(weekStart: any) {
     return Array.from({ length: 7 }, (_, i) => new Date(weekStart.getFullYear(), weekStart.getMonth(), weekStart.getDate() + i));
 }
 function plannerEmptyWeekMaps(dates: any) {
-    /** @type {Record<string, any[]>} */ const m = {};
+    const m: Record<string, any[]> = {};
     dates.forEach((d: any) => { m[fmtLocalDate(d)] = []; });
     return m;
 }

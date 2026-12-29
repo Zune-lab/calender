@@ -34,7 +34,7 @@ const PERSONALIZATION_COLOR_PRESETS = [
 ];
 
 // Vẽ dãy nút preset vào 1 container; onClickFn là tên hàm global được gọi khi bấm (trước đây 2 hàm chép y hệt).
-function renderColorPresetButtons(containerId, onClickFn) {
+function renderColorPresetButtons(containerId: string, onClickFn: any) {
     const container = document.getElementById(containerId);
     if (!container) return;
     container.innerHTML = PERSONALIZATION_COLOR_PRESETS.map(p =>
@@ -56,7 +56,7 @@ function renderAccentColorPresets() { renderColorPresetButtons('accent-color-pre
 
 // Áp màu accent lên giao diện NGAY LẬP TỨC, không đụng tới localStorage — dùng khi màu đã được
 // lưu/xoá ở nơi khác rồi (vd resetAccentColor gọi clearSavedAccentColor() xong chỉ cần vẽ lại UI).
-function applyAccentColorToUI(hexColor) {
+function applyAccentColorToUI(hexColor: string) {
     document.documentElement.style.setProperty('--accent', hexColor);
     const picker = document.getElementById('custom-accent-color');
     if (picker) (picker as HTMLInputElement).value = hexColor;
@@ -68,7 +68,7 @@ function applyAccentColorToUI(hexColor) {
 // Áp dụng 1 màu accent DO NGƯỜI DÙNG TỰ CHỌN (preset / color-picker / random) — có lưu lại vào
 // 'customAccent' (qua setSavedAccentColor() ở shared.js, nguồn duy nhất đọc/ghi key này) để lần
 // vào sau (và các trang khác) vẫn giữ đúng màu.
-function setAccentColor(hexColor) {
+function setAccentColor(hexColor: string) {
     applyAccentColorToUI(hexColor);
     setSavedAccentColor(hexColor);
 }
@@ -206,7 +206,7 @@ window.changeWeek = function(step) {
 }
 
 // Đóng dropdown tuỳ chỉnh khi bấm ra ngoài (dùng chung cho ô chọn Tuần học và ô Báo trước)
-function closeDropdownOnOutsideClick(containerId, listId) {
+function closeDropdownOnOutsideClick(containerId: string, listId: string) {
     document.addEventListener('click', function(e) {
         const container = document.getElementById(containerId);
         const list = document.getElementById(listId);
@@ -247,7 +247,7 @@ function initNotifLeadCustomSelect() {
 // duyệt — vì các popup này luôn nằm lồng trong 1 khung kính (glass panel) cố định kích thước.
 // Nếu bên dưới không đủ chỗ chứa hết panel MÀ bên trên lại đang rộng hơn bên dưới -> gắn class
 // "flip-up" để CSS đổi hướng mở lên trên; ngược lại giữ nguyên hành vi mở xuống như cũ.
-function positionFlipUpIfNeeded(triggerEl, panelEl, gap = 12) {
+function positionFlipUpIfNeeded(triggerEl: any, panelEl: any, gap = 12) {
     const scroller = triggerEl.closest('.settings-wrapper, .popup-panel, .modal, .main-glass-dashboard') || document.body;
     const scrollerRect = scroller.getBoundingClientRect();
     const triggerRect = triggerEl.getBoundingClientRect();
@@ -309,7 +309,7 @@ closeDropdownOnOutsideClick('notif-lead-dropdown-container', 'notif-lead-options
 // hệ điều hành tự vẽ, CSS không thể can thiệp vào bên trong được). Giữ nguyên <input type="date">
 // gốc (chỉ ẩn đi), viết đè lên đúng .value của nó mỗi khi chọn ngày -> mọi chỗ code cũ đọc
 // dueDateInput.value (addDetail, v.v.) không cần sửa gì thêm.
-function initCustomDatePicker(inputId) {
+function initCustomDatePicker(inputId: string) {
     const nativeInput = document.getElementById(inputId);
     if (!nativeInput || nativeInput.dataset.cdpInit) return;
     nativeInput.dataset.cdpInit = '1';
@@ -380,7 +380,7 @@ function initCustomDatePicker(inputId) {
         }
     }
 
-    function setValue(dStr) {
+    function setValue(dStr: string) {
         (nativeInput as HTMLInputElement).value = dStr || '';
         nativeInput?.dispatchEvent(new Event('change', { bubbles: true }));
     }
@@ -413,7 +413,7 @@ function initCustomDatePicker(inputId) {
         if (navBtn) { viewDate.setMonth(viewDate.getMonth() + parseInt(navBtn.dataset.nav ?? '')); renderPanel(); return; }
 
         const dayBtn = ((e.target as Element).closest('.cdp-day:not(.cdp-empty):not(.cdp-past)') as HTMLElement);
-        if (dayBtn) { setValue(dayBtn.dataset.date); closePanel(); return; }
+        if (dayBtn) { setValue(dayBtn.dataset.date!); closePanel(); return; }
 
         const actionBtn = ((e.target as Element).closest('[data-action]') as HTMLElement);
         if (actionBtn) {
@@ -432,7 +432,7 @@ function initCustomDatePicker(inputId) {
 }
 
 
-onExcelPicked('excel-exam-file', 'Vui lòng đăng nhập trước khi tải lên Lịch thi!', async (workbook) => {
+onExcelPicked('excel-exam-file', 'Vui lòng đăng nhập trước khi tải lên Lịch thi!', async (workbook: any) => {
     const jsonArray = XLSX.utils.sheet_to_json(workbook.Sheets[workbook.SheetNames[0]], { raw: false, defval: "" });
 
     const formattedData: any[] = [];
@@ -484,7 +484,7 @@ onExcelPicked('excel-exam-file', 'Vui lòng đăng nhập trước khi tải lê
     const { error: insertErr } = await sbClient.from('exams').insert(formattedData);
     if (insertErr) throw new Error("Supabase từ chối lưu dữ liệu mới (Lịch Thi cũ vẫn còn nguyên, chưa mất gì): " + insertErr.message);
 
-    const oldExamIds = (oldExamRows || []).map(r => r.id);
+    const oldExamIds = (oldExamRows || []).map((r: any) => r.id);
     if (oldExamIds.length) {
         const { error: deleteErr } = await sbClient.from('exams').delete().in('id', oldExamIds).eq('user_id', currentUser.id);
         if (deleteErr) {
@@ -516,7 +516,7 @@ window.loadExams = async function() {
     if (exams && exams.length) {
         const cleanupToday = new Date(); cleanupToday.setHours(0, 0, 0, 0);
         const staleIds: any[] = [];
-        exams = exams.filter(exam => {
+        exams = exams.filter((exam: any) => {
             const d = parseVNExamDate(exam.exam_date);
             if (d) {
                 const daysSince = calendarDayDiff(cleanupToday, d);
@@ -527,7 +527,7 @@ window.loadExams = async function() {
         if (staleIds.length && !fromCache) { // đang xem bản offline thì không gửi lệnh xoá
             // Xóa ngầm dưới nền, không cần đợi -> danh sách hiển thị (đã filter ở trên) mượt ngay,
             // không phải chờ round-trip mạng.
-            sbClient.from('exams').delete().in('id', staleIds).eq('user_id', currentUser.id).then(({ error: delErr }) => {
+            sbClient.from('exams').delete().in('id', staleIds).eq('user_id', currentUser.id).then(({ error: delErr }: any) => {
                 if (delErr) console.warn('[Exams] Lỗi tự xóa lịch thi cũ:', delErr.message);
             });
         }
@@ -542,7 +542,7 @@ window.renderExamsFromCache = function() {
     if (window._examsCache) renderExamCards(window._examsCache);
 };
 
-function renderExamCards(exams) {
+function renderExamCards(exams: any) {
     const wrapper = document.getElementById('exams-wrapper'); 
     if (!wrapper) return;
     wrapper.innerHTML = ''; 
@@ -560,7 +560,7 @@ function renderExamCards(exams) {
         return;
     }
 
-    exams.sort((a, b) => {
+    exams.sort((a: any, b: any) => {
         const ta = parseVNExamDate(a.exam_date)?.getTime() ?? 0;
         const tb = parseVNExamDate(b.exam_date)?.getTime() ?? 0;
         return ta - tb;
@@ -574,7 +574,7 @@ function renderExamCards(exams) {
     const subjectColorMap = buildSubjectColorMap(allLoadedSubjects);
     const savedSubjectColors = getSavedSubjectColors();
 
-    exams.forEach(exam => {
+    exams.forEach((exam: any) => {
         const examDateObj = parseVNExamDate(exam.exam_date);
 
         let countdownHtml = '';

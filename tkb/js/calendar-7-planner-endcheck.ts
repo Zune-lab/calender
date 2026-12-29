@@ -77,7 +77,7 @@ async function plannerEndCheck(forced: any) {
         const open = (document.querySelector(`.endcheck-overlay[data-id="${p.id}"]`) as HTMLElement);
         if (open) { open.remove(); endCheckOpen = false; }
         if ((act !== 'more' || canExtend(p)) && (await applyEndCheck(p, act))) {
-            const done = { done: 'Đã đánh dấu xong', more: `Đã thêm ${EXTEND_MIN} phút`, tomorrow: 'Đã dời sang mai' }[act];
+            const done = { done: 'Đã đánh dấu xong', more: `Đã thêm ${EXTEND_MIN} phút`, tomorrow: 'Đã dời sang mai' }[act as 'done' | 'more' | 'tomorrow'];
             if (done) showAlert(p.title || 'Việc chưa đặt tên', done); // "Để sau" thì im lặng
             return true;
         }
