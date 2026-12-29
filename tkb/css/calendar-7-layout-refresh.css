@@ -408,3 +408,11 @@ body.light-mode .sticky-glass-bar.scrolled ~ #timetable-table-container .timetab
 /* Tiết hiện tại */
 .timetable-table td.grid-time.is-now { box-shadow: inset 0 0 0 2px var(--accent); }
 .timetable-table td.grid-time.is-now .tiet-n, .timetable-table td.grid-time.is-now .tiet-time { color: var(--accent); opacity: 1; font-weight: 800; }
+
+/* Điện thoại: thanh công cụ Kế Hoạch xếp 2 hàng thẳng mép — [Thêm việc · Bây giờ ... kiểu xem] / [chọn tuần] */
+@media (max-width: 760px) {
+    #tab-planner .planner-header-title-row { display: none !important; } /* khối rỗng này làm 2 nút bị đẩy ra giữa */
+    #tab-planner .planner-view-switch { margin-left: auto; }
+    #tab-planner .day-selector-wrapper { flex: 1 1 100% !important; justify-content: space-between; }
+    #tab-planner .day-selector-display { flex: 1; justify-content: center; }
+}

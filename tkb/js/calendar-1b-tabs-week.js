@@ -96,23 +96,15 @@ function applyTabState(tabId, titleText) {
 window.switchTab = function(tabId, element, titleText) {
     if (element.classList.contains('active')) return; 
 
-    // Thanh dưới (điện thoại): đổi tab ngay, không phủ loader -> thấy được viên chọn trượt
+    // Đổi tab ngay trên mọi cỡ màn hình: dữ liệu nằm sẵn trong trang nên không cần phủ loader
+    applyTabState(tabId, titleText);
+
     const dock = element.closest('.mobile-bottom-nav');
     if (dock) {
-        applyTabState(tabId, titleText);
         dock.classList.remove('jelly');
         void (/** @type {HTMLElement} */ (dock)).offsetWidth; // ép reflow để hiệu ứng chạy lại mỗi lần bấm
         dock.classList.add('jelly');
-        return;
     }
-
-    const loader = document.getElementById('global-loader');
-    loader.classList.remove('hidden');
-
-    setTimeout(() => {
-        applyTabState(tabId, titleText);
-        setTimeout(() => { loader.classList.add('hidden'); }, 150); 
-    }, 350); 
 }
 
 function applyTargetTabInstant() {
