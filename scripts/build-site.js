@@ -35,6 +35,20 @@ for (const file of walk(out)) {
     fs.rmSync(file);
 }
 
+// 0b) Gộp các file JS của trang lịch thành 1 (giữ đúng thứ tự thẻ <script> trong HTML) -> bớt ~15 lượt tải.
+//     Được vì đây là script thường dùng chung global scope. Mã nguồn vẫn chia file như cũ.
+{
+    const page = path.join(out, 'tkb/calendar.html');
+    const html = fs.readFileSync(page, 'utf8');
+    const run = /(?:<script src="js\/[^"]+\.js"><\/script>\s*)+/;
+    const block = html.match(run);
+    if (!block) throw new Error('calendar.html: không tìm thấy các thẻ <script src="js/..."> để gộp');
+    const files = [...block[0].matchAll(/src="(js\/[^"]+)"/g)].map((m) => path.join(out, 'tkb', m[1]));
+    fs.writeFileSync(path.join(out, 'tkb/js/calendar.bundle.js'), files.map((f) => fs.readFileSync(f, 'utf8')).join('\n;\n'));
+    files.forEach((f) => fs.rmSync(f));
+    fs.writeFileSync(page, html.replace(run, () => '<script src="js/calendar.bundle.js"></script>\n'));
+}
+
 // 1) Minify JS/CSS của app. Không đụng vendor/ (đã .min). Script thường (không module) nên esbuild
 //    KHÔNG đổi tên biến/hàm cấp cao nhất -> các file dùng chung global scope và onclick="..." trong HTML vẫn chạy.
 let before = 0;

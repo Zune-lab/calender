@@ -152,7 +152,7 @@ async function bootProfile() {
     try {
         const result = await supabase.auth.getSession();
         session = result.data.session;
-    } catch (err) {
+    } catch (err: any) {
         clearTimeout(loadWatchdog);
         showFatalError("Lỗi kết nối Supabase: " + err.message);
         return;
@@ -198,7 +198,7 @@ async function bootProfile() {
         }
         updateIdentityPreview();
         (document.getElementById('hide-email-toggle') as HTMLInputElement).checked = !!meta.hide_email;
-    } catch (err) {
+    } catch (err: any) {
         showFatalError("Lỗi khi hiển thị dữ liệu hồ sơ: " + err.message);
     }
 }

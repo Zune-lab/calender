@@ -13,7 +13,7 @@ execFileSync(process.execPath, [path.join(root, 'scripts/build-site.js')]);
 test('bản deploy có đủ file các trang HTML tham chiếu', () => {
     const missing = [];
     for (const page of ['index.html', 'tkb/calendar.html', 'profile/profile.html']) {
-        const html = read(page).replace(/<!--[\s\S]*?-->/g, '');
+        const html = fs.readFileSync(path.join(site, page), 'utf8').replace(/<!--[\s\S]*?-->/g, '');
         for (const [, ref] of html.matchAll(/<(?:script|link|img)\b[^>]*?\s(?:src|href)="([^"#?]+)/g)) {
             if (/^(https?:|data:|\/\/)/.test(ref)) continue;
             if (!fs.existsSync(path.join(site, path.dirname(page), ref))) missing.push(`${page}: ${ref}`);
@@ -29,7 +29,7 @@ test('bản deploy: sw.js có version theo hash và precache đủ file mà các
     assert.match(sw, /sgu-workspace-[0-9a-f]{10}/);
     const entries = JSON.parse(sw.match(/APP_SHELL_RELATIVE\s*=\s*(\[[^\]]*\])/)[1]);
     const list = entries.map((e) => e.split('?')[0]); // JS/CSS có hậu tố ?v=<hash nội dung>
-    for (const f of ['index.html', 'tkb/calendar.html', 'profile/profile.html', 'tkb/js/calendar-1-core.js', 'assets/icon-192.png', 'core/shared.js', 'vendor/supabase.js']) {
+    for (const f of ['index.html', 'tkb/calendar.html', 'profile/profile.html', 'tkb/js/calendar.bundle.js', 'assets/icon-192.png', 'core/shared.js', 'vendor/supabase.js']) {
         assert.ok(list.includes(f), `thiếu ${f} trong precache`);
     }
     assert.ok(!list.includes('sw.js') && !list.includes('vendor/xlsx.full.min.js'), 'sw.js và thư viện nạp lười không được precache');
