@@ -37,17 +37,16 @@ body {
        scrim như ban đầu — màu/độ đậm của lớp này đã được profile.js tính theo ảnh nền rồi. */
     background: linear-gradient(to bottom, var(--topbar-scrim) 65%, transparent);
 }
-/* Điện thoại: giống Trang chủ — không có dải tối riêng ở trên. Bỏ sticky vì không còn nền che,
-   giữ dính thì chữ sẽ đè lên nội dung khi cuộn. */
+/* Điện thoại: giống Trang chủ — không có dải tối riêng ở trên. Topbar là 1 thẻ kính dính theo khi cuộn. */
 @media (max-width: 850px) {
-    .profile-topbar { position: relative; }
+    .profile-topbar { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 8px); }
     /* Tiêu đề nằm trên 1 thẻ kính -> chữ đọc được trên mọi ảnh nền (!important để thắng màu profile.js gán inline) */
     .profile-topbar {
         width: 90%; margin: calc(env(safe-area-inset-top, 0px) + 12px) auto 0; padding: 14px;
-        border-radius: 24px; background: rgba(20, 22, 28, 0.62); border: 1px solid rgba(255, 255, 255, 0.14);
+        border-radius: 24px; background: rgba(20, 22, 28, 0.86); border: 1px solid rgba(255, 255, 255, 0.14);
         backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
     }
-    body.light-mode .profile-topbar { background: rgba(255, 255, 255, 0.78); border-color: rgba(255, 255, 255, 0.9); }
+    body.light-mode .profile-topbar { background: rgba(255, 255, 255, 0.92); border-color: rgba(255, 255, 255, 0.9); }
     body { --topbar-text: var(--text-main) !important; --topbar-muted: var(--text-muted) !important; }
     .topbar-titles h1, .topbar-titles p { text-shadow: none; }
 }
