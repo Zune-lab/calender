@@ -16,5 +16,5 @@
 
 ## Dễ mở rộng và tốc độ
 - [x] Tách `calendar-5-planner-ui.js`
-- [ ] Tách `core/shared.js`
+- [x] Tách phần giao diện của `core/shared.js` sang `core/theme.js`
 - [ ] Đo thời gian mở trang rồi tối ưu chỗ chậm

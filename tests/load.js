@@ -16,7 +16,7 @@ function load(extra = {}) {
     };
     ctx.window = ctx.self = ctx;
     vm.createContext(ctx);
-    vm.runInContext(read('core/shared.js'), ctx);
+    for (const f of ['core/shared.js', 'core/theme.js']) vm.runInContext(read(f), ctx);
     return ctx;
 }
 

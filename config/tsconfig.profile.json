@@ -16,6 +16,7 @@
     "../core/globals.d.ts",
     "../core/supabase-config.js",
     "../core/shared.js",
+    "../core/theme.js",
     "../profile/profile.js"
   ]
 }
