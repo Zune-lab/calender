@@ -29,15 +29,16 @@ test('bản deploy: sw.js có version theo hash và precache đủ file mà các
     assert.match(sw, /sgu-workspace-[0-9a-f]{10}/);
     const entries = JSON.parse(sw.match(/APP_SHELL_RELATIVE\s*=\s*(\[[^\]]*\])/)[1]);
     const list = entries.map((e) => e.split('?')[0]); // JS/CSS có hậu tố ?v=<hash nội dung>
-    for (const f of ['index.html', 'tkb/calendar.html', 'profile/profile.html', 'tkb/js/calendar.bundle.js', 'assets/icon-192.png', 'core/shared.js', 'vendor/supabase.js']) {
+    for (const f of ['index.html', 'tkb/calendar.html', 'profile/profile.html', 'core/tkb.bundle.js', 'core/tkb.bundle.css', 'assets/icon-192.png', 'vendor/supabase.js']) {
         assert.ok(list.includes(f), `thiếu ${f} trong precache`);
     }
     assert.ok(!list.includes('sw.js') && !list.includes('vendor/xlsx.full.min.js'), 'sw.js và thư viện nạp lười không được precache');
 });
 
 test('bản deploy: JS/CSS của app được minify nhưng giữ tên hàm toàn cục cho onclick trong HTML', () => {
-    const min = fs.readFileSync(path.join(site, 'core/shared.js'), 'utf8');
-    assert.ok(min.length < read('core/shared.ts').length * 0.8, 'core/shared.js chưa được minify');
+    const min = fs.readFileSync(path.join(site, 'core/tkb.bundle.js'), 'utf8');
+    const sources = ['core/supabase-config.ts', 'core/shared.ts', 'core/theme.ts', 'core/bg-sync.ts', ...fs.readdirSync(path.join(root, 'tkb/js')).map((f) => `tkb/js/${f}`)];
+    assert.ok(min.length < sources.reduce((n, f) => n + read(f).length, 0) * 0.8, 'core/tkb.bundle.js chưa được minify');
     const names = new Set();
     for (const page of ['index.html', 'tkb/calendar.html', 'profile/profile.html']) {
         for (const [, h] of read(page).matchAll(/\son[a-z]+="([^"]*)"/g)) {

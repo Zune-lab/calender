@@ -49,6 +49,42 @@ for (const file of walk(out)) {
     fs.writeFileSync(page, html.replace(run, () => '<script src="js/calendar.bundle.js"></script>\n'));
 }
 
+// 0c) Gộp CSS và JS của mỗi trang (giữ đúng thứ tự thẻ, không đụng vendor/*.js) -> bớt lượt tải lúc mở lần đầu.
+//     File gộp đặt trong core/ vì shared.js suy ra gốc app từ vị trí của chính nó; url() trong CSS được tính lại theo core/.
+{
+    const merged = new Set();
+    for (const [page, name] of [['index.html', 'home'], ['tkb/calendar.html', 'tkb'], ['profile/profile.html', 'profile']]) {
+        const file = path.join(out, page);
+        const dir = path.posix.dirname(page);
+        let html = fs.readFileSync(file, 'utf8').replace(/<!--[\s\S]*?-->/g, '');
+        const bundle = (tag, ext, join, make) => {
+            const parts = [];
+            let at = -1;
+            html = html.replace(tag, (m, ref) => {
+                if (/^(https?:|data:|\/\/)/.test(ref) || /(^|\/)vendor\/.*\.js$/.test(ref)) return m;
+                const src = path.posix.join(dir, ref);
+                merged.add(src);
+                let code = fs.readFileSync(path.join(out, src), 'utf8');
+                if (ext === 'css') {
+                    code = code.replace(/url\(\s*(["']?)(?![a-z]+:|\/|#)([^"')]+)\1\s*\)/gi,
+                        (_, q, u) => `url(${q}${path.posix.relative('core', path.posix.join(path.posix.dirname(src), u))}${q})`);
+                }
+                parts.push(code);
+                if (at >= 0) return '';
+                at = 0;
+                return '\u0000';
+            });
+            const target = `core/${name}.bundle.${ext}`;
+            fs.writeFileSync(path.join(out, target), parts.join(join));
+            html = html.replace('\u0000', () => make(path.posix.relative(dir, target)));
+        };
+        bundle(/<link rel="stylesheet" href="([^"]+)">/g, 'css', '\n', (u) => `<link rel="stylesheet" href="${u}">`);
+        bundle(/<script src="([^"]+)"><\/script>/g, 'js', '\n;\n', (u) => `<script src="${u}"></script>`);
+        fs.writeFileSync(file, html);
+    }
+    merged.forEach((f) => fs.rmSync(path.join(out, f)));
+}
+
 // 1) Minify JS/CSS của app. Không đụng vendor/ (đã .min). Script thường (không module) nên esbuild
 //    KHÔNG đổi tên biến/hàm cấp cao nhất -> các file dùng chung global scope và onclick="..." trong HTML vẫn chạy.
 let before = 0;
