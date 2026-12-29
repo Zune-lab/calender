@@ -56,8 +56,8 @@ function computeGridGaps() {
     const nums = Object.keys(SGU_PERIOD_TIMES).map(Number).sort((a, b) => a - b);
     const gaps: any[] = [];
     for (let i = 0; i < nums.length - 1; i++) {
-        const breakStart = sguPeriodEndMin(nums[i]);      // hết tiết trước
-        const breakEnd = sguPeriodStartMin(nums[i + 1]);  // vào tiết sau
+        const breakStart = sguPeriodEndMin(nums[i])!;      // hết tiết trước
+        const breakEnd = sguPeriodStartMin(nums[i + 1])!;  // vào tiết sau
         if (breakEnd > breakStart) {
             gaps.push({ startMin: breakStart, endMin: breakEnd, len: breakEnd - breakStart,
                         long: breakEnd - breakStart > MERGE_MAX_BREAK_MIN });

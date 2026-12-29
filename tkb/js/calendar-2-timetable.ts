@@ -421,8 +421,8 @@ function markCurrentPeriod() {
     const now = new Date();
     const min = now.getHours() * 60 + now.getMinutes();
     let period = 0;
-    if (document.querySelector('.timetable-table .current-day-th') && min >= sguPeriodStartMin(1)) {
-        for (let p = 1; p <= SGU_PERIOD_COUNT; p++) if (min < sguPeriodEndMin(p)) { period = p; break; }
+    if (document.querySelector('.timetable-table .current-day-th') && min >= sguPeriodStartMin(1)!) {
+        for (let p = 1; p <= SGU_PERIOD_COUNT; p++) if (min < sguPeriodEndMin(p)!) { period = p; break; }
     }
     document.querySelectorAll('.timetable-table .grid-time').forEach(td =>
         td.classList.toggle('is-now', Number((td as HTMLElement).dataset.period) === period));

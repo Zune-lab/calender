@@ -11,7 +11,7 @@
 // Escape HTML để chống XSS khi render nội dung do người dùng nhập
 // (ghi chú, bài tập, dữ liệu import từ Excel: tên môn, GV, phòng, lịch thi...)
 // ---------------------------------------------------------
-function escapeHtml(str) {
+function escapeHtml(str: unknown) {
     return String(str ?? '')
         .replace(/&/g, '&amp;')
         .replace(/</g, '&lt;')
@@ -31,11 +31,11 @@ function escapeHtml(str) {
 // CHỈ dùng cho SELECT (đọc, không có tác dụng phụ) — không dùng cho insert/update/delete vì gọi
 // lại nhiều lần một lệnh ghi/xoá có thể gây trùng lặp dữ liệu.
 // ---------------------------------------------------------
-async function withRetry(queryFn, { retries = 2, baseDelayMs = 700 } = {}) {
+async function withRetry(queryFn: () => PromiseLike<any>, { retries = 2, baseDelayMs = 700 } = {}) {
     // CHỈ thử lại khi lỗi mang tính TẠM THỜI: mất mạng (status 0/không có), 5xx, 429, 408.
     // Lỗi vĩnh viễn (4xx như 400/401/403/404/406 — vd .single() không có dòng nào, RLS chặn...) thì
     // trả về NGAY, không đợi thêm 2,1 giây vô ích rồi cũng ra đúng kết quả đó.
-    const isTransient = (r) => {
+    const isTransient = (r: any) => {
         if (!r || !r.error) return false;
         const st = r.status;
         return !st || st >= 500 || st === 429 || st === 408;
@@ -59,7 +59,7 @@ async function withRetry(queryFn, { retries = 2, baseDelayMs = 700 } = {}) {
 // Xác định thành phần NĂM bằng ĐỘ DÀI chuỗi (4 số), không dựa vào vị trí trong chuỗi,
 // nên đúng bất kể ngày hay năm nằm ở đầu.
 // ---------------------------------------------------------
-function parseVNExamDate(str) {
+function parseVNExamDate(str: unknown) {
     if (!str) return null;
     const p = String(str).trim().split(/[-/]/);
     if (p.length !== 3) return null;
@@ -84,13 +84,13 @@ function parseVNExamDate(str) {
 // Ngày LOCAL dạng YYYY-MM-DD (KHÔNG dùng toISOString() vì nó trả về ngày UTC: ở Việt Nam, từ
 // 00:00–07:00 sáng nó vẫn ra "hôm qua", làm sai nhãn "Hôm nay"/"Còn N ngày").
 // ---------------------------------------------------------
-function fmtLocalDate(d) {
+function fmtLocalDate(d?: Date | null) {
     const dt = d || new Date();
     return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
 }
 
 // 'YYYY-MM-DD' -> Date lúc 00:00 GIỜ ĐỊA PHƯƠNG (new Date('YYYY-MM-DD') parse theo UTC nên lệch 7 giờ ở VN)
-function parseLocalDateStr(str) {
+function parseLocalDateStr(str: unknown) {
     const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(str || ''));
     return m ? new Date(parseInt(m[1], 10), parseInt(m[2], 10) - 1, parseInt(m[3], 10)) : null;
 }
@@ -103,10 +103,10 @@ function parseLocalDateStr(str) {
 // ---------------------------------------------------------
 const PLANNER_MAX_REPEAT_ROWS = 200;
 const PLANNER_MAX_REPEAT_WEEKS = 26;
-function expandRepeatDates(startStr, mode, weekdays, weeks) {
+function expandRepeatDates(startStr: string | undefined, mode: string | undefined, weekdays: number[] | null | undefined, weeks: number | string) {
     const start = parseLocalDateStr(startStr);
     if (!start) return [];
-    if (mode !== 'daily' && mode !== 'weekly') return [startStr];
+    if (mode !== 'daily' && mode !== 'weekly') return [startStr as string];
     const days = new Set(weekdays || []);
     const totalDays = Math.min(Math.max(1, Math.floor(Number(weeks)) || 1), PLANNER_MAX_REPEAT_WEEKS) * 7;
     const out: any[] = [];
@@ -126,18 +126,18 @@ function expandRepeatDates(startStr, mode, weekdays, weeks) {
 // hoặc bỏ repeat_rule là chuỗi dừng hẳn.
 // ---------------------------------------------------------
 const PLANNER_OPEN_AHEAD_DAYS = 28; // chỉ dùng để chọn tuần hiển thị sau khi tạo chuỗi "Đến khi tôi đổi" (database không lưu từng ngày)
-function formatRepeatRule(mode, weekdays) {
+function formatRepeatRule(mode: string | undefined, weekdays?: number[] | null) {
     if (mode === 'daily') return 'daily';
     if (mode === 'weekly') return 'weekly:' + [...new Set<number>(weekdays || [])].sort((a, b) => a - b).join(',');
     return null;
 }
-function parseRepeatRule(rule) {
+function parseRepeatRule(rule: unknown) {
     if (rule === 'daily') return { mode: 'daily', weekdays: [] };
     const m = /^weekly:([1-7](?:,[1-7])*)$/.exec(String(rule || ''));
     return m ? { mode: 'weekly', weekdays: m[1].split(',').map(Number) } : null;
 }
 // Các ngày từ fromStr đến toStr (gồm cả 2 đầu) khớp quy tắc lặp.
-function repeatDatesBetween(fromStr, toStr, mode, weekdays) {
+function repeatDatesBetween(fromStr: string | undefined, toStr: string | undefined, mode: string | undefined, weekdays?: number[] | null) {
     const from = parseLocalDateStr(fromStr), to = parseLocalDateStr(toStr);
     if (!from || !to || (mode !== 'daily' && mode !== 'weekly')) return [];
     const days = new Set(weekdays || []);
@@ -165,19 +165,19 @@ function defaultSemesterStartDate() {
 // Trước đây đoạn split('-')[0].split('(')[0].trim().toLowerCase() bị chép tay ở ~10 chỗ.
 // Chỉ bỏ hậu tố thực hành / lý thuyết / nhóm / tổ. GIỮ "(1)", "(2)", "- an ninh II" vì đó là các môn khác nhau.
 const SUBJECT_SUFFIX_RE = /\s*(?:\(\s*(?:thực hành|lý thuyết|th|lt|nhóm[^)]*|tổ[^)]*)\s*\)|-\s*(?:thực hành|lý thuyết|th|lt|n\d+|nhóm\s*\d+|tổ\s*\d+))\s*$/i;
-function baseSubjectLabel(name) {
+function baseSubjectLabel(name: unknown) {
     let label = String(name || '').normalize('NFC').trim();
     while (SUBJECT_SUFFIX_RE.test(label)) label = label.replace(SUBJECT_SUFFIX_RE, '').trim();
     return label;
 }
-function baseSubjectKey(name) {
+function baseSubjectKey(name: unknown) {
     return baseSubjectLabel(name).toLowerCase();
 }
 
 // Buổi học có diễn ra ở tuần weekIndex (0-indexed) không? Dùng chung Dashboard + TKB để 2 nơi
 // không bao giờ lệch nhau. Không có thông tin tuần (rỗng) -> coi như học mọi tuần; có chuỗi tuần
 // mà weekIndex nằm ngoài độ dài chuỗi -> môn đã kết thúc (trước đây TKB lại vẫn vẽ ra).
-function isSubjectActiveInWeek(sub, weekIndex) {
+function isSubjectActiveInWeek(sub: { weeks?: string | null } | null | undefined, weekIndex: number) {
     const weeks = sub && sub.weeks;
     if (!weeks || !String(weeks).trim()) return true;
     if (weekIndex < 0 || weekIndex >= weeks.length) return false;
@@ -187,10 +187,10 @@ function isSubjectActiveInWeek(sub, weekIndex) {
 
 // Nạp 1 thư viện ngoài (xlsx, html2canvas...) CHỈ KHI cần dùng, thay vì chặn trang lúc khởi động
 // bằng ~1.2MB script mà đa số lần mở trang không dùng tới. Gọi nhiều lần vẫn chỉ nạp 1 lần.
-const _scriptLoadCache = {};
-function loadScriptOnce(url, globalName) {
-    if (globalName && typeof window[globalName] !== 'undefined') return Promise.resolve();
-    if (_scriptLoadCache[url]) return _scriptLoadCache[url];
+const _scriptLoadCache: Record<string, Promise<unknown>> = {};
+function loadScriptOnce(url: string, globalName?: string) {
+    if (globalName && typeof (window as any)[globalName] !== 'undefined') return Promise.resolve();
+    if (url in _scriptLoadCache) return _scriptLoadCache[url];
     _scriptLoadCache[url] = new Promise<void>((/** @type {(value?: unknown) => void} */ resolve, reject) => {
         const el = document.createElement('script');
         el.src = url;
@@ -208,12 +208,12 @@ function loadScriptOnce(url, globalName) {
 // thể lệch 1 tuần ngay tại thời điểm nửa đêm giao giữa 2 tuần.
 // ---------------------------------------------------------
 // Số NGÀY LỊCH (địa phương) từ b tới a: a - b. Không phụ thuộc giờ trong ngày hay múi giờ của mốc.
-function calendarDayDiff(a, b) {
-    const dayNum = (d) => Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000;
+function calendarDayDiff(a: Date, b: Date) {
+    const dayNum = (d: Date) => Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000;
     return dayNum(a) - dayNum(b);
 }
 
-function calcCurrentWeekNumber(now, semesterStartDate, maxW?) {
+function calcCurrentWeekNumber(now: Date, semesterStartDate: Date, maxW?: number) {
     // So theo NGÀY LỊCH địa phương (Date.UTC của y/m/d) thay vì chênh mili-giây: tuần mới luôn bắt
     // đầu đúng 00:00 thứ Hai, không bị trễ 7 tiếng khi mốc học kỳ được parse theo UTC.
     const diffDays = calendarDayDiff(now, semesterStartDate);
@@ -233,7 +233,7 @@ function getSavedSubjectColors() {
     try { return JSON.parse(localStorage.getItem(STORAGE_KEYS.subjectColors) || 'null') || {}; }
     catch (e) { return {}; }
 }
-function saveSubjectColor(subjectName, color) {
+function saveSubjectColor(subjectName: string, color: any) {
     const saved = getSavedSubjectColors();
     saved[subjectName] = color;
     try { localStorage.setItem(STORAGE_KEYS.subjectColors, JSON.stringify(saved)); }
@@ -246,7 +246,7 @@ function saveSubjectColor(subjectName, color) {
 // hàm chung, nên rất dễ lệch nếu chỉ sửa 1 nơi. Ưu tiên: full_name đã đặt > "Người dùng SGU"
 // (nếu bật hide_email) > email thật.
 // ---------------------------------------------------------
-function resolveDisplayName(user, meta) {
+function resolveDisplayName(user: any, meta: any) {
     if (meta && meta.full_name && String(meta.full_name).trim()) {
         return String(meta.full_name).trim();
     }
@@ -260,7 +260,7 @@ function resolveDisplayName(user, meta) {
 // Giờ trong chuỗi (vd "07:30", "7h30", "07g30", "7.30") -> số phút từ 00:00, hoặc null.
 // Trước đây Dashboard và TKB chỉ nhận dạng "HH:MM" nên lịch thi ghi "7h30" không có đếm ngược.
 // ---------------------------------------------------------
-function parseClockMinutes(str) {
+function parseClockMinutes(str: unknown) {
     const m = String(str || '').match(/(\d{1,2})\s*[:hHgG.]\s*(\d{2})/);
     if (!m) return null;
     const h = parseInt(m[1], 10), mi = parseInt(m[2], 10);
@@ -268,14 +268,14 @@ function parseClockMinutes(str) {
 }
 
 // Phút trong ngày -> "HH:MM" (kẹp 0..1440). Trước đây index.js (fmtClock) và Kế Hoạch (plannerFmtHM) mỗi nơi 1 bản.
-function fmtMinutesHM(min) {
+function fmtMinutesHM(min: number) {
     min = Math.max(0, Math.min(1440, Math.round(min)));
     return `${pad2(Math.floor(min / 60))}:${pad2(min % 60)}`;
 }
 
 // Thời điểm BẮT ĐẦU của 1 kỳ thi (ngày thi + giờ bắt đầu) hoặc null nếu thiếu/sai ngày hoặc giờ.
 // Trước đây Dashboard và trang Lịch Thi mỗi nơi tự ghép lại logic này.
-function examStartDate(exam) {
+function examStartDate(exam: any) {
     const d = parseVNExamDate(exam && exam.exam_date);
     const m = parseClockMinutes(exam && exam.exam_time);
     if (!d || m === null) return null;
@@ -289,7 +289,7 @@ function examStartDate(exam) {
 // đã đăng xuất (lộ nội dung riêng tư trên máy dùng chung). Best-effort, tối đa ~2,5 giây để
 // không chặn việc đăng xuất khi mạng chậm.
 // ---------------------------------------------------------
-async function removePushSubscriptionFor(client) {
+async function removePushSubscriptionFor(client: any) {
     try {
         if (!client || !('serviceWorker' in navigator)) return;
         const work = (async () => {
@@ -306,7 +306,7 @@ async function removePushSubscriptionFor(client) {
 // Đăng xuất dùng chung cho Dashboard / TKB / Hồ sơ (trước đây mỗi trang tự viết 1 bản, thứ tự hơi khác nhau):
 // 1) gỡ push subscription khi còn quyền, 2) xoá bản sao offline TRƯỚC signOut (để sự kiện hết phiên không bị coi là
 // "mất mạng"), 3) signOut. Lỗi signOut được ném ra để từng trang tự quyết định (đa số vẫn chuyển trang).
-async function signOutAndClear(client) {
+async function signOutAndClear(client: any) {
     if (client) await removePushSubscriptionFor(client);
     OfflineStore.clear();
     if (client) await client.auth.signOut();
@@ -320,12 +320,12 @@ async function signOutAndClear(client) {
 // (ghi chú vốn được gom theo TÊN MÔN GỐC nên mức 3 vẫn hiển thị đúng ở popup môn).
 // Trả về Map(idCũ -> idMới); dòng cũ không ghép được (môn không còn trong TKB mới) không có trong Map.
 // ---------------------------------------------------------
-function buildSubjectIdRemap(oldRows, newRows) {
-    const k1 = (r) => [r.course_code || '', r.group_id || '', r.day, r.time_slot || ''].join('|').toLowerCase();
-    const k2 = (r) => [baseSubjectKey(r.name), r.day, r.time_slot || ''].join('|');
-    const k3 = (r) => baseSubjectKey(r.name);
+function buildSubjectIdRemap(oldRows: any[] | null | undefined, newRows: any[] | null | undefined) {
+    const k1 = (r: any) => [r.course_code || '', r.group_id || '', r.day, r.time_slot || ''].join('|').toLowerCase();
+    const k2 = (r: any) => [baseSubjectKey(r.name), r.day, r.time_slot || ''].join('|');
+    const k3 = (r: any) => baseSubjectKey(r.name);
     const idx = [new Map(), new Map(), new Map()];
-    (newRows || []).forEach((r) => {
+    (newRows || []).forEach((r: any) => {
         [k1(r), k2(r), k3(r)].forEach((key, i) => { if (!idx[i].has(key)) idx[i].set(key, r.id); });
     });
     const remap = new Map();
@@ -347,13 +347,13 @@ function buildSubjectIdRemap(oldRows, newRows) {
 //   4) tên môn gốc + thứ + tiết
 // Trả về { matches: [{ oldRow, newRow }], toInsert: [newRow], unmatchedOld: [oldRow] }.
 // ---------------------------------------------------------
-function planSubjectSync(oldRows, newRows) {
-    const n = (v) => String(v == null ? '' : v).trim().toLowerCase();
+function planSubjectSync(oldRows: any[] | null | undefined, newRows: any[] | null | undefined) {
+    const n = (v: unknown) => String(v == null ? '' : v).trim().toLowerCase();
     const keyFns = [
-        (r) => [r.course_code, r.group_id, r.day, r.time_slot, r.weeks, r.room, r.lecturer, r.name].map(n).join('|'),
-        (r) => [r.course_code, r.group_id, r.day, r.time_slot, r.weeks].map(n).join('|'),
-        (r) => [r.course_code, r.group_id, r.day, r.time_slot].map(n).join('|'),
-        (r) => [baseSubjectKey(r.name), r.day, n(r.time_slot)].join('|'),
+        (r: any) => [r.course_code, r.group_id, r.day, r.time_slot, r.weeks, r.room, r.lecturer, r.name].map(n).join('|'),
+        (r: any) => [r.course_code, r.group_id, r.day, r.time_slot, r.weeks].map(n).join('|'),
+        (r: any) => [r.course_code, r.group_id, r.day, r.time_slot].map(n).join('|'),
+        (r: any) => [baseSubjectKey(r.name), r.day, n(r.time_slot)].join('|'),
     ];
     const olds = (oldRows || []).slice().sort((a, b) => (a.id > b.id ? 1 : a.id < b.id ? -1 : 0));
     const news = (newRows || []).slice();
@@ -374,7 +374,7 @@ function planSubjectSync(oldRows, newRows) {
         });
     });
     return {
-        matches: news.map((nr, i) => newMatch[i] ? { oldRow: newMatch[i], newRow: nr } : null).filter(Boolean),
+        matches: news.map((nr, i) => newMatch[i] ? { oldRow: newMatch[i], newRow: nr } : null).filter(Boolean) as { oldRow: any; newRow: any }[],
         toInsert: news.filter((_, i) => !newMatch[i]),
         unmatchedOld: olds.filter((o) => !oldUsed.has(o.id)),
     };
@@ -405,23 +405,23 @@ const STORAGE_KEYS = {
 
 // localStorage AN TOÀN: chế độ riêng tư / bị chặn lưu trữ làm getItem/setItem ném lỗi -> trước đây nhiều nơi gọi trần
 // và crash cả trang. Mọi chỗ đọc/ghi đơn giản nên dùng 3 hàm này.
-function lsGet(key, fallback = null) {
+function lsGet(key: string, fallback: string | null = null) {
     try { const v = localStorage.getItem(key); return v === null ? fallback : v; } catch (e) { return fallback; }
 }
-function lsSet(key, value) {
+function lsSet(key: string, value: string) {
     try { localStorage.setItem(key, value); return true; } catch (e) { return false; }
 }
-function lsRemove(key) {
+function lsRemove(key: string) {
     try { localStorage.removeItem(key); } catch (e) { /* bỏ qua */ }
 }
 
 // Đường dẫn các trang — 1 nơi duy nhất (trước đây gõ 'tkb/calendar.html' / '../index.html' ở ~12 chỗ, mỗi nơi 1 kiểu tương đối).
 // appUrl() trả URL TUYỆT ĐỐI tính từ thư mục gốc app nên dùng được ở cả trang gốc lẫn tkb/, profile/.
 const PAGES = { dashboard: 'index.html', calendar: 'tkb/calendar.html', profile: 'profile/profile.html' };
-function appUrl(page) { return new URL(PAGES[page] || page, APP_ROOT_URL || location.href).href; }
+function appUrl(page: string) { return new URL(PAGES[page as keyof typeof PAGES] || page, APP_ROOT_URL || location.href).href; }
 
 // Thông báo vừa bấm do sw.js ghi lại. Trả về query của nó (quá 10 phút thì bỏ), consume = đọc xong xoá.
-async function readNotifClick(consume) {
+async function readNotifClick(consume?: boolean) {
     try {
         const cache = await caches.open('sgu-click');
         const key = appUrl('__notif-click');
@@ -461,7 +461,7 @@ const OfflineStore = (() => {
     }
     return {
         // Gọi mỗi khi có phiên đăng nhập hợp lệ: nhớ user (để mở lại offline) và bỏ dữ liệu của tài khoản khác.
-        setUser(user) {
+        setUser(user: any) {
             if (!user || !user.id) return;
             const s = load();
             if (s.user && s.user.id !== user.id) s.entries = {};
@@ -469,13 +469,13 @@ const OfflineStore = (() => {
             persist();
         },
         getUser() { const s = load(); return s.user || null; },
-        get(key) { return load().entries[key] || null; },
-        set(key, data) { load().entries[key] = { t: Date.now(), data }; persist(); },
+        get(key: string) { return load().entries[key] || null; },
+        set(key: string, data: unknown) { load().entries[key] = { t: Date.now(), data }; persist(); },
         clear() { state = { user: null, entries: {} }; lsRemove(STORAGE_KEYS.offlineStore); },
     };
 })();
 
-function isLikelyOfflineResult(res) {
+function isLikelyOfflineResult(res: any) {
     if (typeof navigator !== 'undefined' && navigator.onLine === false) return true;
     const err = res && res.error;
     if (!err) return false;
@@ -514,7 +514,7 @@ window.addEventListener('online', () => {
 });
 
 // Đọc dữ liệu có dự phòng offline. queryFn trả {data, error} như supabase. Thành công -> lưu bản sao; lỗi mạng -> trả bản đã lưu.
-async function offlineRead(key, queryFn) {
+async function offlineRead(key: string, queryFn: () => PromiseLike<any>) {
     let res;
     try { res = await queryFn(); } catch (e: any) { res = { data: null, error: { message: (e && e.message) || String(e) } }; }
     if (!res.error) { OfflineStore.set(key, res.data); return res; }
@@ -526,7 +526,7 @@ async function offlineRead(key, queryFn) {
 }
 
 // Lấy phiên đăng nhập, dùng user đã nhớ khi offline / token không làm mới được. Trả {session, offline}.
-async function getSessionOrOffline(client) {
+async function getSessionOrOffline(client: any) {
     let session: any = null, err: any = null;
     try { const r = await client.auth.getSession(); session = r.data && r.data.session; err = r.error; }
     catch (e) { err = e; }
@@ -541,7 +541,7 @@ async function getSessionOrOffline(client) {
 
 // Mật khẩu có nằm trong danh sách đã bị lộ không (HaveIBeenPwned). Chỉ gửi 5 ký tự đầu của mã băm SHA-1, mật khẩu không
 // rời khỏi máy. Lỗi mạng -> coi như không lộ để không chặn đăng ký. (Supabase chỉ có sẵn tính năng này từ gói Pro.)
-async function isPasswordLeaked(password) {
+async function isPasswordLeaked(password: string) {
     try {
         const buf = await crypto.subtle.digest('SHA-1', new TextEncoder().encode(password));
         const hash = [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('').toUpperCase();
@@ -563,18 +563,18 @@ const MAX_SEMESTER_WEEKS = 20;
 // LƯỚI TIẾT HỌC SGU — NGUỒN DUY NHẤT (Dashboard, bảng TKB và import Excel cùng dùng).
 // Trước đây có 3 bản chép tay (index.js: phút, calendar-1: chuỗi giờ bắt đầu/kết thúc,
 // calendar-2: chuỗi giờ bắt đầu) — đổi lưới giờ phải nhớ sửa cả 3 nơi.
-const SGU_PERIOD_TIMES = {
+const SGU_PERIOD_TIMES: Record<number, string[]> = {
     1: ['07:00', '07:50'],  2: ['07:50', '08:40'],  3: ['09:00', '09:50'],  4: ['09:50', '10:40'],
     5: ['10:40', '11:30'],  6: ['13:00', '13:50'],  7: ['13:50', '14:40'],  8: ['15:00', '15:50'],
     9: ['15:50', '16:40'], 10: ['16:40', '17:30'], 11: ['17:40', '18:30'], 12: ['18:30', '19:20'],
     13: ['19:20', '20:10'], 14: ['20:10', '21:00'],
 };
 const SGU_PERIOD_COUNT = Object.keys(SGU_PERIOD_TIMES).length;
-function _hmToMinutes(hm) { const [h, m] = hm.split(':').map(Number); return h * 60 + m; }
-function sguPeriodStartText(p) { return SGU_PERIOD_TIMES[p] ? SGU_PERIOD_TIMES[p][0] : ''; }
-function sguPeriodEndText(p) { return SGU_PERIOD_TIMES[p] ? SGU_PERIOD_TIMES[p][1] : ''; }
-function sguPeriodStartMin(p) { return SGU_PERIOD_TIMES[p] ? _hmToMinutes(SGU_PERIOD_TIMES[p][0]) : undefined; }
-function sguPeriodEndMin(p) { return SGU_PERIOD_TIMES[p] ? _hmToMinutes(SGU_PERIOD_TIMES[p][1]) : undefined; }
+function _hmToMinutes(hm: string) { const [h, m] = hm.split(':').map(Number); return h * 60 + m; }
+function sguPeriodStartText(p: number) { return SGU_PERIOD_TIMES[p] ? SGU_PERIOD_TIMES[p][0] : ''; }
+function sguPeriodEndText(p: number) { return SGU_PERIOD_TIMES[p] ? SGU_PERIOD_TIMES[p][1] : ''; }
+function sguPeriodStartMin(p: number) { return SGU_PERIOD_TIMES[p] ? _hmToMinutes(SGU_PERIOD_TIMES[p][0]) : undefined; }
+function sguPeriodEndMin(p: number) { return SGU_PERIOD_TIMES[p] ? _hmToMinutes(SGU_PERIOD_TIMES[p][1]) : undefined; }
 
 // 3 MỨC ƯU TIÊN — dùng chung Dashboard, ghi chú/công việc, Kế Hoạch Ngày (trước đây màu bị chép
 // ở index.js lẫn calendar-4). Edge Function (Deno) không import được file này nên bản của nó
@@ -584,7 +584,7 @@ const PRIORITY_LEVELS = {
     normal: { label: 'Bình thường',          color: '#ffb020', leadDays: 5, order: 1 },
     low:    { label: 'Không quan trọng lắm', color: '#8b96a5', leadDays: 3, order: 2 }
 };
-function getPriorityInfo(key) { return PRIORITY_LEVELS[key] || PRIORITY_LEVELS.normal; }
+function getPriorityInfo(key: string) { return PRIORITY_LEVELS[key as keyof typeof PRIORITY_LEVELS] || PRIORITY_LEVELS.normal; }
 
 // MÀU MÔN HỌC — 1 bảng gradient + 1 hàm gán màu DUY NHẤT cho Dashboard, bảng TKB và Lịch Thi.
 // Trước đây: 3 bản bảng màu chép tay (Dashboard dùng #7c3aed, TKB dùng #9d4edd cho môn thứ 3) và
@@ -594,9 +594,9 @@ const SUBJECT_GRADIENTS = [
     ['#FF3366', '#FF9933'], ['#00C9FF', '#92FE9D'], ['#9d4edd', '#E100FF'],
     ['#11998e', '#38ef7d'], ['#FDBB2D', '#22C1C3'],
 ];
-function buildSubjectColorMap(subjects) {
+function buildSubjectColorMap(subjects: any[] | null | undefined) {
     const keys = [...new Set((subjects || []).map((s) => baseSubjectKey(s.name)))].sort();
-    const map = {};
+    const map: Record<string, string[]> = {};
     (keys as string[]).forEach((k, i) => { map[k] = SUBJECT_GRADIENTS[i % SUBJECT_GRADIENTS.length]; });
     return map;
 }
@@ -605,15 +605,15 @@ function buildSubjectColorMap(subjects) {
 // ĐỊNH DẠNG NGÀY/THỨ (VN) — trước đây chép tay ở ~10 chỗ
 // ---------------------------------------------------------
 // day theo quy ước của app: 2..7 = Thứ 2..Thứ 7, 8 = Chủ Nhật.
-function dayLabelVN(day, upper?) {
+function dayLabelVN(day: number, upper?: boolean) {
     const t = day === 8 ? 'Chủ Nhật' : 'Thứ ' + day;
     return upper ? t.toUpperCase() : t;
 }
-function pad2(n) { return String(n).padStart(2, '0'); }
-function fmtDM(d) { return `${pad2(d.getDate())}/${pad2(d.getMonth() + 1)}`; }
-function fmtDMY(d) { return `${fmtDM(d)}/${d.getFullYear()}`; }
+function pad2(n: number | string) { return String(n).padStart(2, '0'); }
+function fmtDM(d: Date) { return `${pad2(d.getDate())}/${pad2(d.getMonth() + 1)}`; }
+function fmtDMY(d: Date) { return `${fmtDM(d)}/${d.getFullYear()}`; }
 // Số ngày lịch giữa 2 chuỗi 'YYYY-MM-DD' (to - from)
-function daysBetweenDateStrings(fromStr, toStr) {
+function daysBetweenDateStrings(fromStr: string, toStr: string) {
     const a = parseLocalDateStr(toStr), b = parseLocalDateStr(fromStr);
     return a && b ? calendarDayDiff(a, b) : NaN;
 }
@@ -621,16 +621,16 @@ function daysBetweenDateStrings(fromStr, toStr) {
 // ---------------------------------------------------------
 // MÀU: HSL <-> HEX (trước đây index.js có shiftHue(), calendar-3 có hslToHex() riêng)
 // ---------------------------------------------------------
-function hslToHex(h, s, l) {
+function hslToHex(h: number, s: number, l: number) {
     s /= 100; l /= 100;
-    const k = (n) => (n + h / 30) % 12;
+    const k = (n: number) => (n + h / 30) % 12;
     const a = s * Math.min(l, 1 - l);
-    const f = (n) => l - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1)));
-    const toHex = (x) => Math.round(255 * x).toString(16).padStart(2, '0');
+    const f = (n: number) => l - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1)));
+    const toHex = (x: number) => Math.round(255 * x).toString(16).padStart(2, '0');
     return `#${toHex(f(0))}${toHex(f(8))}${toHex(f(4))}`;
 }
 // Xoay hue của màu '#RRGGBB' đi `degrees`, nhân bão hoà với satFactor, cộng thêm lightBoost (0-1)
-function shiftHue(hex, degrees, satFactor = 1, lightBoost = 0) {
+function shiftHue(hex: string, degrees: number, satFactor = 1, lightBoost = 0) {
     const r = parseInt(hex.slice(1, 3), 16) / 255;
     const g = parseInt(hex.slice(3, 5), 16) / 255;
     const b = parseInt(hex.slice(5, 7), 16) / 255;
@@ -651,7 +651,7 @@ function shiftHue(hex, degrees, satFactor = 1, lightBoost = 0) {
 }
 
 // Chỉ cho phép ảnh data:image/ hoặc http(s) — dùng cho avatar do người dùng tự ghi vào metadata.
-function isSafeImageSrc(src) { return /^(data:image\/|https?:\/\/)/i.test(String(src || '')); }
+function isSafeImageSrc(src: unknown) { return /^(data:image\/|https?:\/\/)/i.test(String(src || '')); }
 
 // Màu môn học đã lưu: thêm hàm xoá (trước đây gọi localStorage.removeItem thẳng ở nhiều nơi)
 function clearSavedSubjectColors() {
@@ -683,7 +683,7 @@ const WEEK_ANIM_EASE = 'cubic-bezier(0.22, 1, 0.36, 1)';
 const WEEK_ANIM_ID = 'week-slide';
 
 // +1: sang tuần SAU, -1: về tuần TRƯỚC, 0: không đổi (không animate)
-function weekDirection(from, to) { return to > from ? 1 : (to < from ? -1 : 0); }
+function weekDirection(from: number, to: number) { return to > from ? 1 : (to < from ? -1 : 0); }
 
 function weekAnimAllowed() {
     if (typeof Element === 'undefined' || typeof Element.prototype.animate !== 'function') return false;
@@ -692,13 +692,13 @@ function weekAnimAllowed() {
 
 // targets: NodeList/mảng phần tử. opts: { axis:'x'|'y', dist:px (0 = chỉ mờ dần), stagger:ms mỗi bước,
 // maxSteps, step:(el,i)=>số bước trễ (mặc định theo thứ tự), duration, scale }
-function weekSlideIn(targets, dir, opts) {
+function weekSlideIn(targets: any, dir: number, opts?: any) {
     if (!dir || !targets || !weekAnimAllowed()) return;
     const o: any = Object.assign({ axis: 'x', dist: 28, stagger: 28, maxSteps: 8, duration: WEEK_ANIM_MS, scale: 0.98, step: null }, opts);
     (Array.from(targets) as any[]).forEach((el, i) => {
         if (!el || typeof el.animate !== 'function') return;
         // Bấm đổi tuần liên tiếp: huỷ lượt trượt đang chạy dở để các lượt không chồng lên nhau.
-        el.getAnimations().forEach(a => { if (a.id === WEEK_ANIM_ID) a.cancel(); });
+        el.getAnimations().forEach((a: Animation) => { if (a.id === WEEK_ANIM_ID) a.cancel(); });
         const steps = Math.min(o.maxSteps, Math.max(0, o.step ? o.step(el, i) : i));
         const frame: any = { opacity: 0 };
         if (o.dist) frame.transform = `translate${o.axis === 'y' ? 'Y' : 'X'}(${dir * o.dist}px) scale(${o.scale})`;
@@ -711,7 +711,7 @@ function weekSlideIn(targets, dir, opts) {
 // =========================================
 // Supabase Auth trả lỗi tiếng Anh (hoặc mã) khó hiểu; nhiều nguyên nhân thật ra nằm ở CẤU HÌNH máy chủ chứ không phải do người
 // dùng. Hàm này đổi các lỗi hay gặp thành câu tiếng Việt nói rõ nguyên nhân + cách xử lý; lỗi lạ thì giữ nguyên câu gốc.
-function authErrorVN(err) {
+function authErrorVN(err: any) {
     const m = String((err && err.message) || '');
     const code = String((err && err.code) || '');
     const status = err && err.status;
@@ -746,13 +746,13 @@ function authErrorVN(err) {
 }
 
 // signUp() với email ĐÃ có tài khoản đã xác nhận KHÔNG báo lỗi (Supabase che để chống dò email) mà trả user có identities rỗng.
-function signUpEmailAlreadyExists(result) {
+function signUpEmailAlreadyExists(result: any) {
     const u = result && result.data && result.data.user;
     return !!(u && Array.isArray(u.identities) && u.identities.length === 0);
 }
 
 // Lấy phần tử bắt buộc phải có trong trang: thiếu thì báo đúng id thay vì lỗi "null" khó lần
-function byId(id) {
+function byId(id: string) {
     const el = document.getElementById(id);
     if (!el) throw new Error('Thiếu phần tử #' + id);
     return el;
