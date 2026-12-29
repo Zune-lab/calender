@@ -33,6 +33,9 @@ esbuild.buildSync({ entryPoints: [path.join(root, 'core/index.ts')], bundle: tru
 // profile/ cũng là module: gói kèm core/ thành profile/profile.js (trang này không cần core.js riêng).
 esbuild.buildSync({ entryPoints: [path.join(root, 'profile/profile.ts')], bundle: true, format: 'iife', target: 'es2022', charset: 'utf8', outfile: path.join(out, 'profile/profile.js') });
 fs.rmSync(path.join(out, 'profile/profile.ts'));
+// home/ cũng vậy: gói từ main.ts thành home/main.js.
+esbuild.buildSync({ entryPoints: [path.join(root, 'home/main.ts')], bundle: true, format: 'iife', target: 'es2022', charset: 'utf8', outfile: path.join(out, 'home/main.js') });
+for (const file of walk(path.join(out, 'home'))) if (file.endsWith('.ts')) fs.rmSync(file);
 for (const file of walk(path.join(out, 'core'))) if (file.endsWith('.ts')) fs.rmSync(file);
 
 // 0) File .ts -> .js cùng tên (chỉ bỏ kiểu; kiểm tra kiểu là việc của `npm run typecheck`). HTML vẫn trỏ tới .js.

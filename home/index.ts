@@ -1,24 +1,29 @@
 // @ts-check
+import { defaultSemesterStartDate, baseSubjectLabel, isSubjectActiveInWeek, fmtMinutesHM, SGU_PERIOD_TIMES, sguPeriodStartMin, sguPeriodEndMin } from '../core/shared';
+import { fmtHeroDuration } from './index-hero';
 // SUPABASE_URL / SUPABASE_KEY nằm ở supabase-config.js (nạp trước file này trong index.html).
 
 // Không tạo client ngay ở đây nữa — nếu CDN Supabase load lỗi/chậm (mạng yếu, bị chặn), gọi thẳng
 // window.supabase.createClient() ở top-level sẽ ném lỗi ngay lúc parse file và làm crash toàn bộ
 // index.js, khiến loader treo mãi mãi mà không có thông báo gì (bug y hệt đã từng xảy ra và được
 // sửa ở profile.js). Giờ khởi tạo có kiểm tra bên trong initDashboard(), đồng bộ cách xử lý.
-let dashClient: any = null;
-let dashSubjects: Subject[] = [];
-let semesterStartDate = defaultSemesterStartDate(); // local midnight (new Date('YYYY-MM-DD') parse UTC -> lệch 7h ở VN)
-let currentUserId: any = null;
+// Trạng thái dùng chung giữa các file home/: gom vào 1 object vì module không gán lại được biến import.
+export const dash = {
+    client: null as any,
+    subjects: [] as Subject[],
+    semesterStartDate: defaultSemesterStartDate(), // local midnight (new Date('YYYY-MM-DD') parse UTC -> lệch 7h ở VN)
+    userId: null as any,
+};
 // FIX: id của MÔN HỌC đang hiển thị ở Hero (nếu có) — dùng để lọc đúng BÀI TẬP/GHI CHÚ của
 // riêng môn đó ở widget bên dưới. Trước đây widget lấy thẳng window.allTasks/allNotes (TOÀN
 // BỘ ghi chú của MỌI môn học gộp chung), nên hero đang hiện "Cầu Lông 1" mà dưới lại lòi ra
 // ghi chú của môn khác (vd "làm code theo HƯỚNG ĐỐI TƯỢNG") — rất dễ gây hiểu lầm. reset về
 // null mỗi lần renderHero() chạy lại, chỉ gán khi thực sự có 1 môn học cụ thể đang hiển thị.
-let heroSubjectId: any = null;
+export let heroSubjectId: any = null;
 // Khi nhiều buổi cùng môn được gộp thành 1 khối ở Hero, mỗi buổi là 1 dòng subjects riêng (id khác
 // nhau) -> widget Bài tập/Ghi chú phải lọc theo TẤT CẢ id của khối, không chỉ id đầu tiên.
-let heroSubjectIds: any[] = [];
-function setHeroSubjects(subs: Subject[]) {
+export let heroSubjectIds: any[] = [];
+export function setHeroSubjects(subs: Subject[]) {
     heroSubjectIds = (subs || []).map((s: Subject) => s.id);
     heroSubjectId = heroSubjectIds.length ? heroSubjectIds[0] : null;
 }
@@ -77,8 +82,8 @@ function baseSubjectName(sub: Subject) {
 // (khoá gộp môn viết thường dùng baseSubjectKey() ở shared.js — cùng quy tắc với trang TKB)
 
 // Các buổi học của 1 ngày cụ thể (tuần weekIndex 0-indexed, thứ day theo quy ước 2..8), đã sắp theo giờ
-function daySessions(week: number, day: number) {
-    return (dashSubjects
+export function daySessions(week: number, day: number) {
+    return (dash.subjects
         .filter(sub => {
             if (sub.day !== day) return false;
             return isSubjectActiveInWeek(sub, week); // cùng quy tắc với bảng TKB (shared.js)
@@ -96,7 +101,7 @@ function uniqueJoin(values: any[], sep: string) {
 
 // Gộp các buổi CÙNG MÔN nằm liền nhau (kể cả chồng tiết, vd 1–3 rồi 3–5) thành 1 khối duy nhất.
 // Trả về [{ subs, sub, name, startMin, endMin, hoursText, breaks }]
-function buildBlocks(sessions: DaySession[]) {
+export function buildBlocks(sessions: DaySession[]) {
     const blocks: BlockDraft[] = [];
     sessions.forEach(({ sub, range }: DaySession) => {
         // Tìm khối gần nhất CÙNG MÔN (không chỉ khối cuối, phòng khi 2 môn khác nhau bị nhập chồng giờ)
@@ -131,7 +136,7 @@ function finalizeBlock(b: BlockDraft): HeroBlock {
 }
 
 // Khối (đã gộp) chứa buổi học `sub` vào tuần/ngày chỉ định; không tìm được thì trả về khối đơn
-function blockForSession(sub: Subject, week: number, day: number) {
+export function blockForSession(sub: Subject, week: number, day: number) {
     const found = buildBlocks(daySessions(week, day)).find(b => b.subs.includes(sub));
     if (found) return found;
     const range = parsePeriodRange(sub);
@@ -147,7 +152,7 @@ function blockForSession(sub: Subject, week: number, day: number) {
 // - Nghỉ trưa: chỉ khi trong ngày CÓ buổi kết thúc đúng lúc bắt đầu nghỉ trưa (sáng học tới tiết 5, hết 11:30)
 //   VÀ có buổi bắt đầu đúng lúc hết nghỉ trưa (chiều có tiết 6, vào 13:00). Hiện ở khối buổi sáng, hoặc ở
 //   khối buổi chiều khi nó CHƯA bắt đầu (đang trong buổi sáng / đang nghỉ trưa).
-function heroBreakChips(block: HeroBlock, dayBlocks: HeroBlock[], status: string) {
+export function heroBreakChips(block: HeroBlock, dayBlocks: HeroBlock[], status: string) {
     if (status === 'future') return []; // chip ra chơi chỉ có nghĩa trong ngày hôm nay
     const chips = block.breaks.map((b: MinRange) => ({ label: 'Ra chơi', icon: 'fa-mug-hot', startMin: b.startMin, endMin: b.endMin }));
     GRID_LONG_BREAKS.forEach(lunch => {
@@ -166,12 +171,12 @@ function heroBreakChips(block: HeroBlock, dayBlocks: HeroBlock[], status: string
 const HERO_BREAK_LEAD_MIN = 30;
 let heroBreakList: BreakChip[] = [];
 
-function setHeroBreaks(chips: BreakChip[]) {
+export function setHeroBreaks(chips: BreakChip[]) {
     heroBreakList = chips || [];
     paintHeroBreaks(new Date());
 }
 
-function paintHeroBreaks(d: Date) {
+export function paintHeroBreaks(d: Date) {
     const box = document.getElementById('hero-breaks');
     if (!box) return;
     const cur = d.getHours() * 60 + d.getMinutes() + d.getSeconds() / 60;
@@ -198,9 +203,9 @@ function paintHeroBreaks(d: Date) {
 
 // Tìm buổi học gần nhất trong tương lai, bắt đầu tìm SAU (afterWeek, afterDay) — dùng cho
 // cả trường hợp "hết lịch hôm nay" lẫn "lớp đang học xong thì lớp kế tiếp là gì"
-function findNearestFutureSession(afterWeek: number, afterDay: number) {
+export function findNearestFutureSession(afterWeek: number, afterDay: number) {
     const candidates: any[] = [];
-    dashSubjects.forEach(sub => {
+    dash.subjects.forEach(sub => {
         // Cùng quy tắc isSubjectActiveInWeek() (shared.js): buổi KHÔNG có chuỗi tuần = học mọi tuần
         // (trước đây bị bỏ qua hẳn nên không bao giờ được chọn làm "lớp tiếp theo").
         const hasWeeks = !!(sub.weeks && String(sub.weeks).trim());

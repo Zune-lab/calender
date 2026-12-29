@@ -21,6 +21,7 @@
     "../core/globals.d.ts",
     "../core/bridge.d.ts",
     "../core/index.ts",
+    "../home/main.ts",
     "../home/index.ts",
     "../home/index-shell.ts",
     "../home/index-hero.ts",

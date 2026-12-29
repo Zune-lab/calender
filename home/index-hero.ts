@@ -1,4 +1,8 @@
 // @ts-check
+import { escapeHtml, parseVNExamDate, fmtLocalDate, baseSubjectKey, isSubjectActiveInWeek, calendarDayDiff, calcCurrentWeekNumber, getSavedSubjectColors, examStartDate, getPriorityInfo, SUBJECT_GRADIENTS, buildSubjectColorMap, dayLabelVN, daysBetweenDateStrings, byId } from '../core/shared';
+import { resolveAccentForUser } from '../core/theme';
+import { dash, heroSubjectId, heroSubjectIds, setHeroSubjects, daySessions, buildBlocks, blockForSession, heroBreakChips, setHeroBreaks, paintHeroBreaks, findNearestFutureSession } from './index';
+import { applyAmbientTint } from './index-shell';
 // ===== index-hero.js ===== hero: lịch thi hôm nay, đếm ngược, vẽ hero
 // Tách ra từ index.js (giữ nguyên thứ tự nạp; xem thẻ <script> trong HTML).
 
@@ -38,7 +42,7 @@ let heroTickTimer: any = null;
 let heroTickFn: any = null; // hàm tick hiện tại, để vẽ bù ngay khi tab hiện lại
 let heroLastArgs: any = null;
 
-function fmtHeroDuration(mins: number) {
+export function fmtHeroDuration(mins: number) {
     mins = Math.max(0, Math.ceil(mins));
     if (mins < 60) return `${mins} phút`;
     const h = Math.floor(mins / 60), m = mins % 60;
@@ -176,18 +180,18 @@ function renderExamDayHero(exam: Exam, now: Date) {
 // Tuần học hiện tại (0-indexed, -1 = kỳ chưa bắt đầu) TÍNH LẠI từ `now` mỗi lần — trước đây tính 1 lần lúc khởi tạo rồi đóng băng
 // trong heroLastArgs, nên để tab mở qua nửa đêm Chủ nhật -> Thứ Hai thì hero + ô "buổi học tuần này" vẫn của tuần cũ.
 // (calcCurrentWeekNumber là 1-indexed nên trừ 1 — cùng công thức với trang TKB.)
-function currentWeekIndex(now: Date) {
-    return calendarDayDiff(now, semesterStartDate) >= 0 ? calcCurrentWeekNumber(now, semesterStartDate) - 1 : -1;
+export function currentWeekIndex(now: Date) {
+    return calendarDayDiff(now, dash.semesterStartDate) >= 0 ? calcCurrentWeekNumber(now, dash.semesterStartDate) - 1 : -1;
 }
 
 function paintStats(weekIndex: number, examsData: Exam[]) {
-    const active = weekIndex >= 0 ? dashSubjects.filter(sub => isSubjectActiveInWeek(sub, weekIndex)).length : 0;
-    byId('stat-total-subs').innerText = String(new Set(dashSubjects.map(s => baseSubjectKey(s.name))).size);
+    const active = weekIndex >= 0 ? dash.subjects.filter(sub => isSubjectActiveInWeek(sub, weekIndex)).length : 0;
+    byId('stat-total-subs').innerText = String(new Set(dash.subjects.map(s => baseSubjectKey(s.name))).size);
     byId('stat-tkb-count').innerText = String(active);
     byId('stat-exam-count').innerText = String((examsData || []).length);
 }
 
-function renderHero(now: Date, _ignoredWeekIndex: unknown, examsData: Exam[]) {
+export function renderHero(now: Date, _ignoredWeekIndex: unknown, examsData: Exam[]) {
     const weekIndex = currentWeekIndex(now);
     paintStats(weekIndex, examsData);
     const nextLineEl = document.getElementById('tkb-next-line');
@@ -209,7 +213,7 @@ function renderHero(now: Date, _ignoredWeekIndex: unknown, examsData: Exam[]) {
         return;
     }
 
-    if (!dashSubjects.length) {
+    if (!dash.subjects.length) {
         setHeroSubjects([]);
         byId('mini-tkb-name').innerText = "TRỐNG LỊCH HỌC";
         byId('mini-tkb-time').innerText = "Click icon TKB bên phải để tải dữ liệu";
@@ -218,7 +222,7 @@ function renderHero(now: Date, _ignoredWeekIndex: unknown, examsData: Exam[]) {
         
         // Màu accent khi chưa nhập TKB — ưu tiên màu người dùng tự chọn ở Cài Đặt,
         // nếu chưa có thì rơi về hash ổn định theo tài khoản (xem shared.js)
-        const randomColor = resolveAccentForUser(currentUserId);
+        const randomColor = resolveAccentForUser(dash.userId);
         document.documentElement.style.setProperty('--accent', randomColor);
         applyAmbientTint(randomColor);
         return;
@@ -283,7 +287,7 @@ function renderHero(now: Date, _ignoredWeekIndex: unknown, examsData: Exam[]) {
             // không phải đã kết thúc. Tách nhánh riêng để không hiển thị nhầm "KỲ HỌC KẾT THÚC".
             // diffDays được tính riêng trong initDashboard() nên KHÔNG tồn tại ở đây -> phải tự
             // tính lại từ (now, semesterStartDate) là 2 biến sẵn có trong phạm vi renderHero.
-            const diffDaysLocal = calendarDayDiff(now, semesterStartDate);
+            const diffDaysLocal = calendarDayDiff(now, dash.semesterStartDate);
             const daysLeft = Math.abs(diffDaysLocal);
             byId('mini-tkb-name').innerText = "KỲ HỌC CHƯA BẮT ĐẦU";
             byId('mini-tkb-time').innerText = `Còn ${daysLeft} ngày nữa tới khai giảng`;
@@ -304,7 +308,7 @@ function renderHero(now: Date, _ignoredWeekIndex: unknown, examsData: Exam[]) {
 
         // Màu accent khi chưa/đã hết kỳ học — ưu tiên màu người dùng tự chọn ở Cài Đặt,
         // nếu chưa có thì rơi về hash ổn định theo tài khoản (xem shared.js)
-        const randomColor = resolveAccentForUser(currentUserId);
+        const randomColor = resolveAccentForUser(dash.userId);
         document.documentElement.style.setProperty('--accent', randomColor);
         applyAmbientTint(randomColor);
         return;
@@ -341,7 +345,7 @@ function renderHero(now: Date, _ignoredWeekIndex: unknown, examsData: Exam[]) {
         nextLineEl.style.display = 'flex';
     }
 
-    const colorMap = buildSubjectColorMap(dashSubjects); // cùng bảng màu + cùng thứ tự gán với trang TKB (shared.js)
+    const colorMap = buildSubjectColorMap(dash.subjects); // cùng bảng màu + cùng thứ tự gán với trang TKB (shared.js)
 
     const savedColors = getSavedSubjectColors();
     // GIỮ NGUYÊN THEO YÊU CẦU: màu ở đây LUÔN theo đúng môn học đang hiển thị (không bị màu
@@ -425,7 +429,7 @@ window.switchWidget = function(idx, btn) {
 };
 
 // Vẽ lại nội dung của TAB ĐANG ĐƯỢC CHỌN (không ép về tab 0) — dùng sau khi hero đổi môn.
-function refreshActiveWidget() {
+export function refreshActiveWidget() {
     const btn = document.querySelector('.widget-tabs button.active');
     const idx = btn ? Array.prototype.indexOf.call(btn.parentElement?.children ?? [], btn) : 0;
     window.switchWidget(Math.max(0, idx), btn);
@@ -434,7 +438,7 @@ function refreshActiveWidget() {
 // Tab nền bị trình duyệt làm chậm/đóng băng timer -> quay lại tab thì đếm ngược/hero có thể cũ cả
 // phút. Vẽ lại ngay khi tab hiện trở lại.
 document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState !== 'visible' || !heroLastArgs || !dashSubjects) return;
+    if (document.visibilityState !== 'visible' || !heroLastArgs || !dash.subjects) return;
     const before = heroSubjectId;
     renderHero(new Date(), heroLastArgs.weekIndex, heroLastArgs.examsData);
     if (heroSubjectId !== before) refreshActiveWidget();

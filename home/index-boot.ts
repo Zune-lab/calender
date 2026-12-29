@@ -1,4 +1,7 @@
 // @ts-check
+import { signOutAndClear, STORAGE_KEYS, lsSet, appUrl, readNotifClick, registerAppServiceWorker } from '../core/shared';
+import { dash } from './index';
+import { initDashboard } from './index-shell';
 // ===== index-boot.js ===== nhảy tab vào Workspace + đăng ký Service Worker
 // Tách ra từ index.js (giữ nguyên thứ tự nạp; xem thẻ <script> trong HTML).
 
@@ -12,7 +15,7 @@ window.goToTab = function(tabName) {
 
 window.logout = async () => {
     try {
-        await signOutAndClear(dashClient);
+        await signOutAndClear(dash.client);
     } catch (e: any) { console.warn('[Dashboard] Đăng xuất gặp lỗi (vẫn chuyển trang):', e && e.message); }
     navigateWithFade(appUrl('calendar'));
 };

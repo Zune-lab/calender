@@ -24,8 +24,8 @@
 
 ## Chuyển sang ES module
 - [x] `core/` (gói thành `core/core.js`, export gắn tạm lên `window`)
-- [ ] `profile/` (có patch `profile-es-module.patch`, cần áp và push)
-- [ ] `home/` (4 file): thêm `import` từ `core/`, gói thành một file
+- [x] `profile/`
+- [x] `home/` (gói thành `home/main.js`; state dùng chung nằm trong object `dash`)
 - [ ] `tkb/js/`: chuyển dần, làm rõ phụ thuộc và biến bị gán lại giữa các file trước
 - [ ] Thay `onclick="..."` trong HTML bằng `addEventListener`
 - [ ] Bỏ cầu nối `Object.assign(window, ...)` và `core/bridge.d.ts` khi mọi trang đã là module

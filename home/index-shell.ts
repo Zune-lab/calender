@@ -1,4 +1,9 @@
 // @ts-check
+import { SUPABASE_URL, SUPABASE_KEY } from '../core/supabase-config';
+import { withRetry, parseLocalDateStr, resolveDisplayName, STORAGE_KEYS, lsSet, appUrl, offlineRead, getSessionOrOffline, shiftHue, isSafeImageSrc, byId } from '../core/shared';
+import { applyTheme } from '../core/theme';
+import { dash } from './index';
+import { currentWeekIndex, renderHero, refreshActiveWidget } from './index-hero';
 // ===== index-shell.js ===== theme, nền, hồ sơ, khởi tạo Dashboard
 // Tách ra từ index.js (giữ nguyên thứ tự nạp; xem thẻ <script> trong HTML).
 
@@ -35,7 +40,7 @@ window.addEventListener('customBackgroundChange', (e) => applyCustomBgState((e a
 // ==========================================
 // TÔ MÀU AMBIENT BLOB THEO ACCENT (thay cho set background-image phẳng 1 màu cũ)
 // ==========================================
-function applyAmbientTint(hexColor: string) {
+export function applyAmbientTint(hexColor: string) {
     if (window.hasCustomBackground()) {
         // Người dùng đã đặt ảnh nền tuỳ chỉnh (ở Cài Đặt TKB/Hồ Sơ) -> ẩn blob, bật lớp kính mờ.
         // Hero có thể được render lại (đổi accent) TRƯỚC KHI bg-sync.js đo xong độ sáng ảnh lần
@@ -135,7 +140,7 @@ function showDashError(title: string, message: string) {
     ['stat-total-subs', 'stat-tkb-count', 'stat-exam-count'].forEach((id) => { const el = document.getElementById(id); if (el) el.innerText = '—'; });
 }
 
-async function initDashboard() {
+export async function initDashboard() {
     // 1. Ép bật màn hình Loading ngay khi hàm bắt đầu chạy
     const loader = document.getElementById('global-loader');
     if (loader) loader.classList.remove('hidden');
@@ -147,7 +152,7 @@ async function initDashboard() {
         return;
     }
     try {
-        dashClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+        dash.client = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
     } catch (e: any) {
         // supabase-config.js lỗi/thiếu biến -> trước đây ném lỗi ở ngoài try/catch làm loader kẹt mãi.
         showDashError("LỖI CẤU HÌNH", "Không khởi tạo được Supabase: " + (e && e.message ? e.message : e));
@@ -167,26 +172,26 @@ async function initDashboard() {
 
     try {
         // getSessionOrOffline (shared.js): offline / không làm mới được token -> dùng user đã nhớ để vẫn xem được dữ liệu đã lưu
-        const { session } = await getSessionOrOffline(dashClient);
+        const { session } = await getSessionOrOffline(dash.client);
         if (!session) { clearTimeout(dashWatchdog); return window.location.href = appUrl('calendar'); }
 
         const userId = session.user.id;
-        currentUserId = userId;
+        dash.userId = userId;
         const meta = session.user.user_metadata || {};
 
         renderProfilePill(session.user, meta);
 
         const [settingsRes, subjectsRes, examsRes, detailsRes] = await Promise.all([
             // maybeSingle(): user chưa có dòng cài đặt là chuyện bình thường, không phải lỗi
-            offlineRead('settings', () => withRetry(() => dashClient.from('user_settings').select('semester_start_date').eq('user_id', userId).maybeSingle())),
-            offlineRead('subjects', () => withRetry(() => dashClient.from('subjects').select('*').eq('user_id', userId))),
-            offlineRead('exams', () => withRetry(() => dashClient.from('exams').select('*').eq('user_id', userId))),
-            offlineRead('details-upcoming', () => withRetry(() => dashClient.from('subject_details').select('*').eq('user_id', userId).eq('status', 'upcoming')))
+            offlineRead('settings', () => withRetry(() => dash.client.from('user_settings').select('semester_start_date').eq('user_id', userId).maybeSingle())),
+            offlineRead('subjects', () => withRetry(() => dash.client.from('subjects').select('*').eq('user_id', userId))),
+            offlineRead('exams', () => withRetry(() => dash.client.from('exams').select('*').eq('user_id', userId))),
+            offlineRead('details-upcoming', () => withRetry(() => dash.client.from('subject_details').select('*').eq('user_id', userId).eq('status', 'upcoming')))
         ]);
 
         const settingsData = settingsRes && settingsRes.data;
         if (settingsData && settingsData.semester_start_date) {
-            semesterStartDate = parseLocalDateStr(settingsData.semester_start_date) || semesterStartDate;
+            dash.semesterStartDate = parseLocalDateStr(settingsData.semester_start_date) || dash.semesterStartDate;
         }
 
         // Nếu truy vấn CHÍNH thất bại (sau khi đã retry) thì báo lỗi rõ ràng — trước đây data=null bị
@@ -198,7 +203,7 @@ async function initDashboard() {
         if (examsRes.error) console.warn('[Dashboard] Không tải được lịch thi:', examsRes.error.message);
         if (detailsRes.error) console.warn('[Dashboard] Không tải được ghi chú/bài tập:', detailsRes.error.message);
 
-        dashSubjects = subjectsRes.data || [];
+        dash.subjects = subjectsRes.data || [];
         const allDetails = detailsRes.data || [];
         window.allTasks = allDetails.filter((d: Task) => d.type === 'task');
         window.allNotes = allDetails.filter((d: Task) => d.type === 'note' || d.type === 'notification');
