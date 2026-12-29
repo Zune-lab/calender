@@ -485,10 +485,10 @@ async function savePlannerEditor() {
     if (!title && !draft.id) return; // tạo mới nhưng không đặt tên -> bỏ qua, không lưu khối rỗng
 
     if (draft.id) {
-        const local = (plannerBlocksByDate[draft.dateStr] || []).find((b: any) => b.id === draft.id);
+        const local = (plannerBlocksByDate[draft.dateStr] || []).find((b: PlannerBlock) => b.id === draft.id);
         if (local) { local.title = title; local.color = color; local.start_min = start; local.end_min = end; local.priority = priority; local.notify_lead_min = notify_lead_min; }
         if (dateChanged && local) { // đổi sang ngày khác -> dời khối sang mảng của ngày mới (nếu ngày đó đang hiện)
-            plannerBlocksByDate[draft.dateStr] = (plannerBlocksByDate[draft.dateStr] || []).filter((b: any) => b.id !== draft.id);
+            plannerBlocksByDate[draft.dateStr] = (plannerBlocksByDate[draft.dateStr] || []).filter((b: PlannerBlock) => b.id !== draft.id);
             if (plannerBlocksByDate[newDate]) plannerBlocksByDate[newDate].push(local);
         }
         renderPlannerBlocks();
@@ -601,7 +601,7 @@ async function deletePlannerEditorBlock() {
     }
 
     if (plannerBlocksByDate[dateStr]) {
-        plannerBlocksByDate[dateStr] = plannerBlocksByDate[dateStr].filter((b: any) => b.id !== id);
+        plannerBlocksByDate[dateStr] = plannerBlocksByDate[dateStr].filter((b: PlannerBlock) => b.id !== id);
     }
     renderPlannerBlocks();
     const { error } = await plannerPlanDelete(id);

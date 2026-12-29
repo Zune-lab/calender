@@ -72,6 +72,19 @@ interface Task {
     due_date?: string | null;
 }
 
+// Một khối việc có giờ trong Kế Hoạch Ngày (dòng `daily_plans` đã chuẩn hoá cho giao diện)
+interface PlannerBlock {
+    id: number | string;
+    title: string;
+    start_min: number;
+    end_min: number;
+    color: string;
+    priority?: string;
+    notify_lead_min?: number | null;
+    is_done?: boolean;
+    series_id?: string | null;
+}
+
 // Dữ liệu dùng chung
 declare var allTasks: Task[];
 declare var allNotes: Task[];

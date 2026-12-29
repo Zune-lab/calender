@@ -132,11 +132,11 @@ function computePlannerDayLayout(blocks: any) {
     if (!blocks || blocks.length === 0) return layout;
 
     // 1) Sắp theo giờ bắt đầu, rồi gom thành từng cụm việc chồng giờ liên tiếp nhau
-    const sorted = blocks.slice().sort((a: any, b: any) => a.start_min - b.start_min || a.end_min - b.end_min);
+    const sorted = blocks.slice().sort((a: PlannerBlock, b: PlannerBlock) => a.start_min - b.start_min || a.end_min - b.end_min);
     const groups: any[] = [];
     let group: any[] = [];
     let groupEnd = -Infinity;
-    sorted.forEach((b: any) => {
+    sorted.forEach((b: PlannerBlock) => {
         if (group.length === 0 || b.start_min < groupEnd) {
             group.push(b);
             groupEnd = Math.max(groupEnd, b.end_min);
@@ -152,7 +152,7 @@ function computePlannerDayLayout(blocks: any) {
     //    (việc trước đó trong cột kết thúc rồi) thì dùng lại cột đó; không thì mở cột mới.
     groups.forEach(g => {
         const colEnds: any[] = []; // giờ kết thúc của việc cuối cùng đang chiếm mỗi cột
-        g.forEach((b: any) => {
+        g.forEach((b: PlannerBlock) => {
             let colIndex = colEnds.findIndex(endMin => endMin <= b.start_min);
             if (colIndex === -1) {
                 colIndex = colEnds.length;
@@ -163,10 +163,10 @@ function computePlannerDayLayout(blocks: any) {
             layout.set(b.id, { col: colIndex, totalCols: 0, span: 1 }); // totalCols + span điền nốt bên dưới
         });
         const totalCols = colEnds.length;
-        g.forEach((b: any) => { layout.get(b.id).totalCols = totalCols; });
+        g.forEach((b: PlannerBlock) => { layout.get(b.id).totalCols = totalCols; });
         // 3) Giãn khối sang các cột TRỐNG bên phải (không có việc nào chồng giờ ở đó) -> khối đỡ hẹp hơn mức cần thiết,
         //    giống Google Calendar: 1 việc dài nằm cạnh 2 việc ngắn sẽ chiếm phần cột còn thừa khi 2 việc kia đã hết.
-        g.forEach((b: any) => {
+        g.forEach((b: PlannerBlock) => {
             const L = layout.get(b.id);
             let span = 1;
             for (let c = L.col + 1; c < totalCols; c++) {
@@ -185,11 +185,11 @@ function computePlannerDayLayout(blocks: any) {
 // Áp dụng vị trí mới cho các khối CÒN LẠI (khác movingId) ngay trong hàm này; trả về {col,totalCols}
 // dành riêng cho khối đang kéo/vẽ để nơi gọi tự đặt vị trí cho nó.
 function plannerReflowDayWithDraft(dateStr: string, colEl: any, movingId: any, movingStart: number, movingEnd: number) {
-    const others = (plannerBlocksByDate[dateStr] || []).filter((b: any) => b.id !== movingId);
-    const combined = others.map((b: any) => ({ id: b.id, start_min: b.start_min, end_min: b.end_min }));
+    const others = (plannerBlocksByDate[dateStr] || []).filter((b: PlannerBlock) => b.id !== movingId);
+    const combined = others.map((b: PlannerBlock) => ({ id: b.id, start_min: b.start_min, end_min: b.end_min }));
     combined.push({ id: movingId, start_min: movingStart, end_min: movingEnd });
     const layout = computePlannerDayLayout(combined);
-    others.forEach((b: any) => {
+    others.forEach((b: PlannerBlock) => {
         const el = colEl.querySelector(`.planner-block[data-id="${b.id}"]`);
         if (!el) return;
         const L = layout.get(b.id) || { col: 0, totalCols: 1, span: 1 };
@@ -202,7 +202,7 @@ function plannerReflowDayWithDraft(dateStr: string, colEl: any, movingId: any, m
 function applyPlannerDayReflow(dateStr: string, colEl: any) {
     const blocks = plannerBlocksByDate[dateStr] || [];
     const layout = computePlannerDayLayout(blocks);
-    blocks.forEach((b: any) => {
+    blocks.forEach((b: PlannerBlock) => {
         const el = colEl.querySelector(`.planner-block[data-id="${b.id}"]`);
         if (!el) return;
         const L = layout.get(b.id) || { col: 0, totalCols: 1, span: 1 };
@@ -221,7 +221,7 @@ function renderPlannerBlocks(loading?: boolean) {
         const dateStr = col.dataset.date!;
         const blocks = plannerBlocksByDate[dateStr!] || [];
         totalBlocks += blocks.length;
-        blocks.forEach((b: any) => col.appendChild(buildPlannerBlockEl(b, dateStr)));
+        blocks.forEach((b: PlannerBlock) => col.appendChild(buildPlannerBlockEl(b, dateStr)));
         applyPlannerDayReflow(dateStr, col);
     }
     const emptyHint = document.getElementById('planner-empty-hint');
@@ -229,11 +229,11 @@ function renderPlannerBlocks(loading?: boolean) {
     renderPlannerNowLine();
 }
 
-function buildPlannerBlockEl(b: any, dateStr: string) {
+function buildPlannerBlockEl(b: PlannerBlock, dateStr: string) {
     const el = document.createElement('div');
     const durationMin = b.end_min - b.start_min;
     el.className = 'planner-block' + (durationMin <= 40 ? ' is-compact' : '') + (b.is_done ? ' is-done' : '') + (b.id === plannerArmedId ? ' is-armed' : '');
-    el.dataset.id = b.id;
+    el.dataset.id = String(b.id);
     el.dataset.date = dateStr;
     positionPlannerBlockEl(el, b.start_min, b.end_min);
     el.style.setProperty('--block-color', b.color);
@@ -266,7 +266,7 @@ function buildPlannerBlockEl(b: any, dateStr: string) {
 // chưa có cột này, cần thêm trong Supabase (SQL: alter table daily_plans add column is_done
 // boolean not null default false;) trước khi tính năng này hoạt động được.
 async function togglePlannerBlockDone(blockId: any, dateStr: string, checkBtn: any) {
-    const block = (plannerBlocksByDate[dateStr] || []).find((b: any) => b.id === blockId);
+    const block = (plannerBlocksByDate[dateStr] || []).find((b: PlannerBlock) => b.id === blockId);
     if (!block) return;
     const nextDone = !block.is_done;
     block.is_done = nextDone;

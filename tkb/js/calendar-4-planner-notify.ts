@@ -27,7 +27,7 @@ const PLANNER_COLORS = ['#6C9BFF', '#4C7DFF', '#FF7A93', '#F5528C', '#3FC1A9', '
 function plannerDayName(d: any) { return dayLabelVN(d.getDay() === 0 ? 8 : d.getDay() + 1); }
 
 let plannerWeekStart = plannerGetMonday(new Date());
-let plannerBlocksByDate: any = {};   // { 'YYYY-MM-DD': [ {id,title,start_min,end_min,color} ] }
+let plannerBlocksByDate: Record<string, PlannerBlock[]> = {};   // { 'YYYY-MM-DD': [ {id,title,start_min,end_min,color} ] }
 let plannerDrag: any = null;
 let plannerEditingDraft: any = null; // { id, dateStr, title, start_min, end_min, color }
 let plannerNowTimer: any = null;

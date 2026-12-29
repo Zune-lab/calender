@@ -209,7 +209,7 @@ function onPlannerTracksPointerUp(e: any) {
 // ---- Kéo dời / co giãn khối đã có (kéo dọc = đổi giờ, kéo ngang khi "move" = đổi sang ngày khác) ----
 function onPlannerBlockPointerDown(e: any, blockId: any, dateStr: string, mode: string, held?: boolean) {
     e.stopPropagation();
-    const block = (plannerBlocksByDate[dateStr] || []).find((b: any) => b.id === blockId);
+    const block = (plannerBlocksByDate[dateStr] || []).find((b: PlannerBlock) => b.id === blockId);
     if (!block) return;
     if (e.pointerType === 'touch' && !held && plannerArmedId !== blockId) {
         plannerTouchHold(e, () => onPlannerBlockPointerDown(e, blockId, dateStr, mode, true), (up: any) => openPlannerEditor({ ...block, dateStr }, up));
@@ -303,7 +303,7 @@ async function onPlannerBlockPointerUp(e: any) {
 
     const { blockId, dateStr, moved, currentDateStr } = plannerDrag;
     const finalDateStr = currentDateStr || dateStr;
-    const block = (plannerBlocksByDate[dateStr] || []).find((b: any) => b.id === blockId);
+    const block = (plannerBlocksByDate[dateStr] || []).find((b: PlannerBlock) => b.id === blockId);
     const fromHold = plannerDrag.fromHold;
     if (plannerArmedId === blockId) plannerArm(blockId); // đếm lại 4 giây sau mỗi lần thả tay
 
@@ -326,7 +326,7 @@ async function onPlannerBlockPointerUp(e: any) {
     const dateChanged = finalDateStr !== dateStr;
     if (dateChanged) {
         // Chuyển khối sang mảng dữ liệu của ngày mới + vẽ lại toàn bộ để gắn đúng sự kiện theo ngày mới
-        plannerBlocksByDate[dateStr] = (plannerBlocksByDate[dateStr] || []).filter((b: any) => b.id !== blockId);
+        plannerBlocksByDate[dateStr] = (plannerBlocksByDate[dateStr] || []).filter((b: PlannerBlock) => b.id !== blockId);
         if (!plannerBlocksByDate[finalDateStr]) plannerBlocksByDate[finalDateStr] = [];
         plannerBlocksByDate[finalDateStr].push(block);
     }
