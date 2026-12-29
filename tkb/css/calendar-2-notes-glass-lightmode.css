@@ -479,8 +479,7 @@ body.light-mode .planner-day-col.is-past-col::before { background: rgba(0,0,0,0.
 .planner-editor { position: fixed; z-index: 500; }
 .planner-editor.hidden { display: none; }
 .planner-editor-inner {
-    position: fixed; width: 250px; padding: 16px; border-radius: 18px;
-    display: flex; flex-direction: column; gap: 10px;
+    position: fixed; border-radius: 18px;
     box-shadow: 0 20px 50px rgba(0,0,0,0.6);
     animation: plannerPopIn 0.15s cubic-bezier(0.16, 1, 0.3, 1) forwards;
     /* Popup cao hơn khung nhìn (vd việc lặp bung đủ nút) -> cuộn ĐƯỢC bên trong popup (max-height do JS đặt theo khung thật),
@@ -738,8 +737,8 @@ body.light-mode .endcheck-card small { color: #b91c1c; }
 }
 
 #planner-editor-extra { font-size: 13px; }
-#planner-editor-extra summary { cursor: pointer; padding: 6px 0; }
-#planner-editor-extra label { display: inline-flex; align-items: center; gap: 4px; margin: 0 10px 6px 0; }
+#planner-editor-extra summary { cursor: pointer; }
+#planner-editor-extra label { display: inline-flex; align-items: center; gap: 4px; }
 
 /* iOS: ô ngày/giờ mặc định có bề rộng tối thiểu riêng, dễ tràn đè ô bên cạnh */
 .planner-editor-inner input[type="date"], .planner-editor-inner input[type="time"] { -webkit-appearance: none; appearance: none; display: block; min-width: 0; max-width: 100%; text-align: center; }
@@ -755,10 +754,9 @@ html body.light-mode .planner-editor-inner.glass-panel-3d { --lg-tint: rgba(255,
 
 /* Cột giờ đứng yên khi vuốt ngang để xem các ngày khác */
 #planner-wrapper { padding-left: 0 !important; }
-#planner-wrapper .planner-hours-col, #planner-wrapper .planner-header-spacer { position: sticky; left: 0; background: #17201f; }
+#planner-wrapper .planner-hours-col, #planner-wrapper .planner-header-spacer { position: sticky; left: 0; }
 #planner-wrapper .planner-hours-col { z-index: 40; align-self: stretch; }
 #planner-wrapper .planner-header-spacer { z-index: 1; align-self: stretch; }
-body.light-mode #planner-wrapper .planner-hours-col, body.light-mode #planner-wrapper .planner-header-spacer { background: #eef1f6; }
 
 /* Khung "Nhắc thêm": nút mở/đóng và các mốc giờ dạng viên bấm */
 #planner-editor-extra { border: 1px solid rgba(255,255,255,0.12); border-radius: 10px; background: rgba(0,0,0,0.3); }

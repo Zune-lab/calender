@@ -205,7 +205,6 @@ body.light-mode .custom-dropdown-list::-webkit-scrollbar-thumb { background: rgb
     border: 1px solid rgba(255, 255, 255, 0.15); border-top-color: rgba(255, 255, 255, 0.3);
     transition: transform var(--duration-normal) var(--ease-standard), box-shadow var(--duration-normal) var(--ease-standard), border-color var(--duration-normal) var(--ease-standard);
     /* Thêm 1 dòng này để thẻ thi tự làm mờ phía sau */
-    backdrop-filter: blur(15px); -webkit-backdrop-filter: blur(15px);
 }
 .exam-card:hover { transform: translateY(-4px) scale(1.02); box-shadow: 0 15px 35px rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(255,255,255,0.4); border-color: rgba(255, 255, 255, 0.3); }
 
