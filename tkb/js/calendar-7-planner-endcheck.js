@@ -147,6 +147,8 @@ async function plannerSnooze(s) {
     let pending = q.get('check') ? { id: q.get('check'), date: q.get('date'), act: q.get('act') } : null;
     let snooze = q.get('snooze') ? { id: q.get('snooze'), date: q.get('date'), min: Number(q.get('min')) } : null;
     if (pending || snooze) history.replaceState(null, '', location.pathname);
+    let openPlanner = !!(pending || snooze); // mở từ thông báo -> phải đứng ở tab Kế Hoạch
+    let retry = 0;
     let busy = false; // chạy lần lượt: tự kiểm tra không được chen vào lúc đang lưu câu trả lời từ thông báo
     const check = async () => {
         if (busy) return;
@@ -159,15 +161,21 @@ async function plannerSnooze(s) {
         else if (pending) check(); // có thông báo mới bấm trong lúc đang chạy
     };
     const run = () => {
-        if (!currentUser) return;
+        if (!currentUser) {
+            // Phiên đăng nhập chưa khôi phục: đang có câu trả lời chờ thì thử lại sớm, đừng đợi 60s
+            clearTimeout(retry);
+            if (pending || snooze) retry = setTimeout(run, 500);
+            return;
+        }
+        if (openPlanner) { openPlanner = false; applyTabState('planner'); }
         check();
         if (snooze) plannerSnooze(snooze);
         snooze = null;
     };
     if (navigator.serviceWorker) {
         navigator.serviceWorker.addEventListener('message', (e) => {
-            if (e.data && e.data.type === 'planner-end-check') { pending = e.data.check; run(); }
-            if (e.data && e.data.type === 'planner-snooze') { snooze = e.data.snooze; run(); } // chưa đăng nhập xong thì giữ lại
+            if (e.data && e.data.type === 'planner-end-check') { pending = e.data.check; openPlanner = true; run(); }
+            if (e.data && e.data.type === 'planner-snooze') { snooze = e.data.snooze; openPlanner = true; run(); } // chưa đăng nhập xong thì giữ lại
         });
     }
     setTimeout(run, 2500); // đợi phiên đăng nhập khôi phục
