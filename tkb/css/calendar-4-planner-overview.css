@@ -116,3 +116,15 @@ body.light-mode .pov-chip { color: #1a1a1a; background: color-mix(in srgb, var(-
     .pov-day { min-height: 84px; }
     .pov-dow-row, .pov-week { gap: 3px; }
 }
+
+/* Bộ chọn ngày/giờ của popup planner */
+.pp-trigger { cursor: pointer; font-family: inherit; text-align: center; }
+.pp-trigger:hover, .pp-trigger[aria-expanded="true"] { border-color: var(--accent, var(--blue)); }
+.pp-panel { flex-shrink: 0; padding: 10px; border-radius: 16px; background: rgba(0,0,0,0.28); border: 1px solid rgba(255,255,255,0.1); }
+.pp-panel[hidden] { display: none; }
+.pp-panel.pp-for-date { order: -1; }
+.pp-panel .cdp-day { aspect-ratio: auto; height: 32px; }
+.pp-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 2px; }
+.pp-label { font-size: 0.75rem; font-weight: 700; color: var(--text-muted); margin: 2px 0 4px; }
+body.light-mode .pp-panel { background: rgba(255,255,255,0.75); border-color: rgba(0,0,0,0.08); }
+body.light-mode .pp-panel .cdp-day.cdp-selected { color: #fff; }

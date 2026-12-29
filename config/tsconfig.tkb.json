@@ -22,6 +22,7 @@
     "../tkb/js/calendar-2-timetable.js",
     "../tkb/js/calendar-2b-subject-modal.js",
     "../tkb/js/calendar-3-personalization.js",
+    "../tkb/js/calendar-3d-planner-pickers.js",
     "../tkb/js/calendar-4-planner-notify.js",
     "../tkb/js/calendar-5-planner-ui.js",
     "../tkb/js/calendar-5a-planner-drag-editor.js",
