@@ -32,7 +32,7 @@ function wallpaperSize() {
 
 function wallpaperUrl(withCacheBust) {
     if (!wallpaperToken) return '';
-    const [w, h] = wallpaperSize().split('x');
+    const [w, h] = /** @type {string} */ (wallpaperSize()).split('x');
     const accent = (typeof getSavedAccentColor === 'function' && getSavedAccentColor()) || '';
     let url = `${SUPABASE_URL}/functions/v1/wallpaper?t=${encodeURIComponent(wallpaperToken)}&w=${w}&h=${h}`;
     if (/^#[0-9a-fA-F]{6}$/.test(accent)) url += `&accent=${accent.slice(1)}`;
@@ -46,7 +46,7 @@ function wallpaperRender() {
     if (!wallpaperToken) {
         box.innerHTML = `
             <button type="button" class="glass-btn" id="wallpaper-create-btn" style="margin-top: 14px;">Tạo link ảnh nền</button>`;
-        document.getElementById('wallpaper-create-btn').onclick = () => wallpaperSaveToken(false);
+        byId('wallpaper-create-btn').onclick = () => wallpaperSaveToken(false);
         return;
     }
     const sizeOpts = Object.entries(WALLPAPER_SIZES)
@@ -84,18 +84,18 @@ function wallpaperRender() {
         </div>`;
     wallpaperLoadPreview();
     /** @type {HTMLInputElement} */ (document.getElementById('wallpaper-url')).value = wallpaperUrl(false);
-    document.getElementById('wallpaper-size').onchange = function () {
+    byId('wallpaper-size').onchange = function () {
         lsSet(STORAGE_KEYS.wallpaperSize, /** @type {HTMLInputElement} */ (this).value);
         /** @type {HTMLInputElement} */ (document.getElementById('wallpaper-url')).value = wallpaperUrl(false);
         wallpaperLoadPreview();
     };
-    document.getElementById('wallpaper-refresh').onclick = wallpaperLoadPreview;
-    document.getElementById('wallpaper-copy').onclick = wallpaperCopy;
-    document.getElementById('wallpaper-download').onclick = wallpaperDownload;
-    document.getElementById('wallpaper-regen').onclick = async () => {
+    byId('wallpaper-refresh').onclick = wallpaperLoadPreview;
+    byId('wallpaper-copy').onclick = wallpaperCopy;
+    byId('wallpaper-download').onclick = wallpaperDownload;
+    byId('wallpaper-regen').onclick = async () => {
         if (await showConfirm('Link cũ sẽ ngừng hoạt động ngay. Bạn cần dán link mới vào Phím tắt/Tasker. Tiếp tục?', 'Tạo lại link')) wallpaperSaveToken(true);
     };
-    document.getElementById('wallpaper-delete').onclick = async () => {
+    byId('wallpaper-delete').onclick = async () => {
         if (await showConfirm('Tắt tính năng sẽ xoá link hiện tại; ảnh nền đã đặt trên điện thoại không bị ảnh hưởng. Tiếp tục?', 'Tắt ảnh nền tự động')) wallpaperDeleteToken();
     };
 }

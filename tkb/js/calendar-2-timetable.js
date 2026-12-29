@@ -171,12 +171,12 @@ function renderTimetable() {
         initWeekSelector(maxW);
     }
 
-    const wrapper = document.getElementById('timetable-wrapper'); 
+    const wrapper = byId('timetable-wrapper'); 
     // FIX: trước đây xoá SẠCH cả wrapper (`wrapper.innerHTML = ''`) mỗi lần render — xoá luôn cả
     // thanh kính mờ cố định (#sticky-header-bg) vừa được tách riêng ra ở trên, làm mất hết tác
     // dụng chống-giật-blur của nó (lại bị tạo mới từ đầu mỗi lần, y hệt bug cũ). Giờ chỉ xoá đúng
     // phần nội dung bảng bên trong #timetable-table-container, không đụng gì đến thanh mờ nữa.
-    const tableContainer = document.getElementById('timetable-table-container');
+    const tableContainer = byId('timetable-table-container');
     const stickyBarEl = document.getElementById('sticky-header-bg');
     tableContainer.innerHTML = '';
 

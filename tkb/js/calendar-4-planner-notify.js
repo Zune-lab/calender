@@ -48,7 +48,7 @@ let plannerDeadlineTimer = null;
 // Trước đây bị cố định cứng "const PLANNER_NOTIF_LEAD_MIN = 5". Giờ đọc từ localStorage, người
 // dùng chọn ở Cài Đặt (savePlannerNotifLead), mặc định vẫn là 5 phút nếu chưa từng chọn.
 function getPlannerNotifLeadMin() {
-    const v = parseInt(lsGet(STORAGE_KEYS.plannerNotifLeadMin), 10);
+    const v = parseInt(lsGet(STORAGE_KEYS.plannerNotifLeadMin) ?? '', 10);
     return Number.isFinite(v) && v > 0 ? v : 5;
 }
 window.savePlannerNotifLead = function(minutes) {
@@ -199,8 +199,8 @@ async function plannerSubscribePush() {
         const { error } = await sbClient.from('push_subscriptions').upsert({
             user_id: currentUser.id,
             endpoint: json.endpoint,
-            p256dh: json.keys.p256dh,
-            auth: json.keys.auth,
+            p256dh: /** @type {Record<string, string>} */ (json.keys).p256dh,
+            auth: /** @type {Record<string, string>} */ (json.keys).auth,
         }, { onConflict: 'endpoint' });
         if (error) { console.warn('[PlannerPush] Lỗi lưu subscription:', error.message); return false; }
         await plannerPullLeadFromServer();

@@ -7,8 +7,8 @@
 // =========================================
 window.toggleProfileDropdown = function(e) {
     e.stopPropagation();
-    const dropdown = document.getElementById('profile-dropdown-list');
-    const container = document.getElementById('profile-dropdown-container');
+    const dropdown = byId('profile-dropdown-list');
+    const container = byId('profile-dropdown-container');
     
     dropdown.classList.toggle('hidden-dropdown');
     
@@ -26,7 +26,7 @@ window.toggleProfileDropdown = function(e) {
 // Ẩn menu khi click ra ngoài
 document.addEventListener('click', function(e) {
     const container = document.getElementById('profile-dropdown-container');
-    const dropdown = document.getElementById('profile-dropdown-list');
+    const dropdown = byId('profile-dropdown-list');
     if (container && dropdown && !container.contains(/** @type {Node} */ (e.target))) {
         dropdown.classList.add('hidden-dropdown');
         const arrow = container.querySelector('.select-arrow');
@@ -190,21 +190,21 @@ function initWeekSelector(maxW = MAX_SEMESTER_WEEKS) {
 // Phần chung của 2 nút nhập Excel (TKB và Lịch thi): kiểm tra đăng nhập, đọc file, báo lỗi,
 // và xoá giá trị input để chọn lại cùng file vẫn kích hoạt 'change'.
 function onExcelPicked(inputId, loginMessage, handle) {
-    document.getElementById(inputId).addEventListener('change', (e) => {
+    byId(inputId).addEventListener('change', (e) => {
         const input = /** @type {HTMLInputElement} */ (e.target);
         if (!currentUser) {
             showAlert(loginMessage, "Yêu cầu đăng nhập");
             input.value = '';
             return;
         }
-        const file = input.files[0];
+        const file = input.files?.[0];
         if (!file) return;
 
         const reader = new FileReader();
         reader.onload = async (event) => {
             try {
                 await loadScriptOnce(XLSX_CDN_URL, 'XLSX');
-                const data = new Uint8Array(/** @type {ArrayBuffer} */ (event.target.result));
+                const data = new Uint8Array(/** @type {ArrayBuffer} */ (event.target?.result));
                 await handle(XLSX.read(data, { type: 'array' }));
             } catch (err) {
                 showAlert(`Lỗi xử lý file:\n${err.message || 'Vui lòng kiểm tra lại định dạng file.'}`, "Lỗi hệ thống");

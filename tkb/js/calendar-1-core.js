@@ -46,11 +46,11 @@ let _stickyBarResizeObserver = null;
 let _dialogQueue = Promise.resolve();
 window.showCustomDialog = function(message, isConfirm = false, title = "Thông báo") {
     const run = () => new Promise((resolve) => {
-        const overlay = document.getElementById('custom-dialog-overlay');
-        const titleEl = document.getElementById('custom-dialog-title');
-        const msgEl = document.getElementById('custom-dialog-msg');
-        const cancelBtn = document.getElementById('custom-dialog-cancel');
-        const okBtn = document.getElementById('custom-dialog-ok');
+        const overlay = byId('custom-dialog-overlay');
+        const titleEl = byId('custom-dialog-title');
+        const msgEl = byId('custom-dialog-msg');
+        const cancelBtn = byId('custom-dialog-cancel');
+        const okBtn = byId('custom-dialog-ok');
 
         titleEl.textContent = title;
         msgEl.innerHTML = escapeHtml(message).replace(/\n/g, '<br>');
@@ -247,7 +247,7 @@ function updateTopbarContrast() {
     // Ảnh CORS không đọc được pixel / ảnh lỗi -> null -> giữ màu chữ mặc định.
     if (!window.measureImageStats) return;
     window.measureImageStats(url, 0.28).then((st) => {
-        if (st) document.body.classList.toggle('bg-is-light', st.luminance > 150);
+        if (st) document.body.classList.toggle('bg-is-light', (st.luminance ?? 0) > 150);
     });
 }
 
@@ -321,9 +321,9 @@ function handleSession(session) {
         }
         
         applyTargetTabInstant();
-        document.getElementById('auth-screen').classList.add('hidden');
-        document.getElementById('main-app').style.opacity = '1';
-        document.getElementById('main-app').style.pointerEvents = 'auto';
+        byId('auth-screen').classList.add('hidden');
+        byId('main-app').style.opacity = '1';
+        byId('main-app').style.pointerEvents = 'auto';
         
         (async () => {
             try {
@@ -356,9 +356,9 @@ function handleSession(session) {
         // Offline mà đã có user được nhớ: sự kiện auth "hết phiên" do KHÔNG làm mới được token không phải đăng xuất thật -> giữ nguyên màn hình.
         if (navigator.onLine === false && OfflineStore.getUser()) return;
         currentUser = null;
-        document.getElementById('auth-screen').classList.remove('hidden');
-        document.getElementById('main-app').style.opacity = '0';
-        document.getElementById('main-app').style.pointerEvents = 'none';
+        byId('auth-screen').classList.remove('hidden');
+        byId('main-app').style.opacity = '0';
+        byId('main-app').style.pointerEvents = 'none';
         
         // Đảm bảo tắt loader nếu đang ở trang đăng nhập
         setTimeout(() => {
@@ -373,31 +373,31 @@ let authMode = 'login';
 window.switchAuthTab = function(mode) {
     if (authMode === mode) return; 
     authMode = mode;
-    document.getElementById('tab-slider').style.transform = mode === 'register' ? 'translateX(100%)' : 'translateX(0)';
-    document.getElementById('tab-login').classList.toggle('active', mode === 'login');
-    document.getElementById('tab-register').classList.toggle('active', mode === 'register');
+    byId('tab-slider').style.transform = mode === 'register' ? 'translateX(100%)' : 'translateX(0)';
+    byId('tab-login').classList.toggle('active', mode === 'login');
+    byId('tab-register').classList.toggle('active', mode === 'register');
     const authBtn = document.getElementById('auth-submit-btn');
     if (authBtn) authBtn.textContent = mode === 'register' ? 'Đăng Ký' : 'Đăng Nhập';
     const authPass = document.getElementById('auth-password');
     if (authPass) authPass.setAttribute('autocomplete', mode === 'register' ? 'new-password' : 'current-password');
     
-    const formContent = document.getElementById('auth-form-content');
+    const formContent = byId('auth-form-content');
     formContent.classList.add('fade-out');
     setTimeout(() => {
-        document.getElementById('auth-submit-btn').innerText = mode === 'login' ? 'Bắt Đầu' : 'Tạo Tài Khoản';
-        document.getElementById('auth-greeting').innerText = mode === 'login' ? 'Mừng bạn quay trở lại' : 'Bắt đầu hành trình mới';
-        document.getElementById('auth-icon-login').style.display = mode === 'login' ? 'block' : 'none';
-        document.getElementById('auth-icon-register').style.display = mode === 'register' ? 'block' : 'none';
+        byId('auth-submit-btn').innerText = mode === 'login' ? 'Bắt Đầu' : 'Tạo Tài Khoản';
+        byId('auth-greeting').innerText = mode === 'login' ? 'Mừng bạn quay trở lại' : 'Bắt đầu hành trình mới';
+        byId('auth-icon-login').style.display = mode === 'login' ? 'block' : 'none';
+        byId('auth-icon-register').style.display = mode === 'register' ? 'block' : 'none';
         formContent.classList.remove('fade-out');
     }, 150);
-    document.getElementById('auth-error').innerText = ''; 
+    byId('auth-error').innerText = ''; 
 }
 
 window.handleAuth = async function(e) {
     e.preventDefault();
     const email = /** @type {HTMLInputElement} */ (document.getElementById('auth-email')).value;
     const password = /** @type {HTMLInputElement} */ (document.getElementById('auth-password')).value;
-    const errorEl = document.getElementById('auth-error');
+    const errorEl = byId('auth-error');
     errorEl.innerText = 'Đang xử lý...';
     const submitBtn = document.getElementById('auth-submit-btn');
     if (submitBtn) /** @type {HTMLInputElement} */ (submitBtn).disabled = true; // chống bấm đúp khi mạng chậm (đăng ký 2 lần / bị giới hạn tốc độ)

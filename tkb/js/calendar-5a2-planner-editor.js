@@ -39,14 +39,14 @@ async function plannerSaveExtra(refId, mins) {
 function openPlannerEditor(block, e) {
     plannerEditingDraft = block;
 
-    const editor = document.getElementById('planner-editor');
+    const editor = byId('planner-editor');
     const inner = editor.querySelector('.planner-editor-inner');
-    const titleInput = document.getElementById('planner-editor-title');
+    const titleInput = byId('planner-editor-title');
     const dateInput = document.getElementById('planner-editor-date');
     const startInput = document.getElementById('planner-editor-start');
     const endInput = document.getElementById('planner-editor-end');
-    const deleteBtn = document.getElementById('planner-editor-delete');
-    const colorsWrap = document.getElementById('planner-editor-colors');
+    const deleteBtn = byId('planner-editor-delete');
+    const colorsWrap = byId('planner-editor-colors');
 
     if (dateInput) {
         /** @type {HTMLInputElement} */ (dateInput).value = block.dateStr;
@@ -99,7 +99,7 @@ function openPlannerEditor(block, e) {
     }
 
     colorsWrap.querySelectorAll('.planner-color-swatch').forEach(sw => {
-        sw.classList.toggle('active', /** @type {HTMLElement} */ (sw).dataset.color.toLowerCase() === (block.color || '').toLowerCase());
+        sw.classList.toggle('active', /** @type {HTMLElement} */ (sw).dataset.color?.toLowerCase() === (block.color || '').toLowerCase());
     });
 
     // MỤC 3: hiện đúng mức ưu tiên đã lưu (mặc định "Bình thường" nếu là việc mới/chưa từng set)
@@ -407,7 +407,7 @@ async function savePlannerEditor() {
     const titleInput = document.getElementById('planner-editor-title');
     const startInput = document.getElementById('planner-editor-start');
     const endInput = document.getElementById('planner-editor-end');
-    const colorsWrap = document.getElementById('planner-editor-colors');
+    const colorsWrap = byId('planner-editor-colors');
     const priorityWrap = document.getElementById('planner-editor-priority');
     const activeSwatch = colorsWrap.querySelector('.planner-color-swatch.active');
     const activePriorityBtn = priorityWrap ? priorityWrap.querySelector('.priority-btn.active') : null;
@@ -492,7 +492,7 @@ async function savePlannerEditor() {
             }
             loadPlannerBlocks();
         }
-        if (!draft.series_id) { // việc đơn lẻ được đặt lặp: biến nó thành lần đầu của 1 chuỗi mới + tạo các lần lặp sau
+        if (!draft.series_id && convertRepeat) { // việc đơn lẻ được đặt lặp: biến nó thành lần đầu của 1 chuỗi mới + tạo các lần lặp sau
             const { dates: repDates, rule: repRule, until: repUntil } = convertRepeat;
             if (repDates.length > 1 && repRule) {
                 const seriesId = plannerNewSeriesId();

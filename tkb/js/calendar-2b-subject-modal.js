@@ -18,7 +18,7 @@ let currentRelatedSubjectIds = [];
 
 async function openModal(subject) {
     currentSubjectId = subject.id; 
-    document.getElementById('modal-subject-name').innerText = subject.name;
+    byId('modal-subject-name').innerText = subject.name;
 
     let dateRangeText = 'Chưa xác định';
     if (subject.weeks && typeof semesterStartDate !== 'undefined') {
@@ -38,7 +38,7 @@ async function openModal(subject) {
         }
     }
 
-    document.getElementById('modal-subject-meta').innerHTML = `
+    byId('modal-subject-meta').innerHTML = `
         <div class="meta-badge"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"></path><line x1="7" y1="7" x2="7.01" y2="7"></line></svg> <strong>Mã HP:</strong> ${escapeHtml(subject.course_code || 'N/A')}</div>
         <div class="meta-badge"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg> <strong>Nhóm:</strong> ${escapeHtml(subject.group_id || 'N/A')}</div>
         <div class="meta-badge"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg> <strong>GV:</strong> ${escapeHtml(subject.lecturer || 'N/A')}</div>
@@ -47,10 +47,10 @@ async function openModal(subject) {
         <div class="meta-badge" style="width: 100%;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg> <strong>Phòng:</strong> ${escapeHtml(subject.room || 'N/A')}</div>
     `;
 
-    document.getElementById('notes-list').innerHTML = '<li style="opacity: 0.4; justify-content: center; font-style: italic;">Đang đồng bộ...</li>';
-    document.getElementById('notes-trash').innerHTML = ''; document.getElementById('tasks-upcoming').innerHTML = ''; document.getElementById('tasks-done').innerHTML = ''; document.getElementById('tasks-trash').innerHTML = '';
+    byId('notes-list').innerHTML = '<li style="opacity: 0.4; justify-content: center; font-style: italic;">Đang đồng bộ...</li>';
+    byId('notes-trash').innerHTML = ''; byId('tasks-upcoming').innerHTML = ''; byId('tasks-done').innerHTML = ''; byId('tasks-trash').innerHTML = '';
     
-    document.getElementById('subject-modal').classList.remove('hidden');
+    byId('subject-modal').classList.remove('hidden');
 
     const relatedSubjectIds = getRelatedSubjectIds(subject);
     currentRelatedSubjectIds = relatedSubjectIds;
@@ -63,9 +63,9 @@ function getRelatedSubjectIds(subject) {
     return allLoadedSubjects.filter(s => baseSubjectKey(s.name) === key).map(s => s.id);
 }
 
-const closeModal = () => { document.getElementById('subject-modal').classList.add('hidden'); currentSubjectId = null; currentRelatedSubjectIds = []; };
-document.getElementById('close-modal-btn').addEventListener('click', closeModal);
-document.getElementById('subject-modal').addEventListener('click', function(e) { if (e.target === this) closeModal(); });
+const closeModal = () => { byId('subject-modal').classList.add('hidden'); currentSubjectId = null; currentRelatedSubjectIds = []; };
+byId('close-modal-btn').addEventListener('click', closeModal);
+byId('subject-modal').addEventListener('click', function(e) { if (e.target === this) closeModal(); });
 
 let _detailsLoadSeq = 0;
 async function loadSubjectDetails(relatedSubjectIds) {
@@ -81,7 +81,7 @@ async function loadSubjectDetails(relatedSubjectIds) {
         return;
     }
 
-    const lists = { notes: document.getElementById('notes-list'), notesTrash: document.getElementById('notes-trash'), tasksUp: document.getElementById('tasks-upcoming'), tasksDone: document.getElementById('tasks-done'), tasksTrash: document.getElementById('tasks-trash') };
+    const lists = { notes: byId('notes-list'), notesTrash: byId('notes-trash'), tasksUp: byId('tasks-upcoming'), tasksDone: byId('tasks-done'), tasksTrash: byId('tasks-trash') };
     Object.values(lists).forEach(el => el.innerHTML = '');
     
     let counts = { notesActive: 0, notesTrash: 0, tasksActive: 0, tasksTrash: 0 }; 
@@ -155,8 +155,8 @@ async function loadSubjectDetails(relatedSubjectIds) {
         }
     });
 
-    document.getElementById('notes-trash-count').innerText = `(${counts.notesTrash})`;
-    document.getElementById('tasks-trash-count').innerText = `(${counts.tasksTrash})`;
+    byId('notes-trash-count').innerText = `(${counts.notesTrash})`;
+    byId('tasks-trash-count').innerText = `(${counts.tasksTrash})`;
 
     syncTrashToggle('notes', counts.notesTrash);
     syncTrashToggle('tasks', counts.tasksTrash);
@@ -249,8 +249,8 @@ window.emptyTrashBin = async function(btnElement, type) {
 }
 
 window.toggleTrash = function(wrapperId, btnId) { 
-    document.getElementById(wrapperId).classList.toggle('hidden-trash'); 
-    if (btnId) document.getElementById(btnId).classList.toggle('hidden-trash');
+    byId(wrapperId).classList.toggle('hidden-trash'); 
+    if (btnId) byId(btnId).classList.toggle('hidden-trash');
 }
 
 // Đổi trạng thái hàng loạt ghi chú/công việc của môn đang mở (dùng cho "xoá tất cả" và "khôi phục tất cả")

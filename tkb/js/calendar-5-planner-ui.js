@@ -69,7 +69,7 @@ function initDayPlanner() {
                 if (!btn) return;
                 const st = plannerParseHM(/** @type {HTMLInputElement} */ (document.getElementById('planner-editor-start')).value);
                 if (st === null) return;
-                const end = Math.min(1440, st + parseInt(btn.dataset.min, 10));
+                const end = Math.min(1440, st + parseInt(btn.dataset.min ?? '', 10));
                 /** @type {HTMLInputElement} */ (document.getElementById('planner-editor-end')).value = plannerFmtHM(end);
                 durWrap.querySelectorAll('button').forEach(b => b.classList.toggle('active', b === btn));
             });
@@ -686,13 +686,13 @@ function buildPlannerBlockEl(b, dateStr) {
         </div>
         <div class="planner-block-handle bottom" data-handle="bottom"></div>
     `;
-    el.querySelector('.planner-block-body').addEventListener('pointerdown', (e) => onPlannerBlockPointerDown(e, b.id, dateStr, 'move'));
+    /** @type {Element} */ (el.querySelector('.planner-block-body')).addEventListener('pointerdown', (e) => onPlannerBlockPointerDown(e, b.id, dateStr, 'move'));
     el.querySelectorAll('.planner-block-handle').forEach(h => {
         h.addEventListener('pointerdown', (e) => onPlannerBlockPointerDown(e, b.id, dateStr, /** @type {HTMLElement} */ (h).dataset.handle === 'top' ? 'resize-top' : 'resize-bottom'));
     });
     // Nút tick "đã xong": chặn pointerdown nổi bọt lên .planner-block-body (nếu không chặn, bấm vào
     // nút sẽ bị hiểu nhầm thành bắt đầu KÉO/DI CHUYỂN khối, vì body có listener pointerdown riêng).
-    const checkBtn = el.querySelector('.planner-block-check');
+    const checkBtn = /** @type {Element} */ (el.querySelector('.planner-block-check'));
     checkBtn.addEventListener('pointerdown', (e) => e.stopPropagation());
     checkBtn.addEventListener('click', (e) => { e.stopPropagation(); togglePlannerBlockDone(b.id, dateStr, checkBtn); });
     return el;

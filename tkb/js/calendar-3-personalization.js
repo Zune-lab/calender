@@ -152,8 +152,8 @@ window.resetPersonalization = function() {
 // =========================================
 window.toggleWeekDropdown = function(e) {
     if(e) e.stopPropagation();
-    const container = document.getElementById('week-dropdown-container');
-    const dropdown = document.getElementById('week-options-list');
+    const container = byId('week-dropdown-container');
+    const dropdown = byId('week-options-list');
     
     dropdown.classList.toggle('hidden-dropdown');
     container.classList.toggle('open'); 
@@ -173,17 +173,17 @@ window.selectCustomWeek = function(val) {
 
     const selectedOption = Array.from(/** @type {HTMLSelectElement} */ (selector).options).find(opt => parseInt(opt.value) === parseInt(val));
     if(selectedOption) {
-        document.getElementById('current-week-text').innerText = selectedOption.text;
+        byId('current-week-text').innerText = selectedOption.text;
     }
 
     const listItems = document.querySelectorAll('#week-options-list li');
     listItems.forEach(li => li.classList.remove('selected'));
     
-    const activeLi = Array.from(listItems).find(li => parseInt(/** @type {HTMLElement} */ (li).dataset.val) === parseInt(val));
+    const activeLi = Array.from(listItems).find(li => parseInt(/** @type {HTMLElement} */ (li).dataset.val ?? '') === parseInt(val));
     if(activeLi) activeLi.classList.add('selected');
 
-    document.getElementById('week-options-list').classList.add('hidden-dropdown');
-    document.getElementById('week-dropdown-container').classList.remove('open');
+    byId('week-options-list').classList.add('hidden-dropdown');
+    byId('week-dropdown-container').classList.remove('open');
     
     renderTimetable();
     // Hiệu ứng trượt theo hướng đổi tuần (chỉ khi thật sự đổi tuần — render lại do đổi màu/nhập TKB không gọi hàm này).
@@ -317,7 +317,7 @@ function initCustomDatePicker(inputId) {
 
     const wrapper = document.createElement('div');
     wrapper.className = 'custom-date-wrapper';
-    nativeInput.parentNode.insertBefore(wrapper, nativeInput);
+    /** @type {Node} */ (nativeInput.parentNode).insertBefore(wrapper, nativeInput);
     wrapper.appendChild(nativeInput);
 
     const trigger = document.createElement('button');
@@ -369,6 +369,7 @@ function initCustomDatePicker(inputId) {
 
     function updateTriggerText() {
         const span = trigger.querySelector('.custom-date-trigger-text');
+        if (!span) return;
         if (/** @type {HTMLInputElement} */ (nativeInput).value) {
             const [, m, d] = /** @type {HTMLInputElement} */ (nativeInput).value.split('-');
             span.textContent = `${d}/${m}`;
@@ -381,7 +382,7 @@ function initCustomDatePicker(inputId) {
 
     function setValue(dStr) {
         /** @type {HTMLInputElement} */ (nativeInput).value = dStr || '';
-        nativeInput.dispatchEvent(new Event('change', { bubbles: true }));
+        nativeInput?.dispatchEvent(new Event('change', { bubbles: true }));
     }
 
     function openPanel() {
@@ -409,7 +410,7 @@ function initCustomDatePicker(inputId) {
     panel.addEventListener('click', (e) => {
         e.stopPropagation();
         const navBtn = /** @type {HTMLElement} */ (/** @type {Element} */ (e.target).closest('.cdp-nav'));
-        if (navBtn) { viewDate.setMonth(viewDate.getMonth() + parseInt(navBtn.dataset.nav)); renderPanel(); return; }
+        if (navBtn) { viewDate.setMonth(viewDate.getMonth() + parseInt(navBtn.dataset.nav ?? '')); renderPanel(); return; }
 
         const dayBtn = /** @type {HTMLElement} */ (/** @type {Element} */ (e.target).closest('.cdp-day:not(.cdp-empty):not(.cdp-past)'));
         if (dayBtn) { setValue(dayBtn.dataset.date); closePanel(); return; }

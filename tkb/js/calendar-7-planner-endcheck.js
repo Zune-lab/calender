@@ -98,14 +98,14 @@ function showEndCheck(p) {
         <button type="button" data-act="tomorrow">Chưa, dời sang mai</button>
         <button type="button" data-act="skip">Để sau</button>
         <small></small></div>`;
-    box.querySelector('strong').textContent = p.title || 'Việc chưa đặt tên';
-    if (!canExtend(p)) box.querySelector('[data-act="more"]').remove();
+    /** @type {HTMLElement} */ (box.querySelector('strong')).textContent = p.title || 'Việc chưa đặt tên';
+    if (!canExtend(p)) /** @type {HTMLElement} */ (box.querySelector('[data-act="more"]')).remove();
     box.addEventListener('click', async (e) => {
         const btn = /** @type {HTMLElement} */ (e.target).closest('button');
         if (!btn) return;
         box.querySelectorAll('button').forEach((b) => { b.disabled = true; });
         if (!(await applyEndCheck(p, btn.dataset.act))) {
-            box.querySelector('small').textContent = 'Chưa lưu được, thử lại nhé.';
+            /** @type {HTMLElement} */ (box.querySelector('small')).textContent = 'Chưa lưu được, thử lại nhé.';
             box.querySelectorAll('button').forEach((b) => { b.disabled = false; });
             return;
         }
@@ -135,7 +135,7 @@ async function plannerSnooze(s) {
         if (!btn) return;
         const min = Number(btn.dataset.min);
         if (min && (await plannerSnoozeSave(s, min)).error) {
-            box.querySelector('small').textContent = 'Chưa lưu được, thử lại nhé.';
+            /** @type {HTMLElement} */ (box.querySelector('small')).textContent = 'Chưa lưu được, thử lại nhé.';
             return;
         }
         box.remove();

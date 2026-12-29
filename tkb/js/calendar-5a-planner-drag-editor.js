@@ -127,7 +127,7 @@ function onPlannerTracksPointerDown(e) {
     if (plannerIsPastDate(col.dataset.date)) return; // ngày đã qua: không tạo việc mới
     if (e.pointerType === 'touch') {
         // Đang mở form hoặc đang mở khoá 1 việc -> chạm ra ngoài không tạo việc mới (khỏi mất chữ đang gõ)
-        if (plannerDisarmedAt === e.timeStamp || !document.getElementById('planner-editor').classList.contains('hidden')) return;
+        if (plannerDisarmedAt === e.timeStamp || !byId('planner-editor').classList.contains('hidden')) return;
         plannerTouchHold(e, () => {}, (up) => plannerTouchTap(up, col));
         return;
     }
