@@ -363,7 +363,7 @@ onExcelPicked('excel-file', 'Vui lòng đăng nhập trước khi tải lên TKB
     }
 
     // Buổi giữ lại: chỉ gửi UPDATE cho dòng thật sự có thay đổi. Lỗi ở đây KHÔNG gây mất dữ liệu (dòng cũ còn nguyên).
-    const SYNC_FIELDS = ['name', 'course_code', 'group_id', 'day', 'time_slot', 'room', 'lecturer', 'exact_time', 'weeks'];
+    const SYNC_FIELDS: (keyof Subject)[] = ['name', 'course_code', 'group_id', 'day', 'time_slot', 'room', 'lecturer', 'exact_time', 'weeks'];
     const same = (a: any, b: any) => String(a == null ? '' : a) === String(b == null ? '' : b);
     let updatedCount = 0, updateFailed = 0;
     await Promise.all(plan.matches.map(async ({ oldRow, newRow }) => {

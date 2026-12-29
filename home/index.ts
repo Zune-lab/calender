@@ -6,7 +6,7 @@
 // index.js, khiến loader treo mãi mãi mà không có thông báo gì (bug y hệt đã từng xảy ra và được
 // sửa ở profile.js). Giờ khởi tạo có kiểm tra bên trong initDashboard(), đồng bộ cách xử lý.
 let dashClient: any = null;
-let dashSubjects: any[] = [];
+let dashSubjects: Subject[] = [];
 let semesterStartDate = defaultSemesterStartDate(); // local midnight (new Date('YYYY-MM-DD') parse UTC -> lệch 7h ở VN)
 let currentUserId: any = null;
 // FIX: id của MÔN HỌC đang hiển thị ở Hero (nếu có) — dùng để lọc đúng BÀI TẬP/GHI CHÚ của
@@ -18,7 +18,7 @@ let heroSubjectId: any = null;
 // Khi nhiều buổi cùng môn được gộp thành 1 khối ở Hero, mỗi buổi là 1 dòng subjects riêng (id khác
 // nhau) -> widget Bài tập/Ghi chú phải lọc theo TẤT CẢ id của khối, không chỉ id đầu tiên.
 let heroSubjectIds: any[] = [];
-function setHeroSubjects(subs: any[]) {
+function setHeroSubjects(subs: Subject[]) {
     heroSubjectIds = (subs || []).map((s: any) => s.id);
     heroSubjectId = heroSubjectIds.length ? heroSubjectIds[0] : null;
 }
@@ -31,7 +31,7 @@ function setHeroSubjects(subs: any[]) {
 // LƯỚI GIỜ TIẾT HỌC SGU — nằm ở shared.js (SGU_PERIOD_TIMES), dùng chung với bảng TKB + import Excel.
 // Dùng để biết CHÍNH XÁC một lớp đang diễn ra hay chưa, thay vì chỉ so "cùng ngày"
 // ==========================================
-function parsePeriodRange(sub: any) {
+function parsePeriodRange(sub: Subject) {
     const match = (sub.time_slot || '').match(/Tiết\s*(\d+)(?:\s*-\s*(\d+))?/i);
     if (!match) return null;
     const startP = parseInt(match[1], 10);
@@ -71,7 +71,7 @@ const GRID_LONG_BREAKS = GRID_GAPS.filter(g => g.long);  // nghỉ trưa (11:30�
 
 const fmtClock = fmtMinutesHM; // shared.js
 
-function baseSubjectName(sub: any) {
+function baseSubjectName(sub: Subject) {
     return baseSubjectLabel(sub.name) || 'Môn Ẩn';
 }
 // (khoá gộp môn viết thường dùng baseSubjectKey() ở shared.js — cùng quy tắc với trang TKB)
@@ -98,7 +98,7 @@ function uniqueJoin(values: any[], sep: string) {
 // Trả về [{ subs, sub, name, startMin, endMin, hoursText, breaks }]
 function buildBlocks(sessions: any[]) {
     const blocks: any[] = [];
-    sessions.forEach(({ sub, range }: { sub: any; range: any }) => {
+    sessions.forEach(({ sub, range }: { sub: Subject; range: any }) => {
         // Tìm khối gần nhất CÙNG MÔN (không chỉ khối cuối, phòng khi 2 môn khác nhau bị nhập chồng giờ)
         const key = baseSubjectName(sub).toLowerCase();
         const last = [...blocks].reverse().find(b => b.key === key);
@@ -131,7 +131,7 @@ function finalizeBlock(b: any) {
 }
 
 // Khối (đã gộp) chứa buổi học `sub` vào tuần/ngày chỉ định; không tìm được thì trả về khối đơn
-function blockForSession(sub: any, week: number, day: number) {
+function blockForSession(sub: Subject, week: number, day: number) {
     const found = buildBlocks(daySessions(week, day)).find(b => b.subs.includes(sub));
     if (found) return found;
     const range = parsePeriodRange(sub);
@@ -204,7 +204,7 @@ function findNearestFutureSession(afterWeek: number, afterDay: number) {
         // Cùng quy tắc isSubjectActiveInWeek() (shared.js): buổi KHÔNG có chuỗi tuần = học mọi tuần
         // (trước đây bị bỏ qua hẳn nên không bao giờ được chọn làm "lớp tiếp theo").
         const hasWeeks = !!(sub.weeks && String(sub.weeks).trim());
-        const lastW = hasWeeks ? sub.weeks.length - 1 : afterWeek + 1;
+        const lastW = hasWeeks ? sub.weeks!.length - 1 : afterWeek + 1;
         for (let w = afterWeek; w <= lastW; w++) {
             if (!isSubjectActiveInWeek(sub, w)) continue;
             if (w > afterWeek || sub.day > afterDay) {

@@ -36,9 +36,45 @@ declare var renderExamsFromCache: (...args: any[]) => any;
 // Phiên đăng nhập Supabase (chỉ các trường app dùng)
 type AuthSession = { user: { id: string; email?: string; user_metadata: Record<string, any> } } | null;
 
+// Một dòng bảng `subjects`
+interface Subject {
+    id: number | string;
+    user_id?: string;
+    name: string;
+    day: number;
+    time_slot?: string | null;
+    exact_time?: string | null;
+    room?: string | null;
+    course_code?: string | null;
+    group_id?: string | null;
+    lecturer?: string | null;
+    weeks?: string | null;
+}
+// Một dòng bảng `exams`
+interface Exam {
+    id: number | string;
+    user_id?: string;
+    subject_name: string;
+    course_code?: string | null;
+    exam_date?: string | null;
+    exam_time?: string | null;
+    room?: string | null;
+}
+// Một dòng bảng `subject_details` (bài tập, ghi chú, thông báo)
+interface Task {
+    id: number | string;
+    subject_id: number | string;
+    user_id?: string;
+    type: 'task' | 'note' | 'notification';
+    content: string;
+    status: string;
+    priority?: string | null;
+    due_date?: string | null;
+}
+
 // Dữ liệu dùng chung
-declare var allTasks: any[];
-declare var allNotes: any[];
+declare var allTasks: Task[];
+declare var allNotes: Task[];
 declare var maxSemesterWeek: number;
 
 // Gán vào window ở các file còn lại

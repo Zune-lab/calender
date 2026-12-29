@@ -516,7 +516,7 @@ window.loadExams = async function() {
     if (exams && exams.length) {
         const cleanupToday = new Date(); cleanupToday.setHours(0, 0, 0, 0);
         const staleIds: any[] = [];
-        exams = exams.filter((exam: any) => {
+        exams = exams.filter((exam: Exam) => {
             const d = parseVNExamDate(exam.exam_date);
             if (d) {
                 const daysSince = calendarDayDiff(cleanupToday, d);
@@ -574,7 +574,7 @@ function renderExamCards(exams: any) {
     const subjectColorMap = buildSubjectColorMap(allLoadedSubjects);
     const savedSubjectColors = getSavedSubjectColors();
 
-    exams.forEach((exam: any) => {
+    exams.forEach((exam: Exam) => {
         const examDateObj = parseVNExamDate(exam.exam_date);
 
         let countdownHtml = '';

@@ -275,7 +275,7 @@ function fmtMinutesHM(min: number) {
 
 // Thời điểm BẮT ĐẦU của 1 kỳ thi (ngày thi + giờ bắt đầu) hoặc null nếu thiếu/sai ngày hoặc giờ.
 // Trước đây Dashboard và trang Lịch Thi mỗi nơi tự ghép lại logic này.
-function examStartDate(exam: any) {
+function examStartDate(exam: Exam) {
     const d = parseVNExamDate(exam && exam.exam_date);
     const m = parseClockMinutes(exam && exam.exam_time);
     if (!d || m === null) return null;
@@ -320,7 +320,7 @@ async function signOutAndClear(client: any) {
 // (ghi chú vốn được gom theo TÊN MÔN GỐC nên mức 3 vẫn hiển thị đúng ở popup môn).
 // Trả về Map(idCũ -> idMới); dòng cũ không ghép được (môn không còn trong TKB mới) không có trong Map.
 // ---------------------------------------------------------
-function buildSubjectIdRemap(oldRows: any[] | null | undefined, newRows: any[] | null | undefined) {
+function buildSubjectIdRemap(oldRows: Subject[] | null | undefined, newRows: Subject[] | null | undefined) {
     const k1 = (r: any) => [r.course_code || '', r.group_id || '', r.day, r.time_slot || ''].join('|').toLowerCase();
     const k2 = (r: any) => [baseSubjectKey(r.name), r.day, r.time_slot || ''].join('|');
     const k3 = (r: any) => baseSubjectKey(r.name);
@@ -347,7 +347,7 @@ function buildSubjectIdRemap(oldRows: any[] | null | undefined, newRows: any[] |
 //   4) tên môn gốc + thứ + tiết
 // Trả về { matches: [{ oldRow, newRow }], toInsert: [newRow], unmatchedOld: [oldRow] }.
 // ---------------------------------------------------------
-function planSubjectSync(oldRows: any[] | null | undefined, newRows: any[] | null | undefined) {
+function planSubjectSync(oldRows: Subject[] | null | undefined, newRows: Subject[] | null | undefined) {
     const n = (v: unknown) => String(v == null ? '' : v).trim().toLowerCase();
     const keyFns = [
         (r: any) => [r.course_code, r.group_id, r.day, r.time_slot, r.weeks, r.room, r.lecturer, r.name].map(n).join('|'),
@@ -374,7 +374,7 @@ function planSubjectSync(oldRows: any[] | null | undefined, newRows: any[] | nul
         });
     });
     return {
-        matches: news.map((nr, i) => newMatch[i] ? { oldRow: newMatch[i], newRow: nr } : null).filter(Boolean) as { oldRow: any; newRow: any }[],
+        matches: news.map((nr, i) => newMatch[i] ? { oldRow: newMatch[i], newRow: nr } : null).filter(Boolean) as { oldRow: Subject; newRow: Subject }[],
         toInsert: news.filter((_, i) => !newMatch[i]),
         unmatchedOld: olds.filter((o) => !oldUsed.has(o.id)),
     };
@@ -584,7 +584,7 @@ const PRIORITY_LEVELS = {
     normal: { label: 'Bình thường',          color: '#ffb020', leadDays: 5, order: 1 },
     low:    { label: 'Không quan trọng lắm', color: '#8b96a5', leadDays: 3, order: 2 }
 };
-function getPriorityInfo(key: string) { return PRIORITY_LEVELS[key as keyof typeof PRIORITY_LEVELS] || PRIORITY_LEVELS.normal; }
+function getPriorityInfo(key: string | null | undefined) { return PRIORITY_LEVELS[key as keyof typeof PRIORITY_LEVELS] || PRIORITY_LEVELS.normal; }
 
 // MÀU MÔN HỌC — 1 bảng gradient + 1 hàm gán màu DUY NHẤT cho Dashboard, bảng TKB và Lịch Thi.
 // Trước đây: 3 bản bảng màu chép tay (Dashboard dùng #7c3aed, TKB dùng #9d4edd cho môn thứ 3) và
@@ -594,7 +594,7 @@ const SUBJECT_GRADIENTS = [
     ['#FF3366', '#FF9933'], ['#00C9FF', '#92FE9D'], ['#9d4edd', '#E100FF'],
     ['#11998e', '#38ef7d'], ['#FDBB2D', '#22C1C3'],
 ];
-function buildSubjectColorMap(subjects: any[] | null | undefined) {
+function buildSubjectColorMap(subjects: Subject[] | null | undefined) {
     const keys = [...new Set((subjects || []).map((s) => baseSubjectKey(s.name)))].sort();
     const map: Record<string, string[]> = {};
     (keys as string[]).forEach((k, i) => { map[k] = SUBJECT_GRADIENTS[i % SUBJECT_GRADIENTS.length]; });
@@ -613,7 +613,7 @@ function pad2(n: number | string) { return String(n).padStart(2, '0'); }
 function fmtDM(d: Date) { return `${pad2(d.getDate())}/${pad2(d.getMonth() + 1)}`; }
 function fmtDMY(d: Date) { return `${fmtDM(d)}/${d.getFullYear()}`; }
 // Số ngày lịch giữa 2 chuỗi 'YYYY-MM-DD' (to - from)
-function daysBetweenDateStrings(fromStr: string, toStr: string) {
+function daysBetweenDateStrings(fromStr: string | null | undefined, toStr: string | null | undefined) {
     const a = parseLocalDateStr(toStr), b = parseLocalDateStr(fromStr);
     return a && b ? calendarDayDiff(a, b) : NaN;
 }

@@ -5,7 +5,7 @@
 // ==========================================
 // LỊCH THI HÔM NAY -> ƯU TIÊN HIỆN Ở HERO DASHBOARD
 // ==========================================
-function findTodayExam(examsData: any[], now: Date) {
+function findTodayExam(examsData: Exam[], now: Date) {
     if (!examsData || !examsData.length) return null;
 
     // FIX BUG "LỊCH THI HÔM NAY KHÔNG BAO GIỜ HIỆN VỚI NGÀY DẠNG DD/MM/YY (năm 2 số)":
@@ -16,14 +16,14 @@ function findTodayExam(examsData: any[], now: Date) {
     // hay cảnh báo gì để nhận ra. Dùng lại đúng parseVNExamDate() dùng chung (đã xử lý đúng cả
     // DD/MM/YYYY, YYYY-MM-DD, DD-MM-YYYY, DD/MM/YY) để không còn 2 bản logic lệch nhau nữa.
     const todayStr = now.toDateString();
-    const todays = examsData.filter((exam: any) => {
+    const todays = examsData.filter((exam: Exam) => {
         const d = parseVNExamDate(exam.exam_date);
         return d && d.toDateString() === todayStr;
     });
     if (!todays.length) return null;
     // NHIỀU MÔN THI CÙNG NGÀY: trước đây luôn lấy môn đầu tiên (kể cả đã thi xong). Giờ lấy môn SẮP thi gần nhất;
     // hết môn sắp thi thì lấy môn thi muộn nhất trong ngày. Môn không đọc được giờ xếp cuối.
-    const withStart = todays.map((exam: any) => ({ exam, start: examStartDate(exam) }));
+    const withStart = todays.map((exam: Exam) => ({ exam, start: examStartDate(exam) }));
     const timed = withStart.filter((x: any) => x.start).sort((a: any, b: any) => a.start - b.start);
     const upcoming = timed.find((x: any) => x.start > now);
     if (upcoming) return upcoming.exam;
@@ -139,7 +139,7 @@ function heroDayLabel(sessionDay: number, curDay: number, status: any, sessionWe
     return sameWeek ? dayName : `${dayName} · TUẦN ${sessionWeek + 1}`;
 }
 
-function renderExamDayHero(exam: any, now: Date) {
+function renderExamDayHero(exam: Exam, now: Date) {
     const rawName = (exam.subject_name || 'Môn thi').trim();
 
     // Tính còn bao nhiêu phút tới giờ thi để quyết định mức độ khẩn cấp hiển thị
@@ -180,14 +180,14 @@ function currentWeekIndex(now: Date) {
     return calendarDayDiff(now, semesterStartDate) >= 0 ? calcCurrentWeekNumber(now, semesterStartDate) - 1 : -1;
 }
 
-function paintStats(weekIndex: number, examsData: any[]) {
+function paintStats(weekIndex: number, examsData: Exam[]) {
     const active = weekIndex >= 0 ? dashSubjects.filter(sub => isSubjectActiveInWeek(sub, weekIndex)).length : 0;
     byId('stat-total-subs').innerText = String(new Set(dashSubjects.map(s => baseSubjectKey(s.name))).size);
     byId('stat-tkb-count').innerText = String(active);
     byId('stat-exam-count').innerText = String((examsData || []).length);
 }
 
-function renderHero(now: Date, _ignoredWeekIndex: unknown, examsData: any[]) {
+function renderHero(now: Date, _ignoredWeekIndex: unknown, examsData: Exam[]) {
     const weekIndex = currentWeekIndex(now);
     paintStats(weekIndex, examsData);
     const nextLineEl = document.getElementById('tkb-next-line');
