@@ -155,3 +155,4 @@ interface BreakChip extends MinRange { label: string; icon: string; }
 // Đủ để xếp cột; và việc được yêu cầu nhắc lại (từ thông báo)
 type LayoutItem = Pick<PlannerBlock, 'id' | 'start_min' | 'end_min'>;
 interface SnoozeRequest { id: number | string; date: string; min?: number; }
+interface WeekSlideOptions { axis?: 'x' | 'y'; dist?: number; stagger?: number; maxSteps?: number; duration?: number; scale?: number; step?: ((el: Element & HTMLElement, i: number) => number) | null; }

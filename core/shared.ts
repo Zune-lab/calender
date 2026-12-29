@@ -35,7 +35,7 @@ async function withRetry(queryFn: () => PromiseLike<any>, { retries = 2, baseDel
     // CHỈ thử lại khi lỗi mang tính TẠM THỜI: mất mạng (status 0/không có), 5xx, 429, 408.
     // Lỗi vĩnh viễn (4xx như 400/401/403/404/406 — vd .single() không có dòng nào, RLS chặn...) thì
     // trả về NGAY, không đợi thêm 2,1 giây vô ích rồi cũng ra đúng kết quả đó.
-    const isTransient = (r: any) => {
+    const isTransient = (r: { status?: number; error?: { message?: string } | null }) => {
         if (!r || !r.error) return false;
         const st = r.status;
         return !st || st >= 500 || st === 429 || st === 408;
@@ -233,7 +233,7 @@ function getSavedSubjectColors() {
     try { return JSON.parse(localStorage.getItem(STORAGE_KEYS.subjectColors) || 'null') || {}; }
     catch (e) { return {}; }
 }
-function saveSubjectColor(subjectName: string, color: any) {
+function saveSubjectColor(subjectName: string, color: string) {
     const saved = getSavedSubjectColors();
     saved[subjectName] = color;
     try { localStorage.setItem(STORAGE_KEYS.subjectColors, JSON.stringify(saved)); }
@@ -246,14 +246,14 @@ function saveSubjectColor(subjectName: string, color: any) {
 // hàm chung, nên rất dễ lệch nếu chỉ sửa 1 nơi. Ưu tiên: full_name đã đặt > "Người dùng SGU"
 // (nếu bật hide_email) > email thật.
 // ---------------------------------------------------------
-function resolveDisplayName(user: any, meta: any) {
+function resolveDisplayName(user: { email?: string } | null | undefined, meta: Record<string, any> | null | undefined) {
     if (meta && meta.full_name && String(meta.full_name).trim()) {
         return String(meta.full_name).trim();
     }
     if (meta && meta.hide_email) {
         return "Người dùng SGU";
     }
-    return user.email;
+    return user!.email!;
 }
 
 // ---------------------------------------------------------
@@ -461,7 +461,7 @@ const OfflineStore = (() => {
     }
     return {
         // Gọi mỗi khi có phiên đăng nhập hợp lệ: nhớ user (để mở lại offline) và bỏ dữ liệu của tài khoản khác.
-        setUser(user: any) {
+        setUser(user: { id?: string; email?: string; user_metadata?: Record<string, any> } | null) {
             if (!user || !user.id) return;
             const s = load();
             if (s.user && s.user.id !== user.id) s.entries = {};
@@ -475,7 +475,7 @@ const OfflineStore = (() => {
     };
 })();
 
-function isLikelyOfflineResult(res: any) {
+function isLikelyOfflineResult(res: { status?: number; error?: { message?: string } | null } | null) {
     if (typeof navigator !== 'undefined' && navigator.onLine === false) return true;
     const err = res && res.error;
     if (!err) return false;
@@ -484,7 +484,7 @@ function isLikelyOfflineResult(res: any) {
 }
 
 // Nhãn "Đang offline" (tự chèn, không cần sửa HTML từng trang). Khi có mạng lại, bấm vào để tải lại dữ liệu mới.
-let _offlineBadgeEl: any = null;
+let _offlineBadgeEl: HTMLElement | null = null;
 function showOfflineBadge() {
     if (!document.body) { document.addEventListener('DOMContentLoaded', showOfflineBadge, { once: true }); return; }
     if (!document.getElementById('offline-badge-style')) {
@@ -692,15 +692,15 @@ function weekAnimAllowed() {
 
 // targets: NodeList/mảng phần tử. opts: { axis:'x'|'y', dist:px (0 = chỉ mờ dần), stagger:ms mỗi bước,
 // maxSteps, step:(el,i)=>số bước trễ (mặc định theo thứ tự), duration, scale }
-function weekSlideIn(targets: any, dir: number | undefined, opts?: any) {
+function weekSlideIn(targets: ArrayLike<Element | null> | Iterable<Element | null>, dir: number | undefined, opts?: WeekSlideOptions) {
     if (!dir || !targets || !weekAnimAllowed()) return;
-    const o: any = Object.assign({ axis: 'x', dist: 28, stagger: 28, maxSteps: 8, duration: WEEK_ANIM_MS, scale: 0.98, step: null }, opts);
+    const o: Required<WeekSlideOptions> = Object.assign({ axis: 'x', dist: 28, stagger: 28, maxSteps: 8, duration: WEEK_ANIM_MS, scale: 0.98, step: null }, opts);
     (Array.from(targets) as any[]).forEach((el, i) => {
         if (!el || typeof el.animate !== 'function') return;
         // Bấm đổi tuần liên tiếp: huỷ lượt trượt đang chạy dở để các lượt không chồng lên nhau.
         el.getAnimations().forEach((a: Animation) => { if (a.id === WEEK_ANIM_ID) a.cancel(); });
         const steps = Math.min(o.maxSteps, Math.max(0, o.step ? o.step(el, i) : i));
-        const frame: any = { opacity: 0 };
+        const frame: Keyframe = { opacity: 0 };
         if (o.dist) frame.transform = `translate${o.axis === 'y' ? 'Y' : 'X'}(${dir * o.dist}px) scale(${o.scale})`;
         el.animate([frame], { id: WEEK_ANIM_ID, duration: o.duration, delay: steps * o.stagger, easing: WEEK_ANIM_EASE, fill: 'backwards' });
     });
@@ -711,7 +711,7 @@ function weekSlideIn(targets: any, dir: number | undefined, opts?: any) {
 // =========================================
 // Supabase Auth trả lỗi tiếng Anh (hoặc mã) khó hiểu; nhiều nguyên nhân thật ra nằm ở CẤU HÌNH máy chủ chứ không phải do người
 // dùng. Hàm này đổi các lỗi hay gặp thành câu tiếng Việt nói rõ nguyên nhân + cách xử lý; lỗi lạ thì giữ nguyên câu gốc.
-function authErrorVN(err: any) {
+function authErrorVN(err: { message?: string; code?: string; status?: number } | null | undefined) {
     const m = String((err && err.message) || '');
     const code = String((err && err.code) || '');
     const status = err && err.status;
