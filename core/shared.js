@@ -191,7 +191,7 @@ const _scriptLoadCache = {};
 function loadScriptOnce(url, globalName) {
     if (globalName && typeof window[globalName] !== 'undefined') return Promise.resolve();
     if (_scriptLoadCache[url]) return _scriptLoadCache[url];
-    _scriptLoadCache[url] = new Promise((resolve, reject) => {
+    _scriptLoadCache[url] = new Promise((/** @type {(value?: unknown) => void} */ resolve, reject) => {
         const el = document.createElement('script');
         el.src = url;
         el.onload = () => resolve();
@@ -380,7 +380,7 @@ else setTimeout(syncStatusBarArea, 0);
 // mà calendar.js đã có.
 // ---------------------------------------------------------
 function getSavedSubjectColors() {
-    try { return JSON.parse(localStorage.getItem(STORAGE_KEYS.subjectColors)) || {}; }
+    try { return JSON.parse(localStorage.getItem(STORAGE_KEYS.subjectColors) || 'null') || {}; }
     catch (e) { return {}; }
 }
 function saveSubjectColor(subjectName, color) {

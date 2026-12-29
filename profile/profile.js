@@ -7,6 +7,13 @@ let base64Image = null;
 // ==========================================
 // LỐI TẮT CHUYỂN TRANG NHANH (Dashboard / TKB / Lịch Thi / Cài Đặt)
 // ==========================================
+// Lấy phần tử bắt buộc phải có trong profile.html: thiếu thì báo đúng id thay vì lỗi "null" khó lần
+function byId(id) {
+    const el = document.getElementById(id);
+    if (!el) throw new Error('Thiếu phần tử #' + id);
+    return el;
+}
+
 window.navigateFromProfile = function(url, tabName) {
     if (tabName) lsSet(STORAGE_KEYS.targetTab, tabName);
     window.location.href = url;
@@ -74,7 +81,7 @@ window.addEventListener('themeChanged', () => { if (currentAccentBase) applyAcce
 // applyAccentColor() ở trên đã tự kiểm tra hasCustomBackground() để KHÔNG ghi đè mất ảnh
 // (cả 2 đều dùng chung thuộc tính background-image của body).
 // ==========================================
-if (window.syncCustomBackground) syncCustomBackground();
+if (typeof window.syncCustomBackground === 'function') window.syncCustomBackground();
 updateTopbarScrimFromBg();
 
 // Nếu ảnh nền đổi (từ trang này, trang khác, hoặc tab khác) trong lúc đang xem Profile, áp lại
@@ -112,7 +119,7 @@ function updateTopbarScrimFromBg() {
         // Thanh topbar = đúng màu trung bình của ảnh, không pha gì thêm.
         document.body.style.setProperty('--topbar-scrim', `rgba(${st.r}, ${st.g}, ${st.b}, 0.6)`);
         // Độ sáng cảm nhận của đúng màu đó để chọn chữ trắng hay đen.
-        const bgIsLight = st.luminance > 150;
+        const bgIsLight = (st.luminance ?? 0) > 150;
         document.body.style.setProperty('--topbar-text', bgIsLight ? '#1f2328' : '#ffffff');
         document.body.style.setProperty('--topbar-muted', bgIsLight ? 'rgba(15, 18, 22, 0.65)' : 'rgba(255, 255, 255, 0.75)');
     });
@@ -169,14 +176,14 @@ async function bootProfile() {
     updateTopbarScrimFromBg();
 
     try {
-        document.getElementById('user-email').innerText = session.user.email;
-        document.getElementById('user-email').style.color = '';
+        byId('user-email').innerText = session.user.email;
+        byId('user-email').style.color = '';
         const emailField2 = document.getElementById('user-email-2');
         if (emailField2) emailField2.innerText = session.user.email;
 
         const joined = session.user.created_at ? new Date(session.user.created_at) : null;
         if (joined) {
-            document.getElementById('user-joined').innerText = joined.toLocaleDateString('vi-VN');
+            byId('user-joined').innerText = joined.toLocaleDateString('vi-VN');
         }
 
         const meta = session.user.user_metadata || {};
@@ -184,14 +191,14 @@ async function bootProfile() {
         if (meta.avatar) {
             base64Image = meta.avatar;
             // DOM API thay vì nối chuỗi vào innerHTML (meta.avatar do người dùng ghi, không đáng tin)
-            const avatarBox = document.getElementById('avatar-container');
+            const avatarBox = byId('avatar-container');
             avatarBox.textContent = '';
             if (isSafeImageSrc(meta.avatar)) {
                 const avatarImg = document.createElement('img');
                 avatarImg.src = meta.avatar;
                 avatarBox.appendChild(avatarImg);
             }
-            document.getElementById('remove-avatar-btn').style.display = 'inline-flex';
+            byId('remove-avatar-btn').style.display = 'inline-flex';
         }
         if (meta.full_name) {
             /** @type {HTMLInputElement} */ (document.getElementById('display-name')).value = meta.full_name;
@@ -211,7 +218,7 @@ async function bootProfile() {
 let profileDirty = false;
 function markProfileDirty() {
     profileDirty = true;
-    const statusEl = document.getElementById('save-status');
+    const statusEl = byId('save-status');
     if (statusEl) {
         statusEl.textContent = 'Có thay đổi chưa lưu';
         statusEl.className = 'save-status dirty';
@@ -227,8 +234,8 @@ function updateIdentityPreview() {
     if (nameEl) nameEl.textContent = typed || 'Chưa đặt tên';
     if (mailEl) mailEl.textContent = hidden ? 'Email đang được ẩn với người khác' : (email === '—' ? '' : email);
 }
-document.getElementById('display-name').addEventListener('input', () => { markProfileDirty(); updateIdentityPreview(); });
-document.getElementById('hide-email-toggle').addEventListener('change', () => { markProfileDirty(); updateIdentityPreview(); });
+byId('display-name').addEventListener('input', () => { markProfileDirty(); updateIdentityPreview(); });
+byId('hide-email-toggle').addEventListener('change', () => { markProfileDirty(); updateIdentityPreview(); });
 
 window.logoutFromProfile = async function() {
     const msg = profileDirty ? 'Bạn có thay đổi chưa lưu. Vẫn đăng xuất?' : 'Đăng xuất khỏi tài khoản?';
@@ -241,8 +248,8 @@ window.addEventListener('beforeunload', (e) => {
     if (profileDirty) { e.preventDefault(); e.returnValue = ''; }
 });
 
-document.getElementById('file-input').addEventListener('change', function(e) {
-    const file = /** @type {HTMLInputElement} */ (e.target).files[0];
+byId('file-input').addEventListener('change', function(e) {
+    const file = /** @type {HTMLInputElement} */ (e.target).files?.[0];
     if (!file) return;
 
     const reader = new FileReader();
@@ -255,22 +262,23 @@ document.getElementById('file-input').addEventListener('change', function(e) {
             const size = Math.min(img.width, img.height);
             const x = (img.width - size) / 2; const y = (img.height - size) / 2;
 
+            if (!ctx) return;
             ctx.drawImage(img, x, y, size, size, 0, 0, 150, 150);
             base64Image = canvas.toDataURL('image/webp', 0.6);
-            document.getElementById('avatar-container').innerHTML = `<img src="${base64Image}">`;
-            document.getElementById('remove-avatar-btn').style.display = 'inline-flex';
+            byId('avatar-container').innerHTML = `<img src="${base64Image}">`;
+            byId('remove-avatar-btn').style.display = 'inline-flex';
             markProfileDirty();
         };
         img.onerror = function() { showFatalError('Không đọc được ảnh này. Hãy chọn file JPG/PNG/WebP khác.'); };
-        img.src = /** @type {string} */ (event.target.result);
+        img.src = /** @type {string} */ (event.target?.result);
     };
     reader.readAsDataURL(file);
 });
 
 window.removeAvatar = function() {
     base64Image = null;
-    document.getElementById('avatar-container').innerHTML = `<i class="fas fa-user-astronaut"></i>`;
-    document.getElementById('remove-avatar-btn').style.display = 'none';
+    byId('avatar-container').innerHTML = `<i class="fas fa-user-astronaut"></i>`;
+    byId('remove-avatar-btn').style.display = 'none';
     /** @type {HTMLInputElement} */ (document.getElementById('file-input')).value = '';
     markProfileDirty();
 };
@@ -279,8 +287,8 @@ window.removeAvatar = function() {
 // 5. SAVE
 // ==========================================
 window.saveProfile = async function() {
-    const btn = document.getElementById('save-btn');
-    const statusEl = document.getElementById('save-status');
+    const btn = byId('save-btn');
+    const statusEl = byId('save-status');
     const newName = /** @type {HTMLInputElement} */ (document.getElementById('display-name')).value.trim();
     const hideEmail = /** @type {HTMLInputElement} */ (document.getElementById('hide-email-toggle')).checked;
 
