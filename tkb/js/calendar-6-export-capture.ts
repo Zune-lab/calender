@@ -124,8 +124,8 @@ window.syncCaptureButton = function () {
 
 // html2canvas vẽ sai chữ cắt "…" và nền pha color-mix trong suốt -> trên bản sao cho chữ xuống
 // dòng, khối việc/nhãn dùng nền đặc đúng màu của việc.
-function _solidifyPlannerClone(clone: any) {
-    const style = (selector: string, styles: any) => clone.querySelectorAll(selector)
+function _solidifyPlannerClone(clone: HTMLElement) {
+    const style = (selector: string, styles: any) => clone.querySelectorAll<HTMLElement>(selector)
         .forEach((el: HTMLElement) => Object.assign((el as HTMLElement).style, styles));
     const wrap = { whiteSpace: 'normal', overflow: 'visible', textOverflow: 'clip', overflowWrap: 'anywhere' };
     style('.planner-block', { background: 'var(--block-color)', boxShadow: 'none' });
@@ -354,7 +354,7 @@ window.captureFullTimetable = async function () {
             logging: false,
             // onclone được html2canvas CHỜ xong (hỗ trợ async) rồi mới vẽ -> chỗ đúng để đảm bảo
             // bản nhân bản đã có đủ CSS + font trước khi chụp.
-            onclone: async (clonedDoc: any) => {
+            onclone: async (clonedDoc: Document) => {
                 try {
                     const styleEl = clonedDoc.createElement('style');
                     styleEl.setAttribute('data-capture-inline', '1');
@@ -424,8 +424,8 @@ let _pendingCaptureFilename: any = null;
 // hình khiến Safari phải vẽ lại từng lớp blur ở độ phân giải phóng to liên tục -> phình bộ nhớ GPU ->
 // đứng máy/restart. "gesturestart" là sự kiện riêng của Safari cho pinch; touchmove nhiều ngón bao
 // các trình duyệt khác.
-function _blockPinchZoom(e: any) {
-    if (e.type === 'gesturestart' || e.type === 'gesturechange' || (e.touches && e.touches.length > 1)) {
+function _blockPinchZoom(e: Event) {
+    if (e.type === 'gesturestart' || e.type === 'gesturechange' || ((e as TouchEvent).touches && (e as TouchEvent).touches.length > 1)) {
         e.preventDefault();
     }
 }

@@ -84,7 +84,7 @@ document.addEventListener('pointerdown', (e) => {
 }, true);
 
 // onHold: giữ đủ lâu -> bắt đầu kéo. onTap(upEvent): chạm nhẹ. Vuốt (hoặc trình duyệt nhận là cuộn) -> không làm gì.
-function plannerTouchHold(e: any, onHold: () => void, onTap: (ev: PointerEvent) => void) {
+function plannerTouchHold(e: PointerEvent, onHold: () => void, onTap: (ev: PointerEvent) => void) {
     if (Date.now() - plannerLastScrollAt < PLANNER_SCROLL_GUARD_MS) return;
     const off = () => {
         clearTimeout(timer);
@@ -114,17 +114,17 @@ document.addEventListener('touchmove', (e) => { const onArmed = plannerArmedId !
 document.addEventListener('contextmenu', (e) => { if ((e.target as Element).closest('#planner-week-tracks')) e.preventDefault(); });
 
 // ---- Tạo khối mới: chuột thì kéo trên cột trống; cảm ứng thì chạm 1 lần (giữ/vuốt chỉ để di chuyển lưới) ----
-function plannerTouchTap(up: PointerEvent, col: any) {
+function plannerTouchTap(up: PointerEvent, col: HTMLElement) {
     const start = Math.min(1380, plannerSnap(plannerPxToMin(up.clientY - col.getBoundingClientRect().top)));
-    const n = (plannerBlocksByDate[col.dataset.date] || []).length;
+    const n = (plannerBlocksByDate[col.dataset.date!] || []).length;
     openPlannerEditor({ id: null, dateStr: col.dataset.date, title: '', start_min: start, end_min: start + 60, color: PLANNER_COLORS[n % PLANNER_COLORS.length] }, up);
 }
-function onPlannerTracksPointerDown(e: any) {
-    if (e.target.closest('.planner-block')) return; // đã có handler riêng cho khối đang tồn tại
+function onPlannerTracksPointerDown(e: PointerEvent) {
+    if ((e.target as Element).closest('.planner-block')) return; // đã có handler riêng cho khối đang tồn tại
     if (e.button !== undefined && e.button !== 0) return;
-    const col = e.target.closest('.planner-day-col');
+    const col = (e.target as Element).closest<HTMLElement>('.planner-day-col');
     if (!col) return;
-    if (plannerIsPastDate(col.dataset.date)) return; // ngày đã qua: không tạo việc mới
+    if (plannerIsPastDate(col.dataset.date!)) return; // ngày đã qua: không tạo việc mới
     if (e.pointerType === 'touch') {
         // Đang mở form hoặc đang mở khoá 1 việc -> chạm ra ngoài không tạo việc mới (khỏi mất chữ đang gõ)
         if (plannerDisarmedAt === e.timeStamp || !byId('planner-editor').classList.contains('hidden')) return;
@@ -134,7 +134,7 @@ function onPlannerTracksPointerDown(e: any) {
     e.preventDefault();
 
     const rect = col.getBoundingClientRect();
-    const dateStr = col.dataset.date;
+    const dateStr = col.dataset.date!;
     const startMin = plannerSnap(plannerPxToMin(e.clientY - rect.top));
 
     const existingCount = (plannerBlocksByDate[dateStr] || []).length;
@@ -181,14 +181,14 @@ function plannerRecalcCreateDrag(clientY: number) {
     positionPlannerBlockEl(plannerDrag.el, start, end, layoutSelf.col, layoutSelf.totalCols, layoutSelf.span);
 }
 
-function onPlannerTracksPointerMove(e: any) {
+function onPlannerTracksPointerMove(e: PointerEvent) {
     if (!plannerDrag || plannerDrag.mode !== 'create') return;
     plannerDrag.lastClientX = e.clientX; plannerDrag.lastClientY = e.clientY;
     plannerUpdateAutoScroll(e.clientX, e.clientY);
     plannerRecalcCreateDrag(e.clientY);
 }
 
-function onPlannerTracksPointerUp(e: any) {
+function onPlannerTracksPointerUp(e: PointerEvent) {
     window.removeEventListener('pointercancel', plannerCancelDrag);
     window.removeEventListener('pointermove', onPlannerTracksPointerMove);
     plannerStopAutoScroll();
@@ -207,7 +207,7 @@ function onPlannerTracksPointerUp(e: any) {
 }
 
 // ---- Kéo dời / co giãn khối đã có (kéo dọc = đổi giờ, kéo ngang khi "move" = đổi sang ngày khác) ----
-function onPlannerBlockPointerDown(e: any, blockId: number | string, dateStr: string, mode: string, held?: boolean) {
+function onPlannerBlockPointerDown(e: PointerEvent, blockId: number | string, dateStr: string, mode: string, held?: boolean) {
     e.stopPropagation();
     const block = (plannerBlocksByDate[dateStr] || []).find((b: PlannerBlock) => b.id === blockId);
     if (!block) return;
@@ -287,14 +287,14 @@ function plannerRecalcBlockDrag(clientX: number, clientY: number) {
     if (timeSpan) timeSpan.innerText = `${plannerFmtHM(start)} - ${plannerFmtHM(end)}`;
 }
 
-function onPlannerBlockPointerMove(e: any) {
+function onPlannerBlockPointerMove(e: PointerEvent) {
     if (!plannerDrag || plannerDrag.mode === 'create') return;
     plannerDrag.lastClientX = e.clientX; plannerDrag.lastClientY = e.clientY;
     plannerUpdateAutoScroll(e.clientX, e.clientY);
     plannerRecalcBlockDrag(e.clientX, e.clientY);
 }
 
-async function onPlannerBlockPointerUp(e: any) {
+async function onPlannerBlockPointerUp(e: PointerEvent) {
     window.removeEventListener('pointercancel', plannerCancelDrag);
     window.removeEventListener('pointermove', onPlannerBlockPointerMove);
     plannerStopAutoScroll();

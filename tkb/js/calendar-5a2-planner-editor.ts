@@ -36,7 +36,7 @@ async function plannerSaveExtra(refId: number | string, mins: number[] | null) {
 }
 
 // ---- Popover đặt tên / chỉnh sửa / xóa ----
-function openPlannerEditor(block: any, e?: any) {
+function openPlannerEditor(block: any, e?: MouseEvent) {
     plannerEditingDraft = block;
 
     const editor = byId('planner-editor');
@@ -405,10 +405,10 @@ function plannerParseHM(value: any) {
     return h * 60 + m;
 }
 
-function onOutsidePlannerEditorClick(e: any) {
+function onOutsidePlannerEditorClick(e: Event) {
     const editor = document.getElementById('planner-editor');
     if (!editor || editor.classList.contains('hidden')) return;
-    if (editor.contains(e.target)) return;
+    if (editor.contains(e.target as Node)) return;
     savePlannerEditor();
 }
 

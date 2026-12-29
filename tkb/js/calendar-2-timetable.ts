@@ -127,7 +127,7 @@ function animateTimetableWeek(dir: any) {
         const r = th.getBoundingClientRect();
         return r.left + r.width / 2;
     });
-    const colOf = (el: any) => {
+    const colOf = (el: Element) => {
         const r = el.getBoundingClientRect();
         const cx = r.left + r.width / 2;
         let best = 0;
@@ -135,8 +135,8 @@ function animateTimetableWeek(dir: any) {
         return Math.max(0, best - 1); // cột 0 là "Tiết"
     };
     const cols = Array.from(cards, colOf); // đo hết TRƯỚC khi animate, tránh trình duyệt tính lại layout sau mỗi thẻ
-    weekSlideIn(cards, dir, { dist: 16, stagger: 16, duration: 280, scale: 1, step: (el: any, i: number) => cols[i] });
-    weekSlideIn(container.querySelectorAll('thead .date-sub'), dir, { dist: 0, stagger: 34, duration: 260, step: (el: any, i: number) => i });
+    weekSlideIn(cards, dir, { dist: 16, stagger: 16, duration: 280, scale: 1, step: (el: Element, i: number) => cols[i] });
+    weekSlideIn(container.querySelectorAll('thead .date-sub'), dir, { dist: 0, stagger: 34, duration: 260, step: (el: HTMLElement, i: number) => i });
 }
 
 function renderTimetable() {
@@ -361,7 +361,7 @@ function renderTimetable() {
     // Giờ chỉ là 2 trạng thái (0/1) có độ trễ (hysteresis, tránh dội qua lại ở mép scrollTop≈0 / rubber-band của iOS),
     // chỉ ghi khi thật sự đổi trạng thái; độ mượt do transition theo thời gian trong CSS đảm nhiệm.
     const SCROLL_ON_PX = 8, SCROLL_OFF_PX = 2;
-    const applyScrolledState = (/** @type {HTMLElement} */ el: any) => {
+    const applyScrolledState = (/** @type {HTMLElement} */ el: HTMLElement) => {
         const bar = document.getElementById('sticky-header-bg');
         const on = el.dataset.scrolled === '1';
         const top = el.scrollTop;

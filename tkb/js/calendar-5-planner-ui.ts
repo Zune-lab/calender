@@ -150,7 +150,7 @@ function plannerScrollToMinute(min: number, opts: any) {
     const visBottom = wrapper.scrollTop + wrapper.clientHeight;
     if (opts.ifHidden && y >= visTop && y + PLANNER_HOUR_PX * 0.5 <= visBottom) return;
     /** @type {ScrollToOptions} */
-    const target: any = { top: Math.max(0, y - headH - PLANNER_HOUR_PX * 1.5), behavior: opts.smooth ? 'smooth' : 'auto' };
+    const target: ScrollToOptions = { top: Math.max(0, y - headH - PLANNER_HOUR_PX * 1.5), behavior: opts.smooth ? 'smooth' : 'auto' };
     // Cuộn NGANG phải đi CHUNG 1 lệnh scrollTo với cuộn dọc: 2 lệnh scrollTo smooth liên tiếp trên cùng 1 khung thì lệnh sau
     // HUỶ hoạt ảnh của lệnh trước -> trước đây cuộn dọc tới "bây giờ" bị dừng giữa chừng, không tới đúng giờ.
     if (opts.dateStr !== undefined) target.left = plannerDayColumnLeft(opts.dateStr);

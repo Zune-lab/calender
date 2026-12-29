@@ -254,7 +254,7 @@ window.toggleTrash = function(wrapperId, btnId) {
 }
 
 // Đổi trạng thái hàng loạt ghi chú/công việc của môn đang mở (dùng cho "xoá tất cả" và "khôi phục tất cả")
-async function bulkSetStatus(btnElement: any, type: any, { from, to, question, title, errorText, delay }: any) {
+async function bulkSetStatus(btnElement: HTMLButtonElement, type: any, { from, to, question, title, errorText, delay }: any) {
     if (btnElement.classList.contains('animating')) return;
     const typeName = type === 'note' ? 'ghi chú' : 'công việc';
     if (!(await showConfirm(question(typeName), title))) return;
@@ -297,7 +297,7 @@ function getSelectedPriority(containerId: string) {
 
 // Chọn 1 mức ưu tiên trong bộ chọn — dùng chung cho note/task/planner (gọi qua onclick trực tiếp
 // trên từng nút, xem event delegation gắn ở initPriorityPickers() bên dưới)
-function selectPriorityBtn(container: Element, btn: any) {
+function selectPriorityBtn(container: Element, btn: Element) {
     container.querySelectorAll('.priority-btn').forEach((b: any) => b.classList.remove('active'));
     btn.classList.add('active');
 }

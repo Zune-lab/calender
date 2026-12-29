@@ -184,13 +184,13 @@ function computePlannerDayLayout(blocks: any) {
 // (movingId có thể là id thật của khối đang kéo, hoặc id giả '__draft__' khi đang tạo khối mới).
 // Áp dụng vị trí mới cho các khối CÒN LẠI (khác movingId) ngay trong hàm này; trả về {col,totalCols}
 // dành riêng cho khối đang kéo/vẽ để nơi gọi tự đặt vị trí cho nó.
-function plannerReflowDayWithDraft(dateStr: string, colEl: any, movingId: any, movingStart: number, movingEnd: number) {
+function plannerReflowDayWithDraft(dateStr: string, colEl: HTMLElement, movingId: any, movingStart: number, movingEnd: number) {
     const others = (plannerBlocksByDate[dateStr] || []).filter((b: PlannerBlock) => b.id !== movingId);
     const combined = others.map((b: PlannerBlock) => ({ id: b.id, start_min: b.start_min, end_min: b.end_min }));
     combined.push({ id: movingId, start_min: movingStart, end_min: movingEnd });
     const layout = computePlannerDayLayout(combined);
     others.forEach((b: PlannerBlock) => {
-        const el = colEl.querySelector(`.planner-block[data-id="${b.id}"]`);
+        const el = colEl.querySelector<HTMLElement>(`.planner-block[data-id="${b.id}"]`);
         if (!el) return;
         const L = layout.get(b.id) || { col: 0, totalCols: 1, span: 1 };
         positionPlannerBlockEl(el, b.start_min, b.end_min, L.col, L.totalCols, L.span);
@@ -199,11 +199,11 @@ function plannerReflowDayWithDraft(dateStr: string, colEl: any, movingId: any, m
 }
 
 // Vẽ lại layout (cột) cho toàn bộ khối của 1 ngày, dùng khi render tĩnh (không kéo-thả)
-function applyPlannerDayReflow(dateStr: string, colEl: any) {
+function applyPlannerDayReflow(dateStr: string, colEl: HTMLElement) {
     const blocks = plannerBlocksByDate[dateStr] || [];
     const layout = computePlannerDayLayout(blocks);
     blocks.forEach((b: PlannerBlock) => {
-        const el = colEl.querySelector(`.planner-block[data-id="${b.id}"]`);
+        const el = colEl.querySelector<HTMLElement>(`.planner-block[data-id="${b.id}"]`);
         if (!el) return;
         const L = layout.get(b.id) || { col: 0, totalCols: 1, span: 1 };
         positionPlannerBlockEl(el, b.start_min, b.end_min, L.col, L.totalCols, L.span);
@@ -248,8 +248,8 @@ function buildPlannerBlockEl(b: PlannerBlock, dateStr: string) {
         </div>
         <div class="planner-block-handle bottom" data-handle="bottom"></div>
     `;
-    (el.querySelector('.planner-block-body') as Element).addEventListener('pointerdown', (e) => onPlannerBlockPointerDown(e, b.id, dateStr, 'move'));
-    el.querySelectorAll('.planner-block-handle').forEach(h => {
+    (el.querySelector('.planner-block-body') as HTMLElement).addEventListener('pointerdown', (e) => onPlannerBlockPointerDown(e, b.id, dateStr, 'move'));
+    el.querySelectorAll<HTMLElement>('.planner-block-handle').forEach(h => {
         h.addEventListener('pointerdown', (e) => onPlannerBlockPointerDown(e, b.id, dateStr, (h as HTMLElement).dataset.handle === 'top' ? 'resize-top' : 'resize-bottom'));
     });
     // Nút tick "đã xong": chặn pointerdown nổi bọt lên .planner-block-body (nếu không chặn, bấm vào

@@ -247,7 +247,7 @@ function initNotifLeadCustomSelect() {
 // duyệt — vì các popup này luôn nằm lồng trong 1 khung kính (glass panel) cố định kích thước.
 // Nếu bên dưới không đủ chỗ chứa hết panel MÀ bên trên lại đang rộng hơn bên dưới -> gắn class
 // "flip-up" để CSS đổi hướng mở lên trên; ngược lại giữ nguyên hành vi mở xuống như cũ.
-function positionFlipUpIfNeeded(triggerEl: any, panelEl: any, gap = 12) {
+function positionFlipUpIfNeeded(triggerEl: HTMLElement, panelEl: HTMLElement, gap = 12) {
     const scroller = triggerEl.closest('.settings-wrapper, .popup-panel, .modal, .main-glass-dashboard') || document.body;
     const scrollerRect = scroller.getBoundingClientRect();
     const triggerRect = triggerEl.getBoundingClientRect();

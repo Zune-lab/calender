@@ -23,7 +23,7 @@ function initPlannerPickers() {
         triggers.forEach(t => t.setAttribute('aria-expanded', 'false'));
     }
 
-    function label(/** @type {HTMLInputElement} */ input: any) {
+    function label(/** @type {HTMLInputElement} */ input: HTMLInputElement) {
         const v = input.value;
         if (input !== dateIn) return v || '--:--';
         const d = parseLocalDateStr(v);
