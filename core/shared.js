@@ -570,6 +570,20 @@ function lsRemove(key) {
 const PAGES = { dashboard: 'index.html', calendar: 'tkb/calendar.html', profile: 'profile/profile.html' };
 function appUrl(page) { return new URL(PAGES[page] || page, APP_ROOT_URL || location.href).href; }
 
+// Thông báo vừa bấm do sw.js ghi lại. Trả về query của nó (quá 10 phút thì bỏ), consume = đọc xong xoá.
+async function readNotifClick(consume) {
+    try {
+        const cache = await caches.open('sgu-click');
+        const key = appUrl('__notif-click');
+        const res = await cache.match(key);
+        if (!res) return null;
+        const { url, at } = await res.json();
+        const fresh = Date.now() - at < 600000;
+        if (consume || !fresh) await cache.delete(key);
+        return fresh ? new URL(url, location.href).searchParams : null;
+    } catch (e) { return null; }
+}
+
 // =========================================================
 // DỮ LIỆU OFFLINE — xem lại TKB / Lịch thi / Ghi chú / Kế hoạch khi mất mạng.
 // Cơ chế: mỗi truy vấn ĐỌC thành công được lưu bản sao vào localStorage (theo tài khoản); khi mạng lỗi thì trả bản

@@ -143,9 +143,11 @@ async function plannerSnooze(s) {
 }
 
 (function initPlannerEndCheck() {
+    const toCheck = (q) => q.get('check') ? { id: q.get('check'), date: q.get('date'), act: q.get('act') } : null;
+    const toSnooze = (q) => q.get('snooze') ? { id: q.get('snooze'), date: q.get('date'), min: Number(q.get('min')) } : null;
     const q = new URLSearchParams(location.search);
-    let pending = q.get('check') ? { id: q.get('check'), date: q.get('date'), act: q.get('act') } : null;
-    let snooze = q.get('snooze') ? { id: q.get('snooze'), date: q.get('date'), min: Number(q.get('min')) } : null;
+    let pending = toCheck(q);
+    let snooze = toSnooze(q);
     if (pending || snooze) history.replaceState(null, '', location.pathname);
     let openPlanner = !!(pending || snooze); // mở từ thông báo -> phải đứng ở tab Kế Hoạch
     let retry = 0;
@@ -172,8 +174,24 @@ async function plannerSnooze(s) {
         if (snooze) plannerSnooze(snooze);
         snooze = null;
     };
+    // Lấy thông báo sw.js đã ghi (khi URL/postMessage bị mất)
+    const pull = async () => {
+        if (document.hidden) return;
+        const saved = await readNotifClick(true);
+        if (!saved) return;
+        pending = toCheck(saved) || pending;
+        snooze = toSnooze(saved) || snooze;
+        openPlanner = true;
+        run();
+    };
+    // iOS có thể hiện app TRƯỚC khi sw.js ghi xong -> đọc vài lần
+    const pullSoon = () => [0, 800, 2500].forEach((ms) => setTimeout(pull, ms));
+    pullSoon();
+    document.addEventListener('visibilitychange', pullSoon);
+    window.addEventListener('focus', pullSoon);
     if (navigator.serviceWorker) {
         navigator.serviceWorker.addEventListener('message', (e) => {
+            if (/^planner-/.test(e.data?.type)) readNotifClick(true); // đã nhận qua message, bỏ bản lưu
             if (e.data && e.data.type === 'planner-end-check') { pending = e.data.check; openPlanner = true; run(); }
             if (e.data && e.data.type === 'planner-snooze') { snooze = e.data.snooze; openPlanner = true; run(); } // chưa đăng nhập xong thì giữ lại
         });

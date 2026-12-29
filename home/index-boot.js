@@ -19,6 +19,13 @@ window.logout = async () => {
 
 initDashboard();
 
+// iOS có thể mở app vào trang chủ (start_url) dù bấm từ thông báo -> chuyển sang Workspace
+const followNotifClick = () => [0, 800, 2500].forEach((ms) => setTimeout(async () => {
+    if (!document.hidden && await readNotifClick(false)) location.replace(appUrl('calendar'));
+}, ms));
+followNotifClick();
+document.addEventListener('visibilitychange', followNotifClick);
+
 // ==========================================
 // PWA: ĐĂNG KÝ SERVICE WORKER
 // Cần thiết để trình duyệt cho phép "Cài đặt ứng dụng" (app chạy độc lập, có icon riêng,

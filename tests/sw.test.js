@@ -22,7 +22,7 @@ function makeSw({ online = true } = {}) {
             for (const [k, v] of store) if ((opts.ignoreSearch ? k.split('?')[0] : k) === key) return v.clone();
             return undefined;
         },
-        put: async (req, res) => { store.set(req.url, res); },
+        put: async (req, res) => { store.set(typeof req === 'string' ? req : req.url, res); },
         add: async () => {},
     };
     const ctx = {
@@ -48,7 +48,7 @@ function makeSw({ online = true } = {}) {
         handlers.fetch({ request: req, respondWith: (x) => { p = x; } });
         return p ? (await p).text() : null;
     };
-    return { store, fetched, run, request };
+    return { store, fetched, run, request, ctx, handlers };
 }
 
 const put = (sw, url, body) => sw.store.set(url, new Response(body, { status: 200 }));
@@ -96,4 +96,18 @@ test('font/ảnh không có ?v: cache-first, không gọi mạng', async () => {
 test('request tới domain khác (Supabase) không bị service worker can thiệp', async () => {
     const sw = makeSw();
     assert.strictEqual(await sw.run(sw.request('https://abc.supabase.co/rest/v1/subjects')), null);
+});
+
+test('bấm thông báo: ghi lại đích trước khi mở app (iOS hay làm mất query/postMessage)', async () => {
+    const sw = makeSw();
+    let opened;
+    sw.ctx.self.clients = { matchAll: async () => [], openWindow: async (u) => { opened = u; } };
+    let done;
+    sw.handlers.notificationclick({
+        action: '', waitUntil: (p) => { done = p; },
+        notification: { close() {}, data: { snooze: { id: 'a', date: '2026-12-29' }, url: `${ORIGIN}/tkb/calendar.html?snooze=a&date=2026-12-29` } },
+    });
+    await done;
+    const saved = await sw.store.get(`${ORIGIN}/__notif-click`).json();
+    assert.strictEqual(saved.url, opened);
 });

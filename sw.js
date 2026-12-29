@@ -12,6 +12,7 @@
 // (vd GitHub Pages: https://user.github.io/ten-repo/...).
 // Số version cache cũng do build-site.js tự đặt theo hash nội dung (đổi file nào là cache cũ tự bị dọn).
 const CACHE_NAME = 'sgu-workspace-v20';
+const CLICK_CACHE = 'sgu-click'; // lưu thông báo vừa bấm: iOS hay làm mất ?query và postMessage
 const CALENDAR_PAGE = 'tkb/calendar.html'; // trang mở khi bấm thông báo (trước đây gõ lặp ở 3 chỗ)
 // Danh sách file precache do scripts/build-site.js TỰ ĐIỀN lúc build (mọi file trong _site trừ sw.js, LICENSE và
 // thư viện nạp lười). Không cần sửa tay khi thêm/đổi tên file; local (Live Server) SW không can thiệp nên để trống.
@@ -52,7 +53,7 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
     event.waitUntil(
         caches.keys().then((names) =>
-            Promise.all(names.filter((n) => IS_LOCAL_DEV || n !== CACHE_NAME).map((n) => caches.delete(n)))
+            Promise.all(names.filter((n) => IS_LOCAL_DEV || (n !== CACHE_NAME && n !== CLICK_CACHE)).map((n) => caches.delete(n)))
         ).then(() => self.clients.claim()) // chiếm quyền kiểm soát các tab đang mở ngay lập tức
     );
 });
@@ -157,8 +158,13 @@ self.addEventListener('notificationclick', (event) => {
     const act = ['done', 'more', 'tomorrow', 'skip'].includes(event.action) ? event.action : null;
     if (check && act) targetUrl += `&act=${act}`;
 
+    // Ghi lại TRƯỚC rồi mới mở/focus app, để trang nào mở lên cũng đọc được
+    const saved = caches.open(CLICK_CACHE)
+        .then((c) => c.put(scopedUrl('__notif-click'), new Response(JSON.stringify({ url: targetUrl, at: Date.now() }))))
+        .catch(() => {});
+
     event.waitUntil(
-        self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clientList) => {
+        saved.then(() => self.clients.matchAll({ type: 'window', includeUncontrolled: true })).then((clientList) => {
             for (const client of clientList) {
                 if (client.url.includes(CALENDAR_PAGE) && 'focus' in client) {
                     if (check) client.postMessage({ type: 'planner-end-check', check: { ...check, act } });
