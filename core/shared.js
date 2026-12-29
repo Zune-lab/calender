@@ -916,3 +916,10 @@ function signUpEmailAlreadyExists(result) {
     const u = result && result.data && result.data.user;
     return !!(u && Array.isArray(u.identities) && u.identities.length === 0);
 }
+
+// Lấy phần tử bắt buộc phải có trong trang: thiếu thì báo đúng id thay vì lỗi "null" khó lần
+function byId(id) {
+    const el = document.getElementById(id);
+    if (!el) throw new Error('Thiếu phần tử #' + id);
+    return el;
+}

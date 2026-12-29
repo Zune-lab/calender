@@ -7,13 +7,6 @@ let base64Image = null;
 // ==========================================
 // LỐI TẮT CHUYỂN TRANG NHANH (Dashboard / TKB / Lịch Thi / Cài Đặt)
 // ==========================================
-// Lấy phần tử bắt buộc phải có trong profile.html: thiếu thì báo đúng id thay vì lỗi "null" khó lần
-function byId(id) {
-    const el = document.getElementById(id);
-    if (!el) throw new Error('Thiếu phần tử #' + id);
-    return el;
-}
-
 window.navigateFromProfile = function(url, tabName) {
     if (tabName) lsSet(STORAGE_KEYS.targetTab, tabName);
     window.location.href = url;

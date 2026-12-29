@@ -85,7 +85,7 @@ function daySessions(week, day) {
         })
         .map(sub => ({ sub, range: parsePeriodRange(sub) }))
         .filter(x => x.range)
-        .sort((a, b) => a.range.startMin - b.range.startMin);
+        .sort((a, b) => (a.range?.startMin ?? 0) - (b.range?.startMin ?? 0));
 }
 
 function uniqueJoin(values, sep) {

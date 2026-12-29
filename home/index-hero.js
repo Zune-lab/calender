@@ -104,6 +104,7 @@ function startHeroTick(buildChip) {
             }
             return;
         }
+        if (!el) return;
         el.textContent = chip.text;
         el.className = 'hero-countdown' + (chip.kind ? ' ' + chip.kind : '');
     };
@@ -148,7 +149,7 @@ function renderExamDayHero(exam, now) {
     const isUrgent = minutesUntilExam !== null && minutesUntilExam > 0 && minutesUntilExam <= 30;
     const isPast = minutesUntilExam !== null && minutesUntilExam <= 0;
 
-    document.getElementById('mini-tkb-name').innerText = rawName;
+    byId('mini-tkb-name').innerText = rawName;
     const examChipFor = (d) => {
         if (!examStart) return null;
         const m = (examStart.getTime() - d.getTime()) / 60000;
@@ -156,10 +157,10 @@ function renderExamDayHero(exam, now) {
     };
     setHeroTime(isPast ? 'ĐÃ THI XONG' : 'HÔM NAY', exam.exam_time || '', isPast ? null : examChipFor(now));
     if (!isPast && examStart) startHeroTick(examChipFor);
-    document.getElementById('mini-tkb-room').innerText = exam.room || "N/A";
-    document.getElementById('mini-tkb-gv').innerText = exam.course_code || "—";
-    document.getElementById('val-bg-text').innerText = exam.course_code || "THI";
-    document.getElementById('hero-status').innerText = isUrgent
+    byId('mini-tkb-room').innerText = exam.room || "N/A";
+    byId('mini-tkb-gv').innerText = exam.course_code || "—";
+    byId('val-bg-text').innerText = exam.course_code || "THI";
+    byId('hero-status').innerText = isUrgent
         ? `⚠ CÒN ${Math.ceil(minutesUntilExam)} PHÚT NỮA!`
         : (isPast ? "ĐÃ THI XONG HÔM NAY" : "LỊCH THI HÔM NAY");
 
@@ -181,9 +182,9 @@ function currentWeekIndex(now) {
 
 function paintStats(weekIndex, examsData) {
     const active = weekIndex >= 0 ? dashSubjects.filter(sub => isSubjectActiveInWeek(sub, weekIndex)).length : 0;
-    document.getElementById('stat-total-subs').innerText = String(new Set(dashSubjects.map(s => baseSubjectKey(s.name))).size);
-    document.getElementById('stat-tkb-count').innerText = String(active);
-    document.getElementById('stat-exam-count').innerText = (examsData || []).length;
+    byId('stat-total-subs').innerText = String(new Set(dashSubjects.map(s => baseSubjectKey(s.name))).size);
+    byId('stat-tkb-count').innerText = String(active);
+    byId('stat-exam-count').innerText = (examsData || []).length;
 }
 
 function renderHero(now, _ignoredWeekIndex, examsData) {
@@ -210,10 +211,10 @@ function renderHero(now, _ignoredWeekIndex, examsData) {
 
     if (!dashSubjects.length) {
         setHeroSubjects([]);
-        document.getElementById('mini-tkb-name').innerText = "TRỐNG LỊCH HỌC";
-        document.getElementById('mini-tkb-time').innerText = "Click icon TKB bên phải để tải dữ liệu";
-        document.getElementById('val-bg-text').innerText = "SGU";
-        document.getElementById('hero-status').innerText = "CHƯA CÓ DỮ LIỆU";
+        byId('mini-tkb-name').innerText = "TRỐNG LỊCH HỌC";
+        byId('mini-tkb-time').innerText = "Click icon TKB bên phải để tải dữ liệu";
+        byId('val-bg-text').innerText = "SGU";
+        byId('hero-status').innerText = "CHƯA CÓ DỮ LIỆU";
         
         // Màu accent khi chưa nhập TKB — ưu tiên màu người dùng tự chọn ở Cài Đặt,
         // nếu chưa có thì rơi về hash ổn định theo tài khoản (xem shared.js)
@@ -284,21 +285,21 @@ function renderHero(now, _ignoredWeekIndex, examsData) {
             // tính lại từ (now, semesterStartDate) là 2 biến sẵn có trong phạm vi renderHero.
             const diffDaysLocal = calendarDayDiff(now, semesterStartDate);
             const daysLeft = Math.abs(diffDaysLocal);
-            document.getElementById('mini-tkb-name').innerText = "KỲ HỌC CHƯA BẮT ĐẦU";
-            document.getElementById('mini-tkb-time').innerText = `Còn ${daysLeft} ngày nữa tới khai giảng`;
-            document.getElementById('mini-tkb-room').innerText = "—";
-            document.getElementById('mini-tkb-gv').innerText = "—";
-            document.getElementById('val-bg-text').innerText = "SOON";
-            document.getElementById('hero-status').innerText = "SẮP KHAI GIẢNG";
+            byId('mini-tkb-name').innerText = "KỲ HỌC CHƯA BẮT ĐẦU";
+            byId('mini-tkb-time').innerText = `Còn ${daysLeft} ngày nữa tới khai giảng`;
+            byId('mini-tkb-room').innerText = "—";
+            byId('mini-tkb-gv').innerText = "—";
+            byId('val-bg-text').innerText = "SOON";
+            byId('hero-status').innerText = "SẮP KHAI GIẢNG";
         } else {
             // weekIndex >= 0 nhưng vẫn không tìm được buổi học nào trong toàn bộ chuỗi weeks
             // -> đây mới là trường hợp thực sự đã học hết lịch (KỲ HỌC KẾT THÚC).
-            document.getElementById('mini-tkb-name').innerText = "KỲ HỌC KẾT THÚC";
-            document.getElementById('mini-tkb-time').innerText = "Lịch học chính thức đã hoàn thành!";
-            document.getElementById('mini-tkb-room').innerText = "Tại Gia";
-            document.getElementById('mini-tkb-gv').innerText = "Tự Ôn Tập";
-            document.getElementById('val-bg-text').innerText = "FINISH";
-            document.getElementById('hero-status').innerText = "CHÚC BẠN THI TỐT";
+            byId('mini-tkb-name').innerText = "KỲ HỌC KẾT THÚC";
+            byId('mini-tkb-time').innerText = "Lịch học chính thức đã hoàn thành!";
+            byId('mini-tkb-room').innerText = "Tại Gia";
+            byId('mini-tkb-gv').innerText = "Tự Ôn Tập";
+            byId('val-bg-text').innerText = "FINISH";
+            byId('hero-status').innerText = "CHÚC BẠN THI TỐT";
         }
 
         // Màu accent khi chưa/đã hết kỳ học — ưu tiên màu người dùng tự chọn ở Cài Đặt,
@@ -311,10 +312,11 @@ function renderHero(now, _ignoredWeekIndex, examsData) {
 
     // FIX: lưu lại đúng id môn học đang hiển thị ở Hero, để widget BÀI TẬP/GHI CHÚ bên dưới lọc
     // đúng theo môn này (xem switchWidget) thay vì gộp chung ghi chú của mọi môn học lại.
+    if (!block) return;
     setHeroSubjects(block.subs);
 
     const rawName = block.name;
-    document.getElementById('mini-tkb-name').innerText = rawName;
+    byId('mini-tkb-name').innerText = rawName;
     // block có startMin/endMin/breaks -> dùng thẳng làm "range" cho chip đếm ngược (tính tới hết CẢ khối gộp)
     const classRange = block.endMin > block.startMin ? block : null;
     const classChipFor = (d) => classRange ? classCountdownChip(status, classRange, d) : null;
@@ -325,10 +327,10 @@ function renderHero(now, _ignoredWeekIndex, examsData) {
     );
     setHeroBreaks(heroBreakChips(block, dayBlocks, status));
     if (status === 'ongoing' || status === 'today') startHeroTick(classChipFor);
-    document.getElementById('mini-tkb-room').innerText = block.room || "N/A";
-    document.getElementById('mini-tkb-gv').innerText = block.lecturer || "N/A";
-    document.getElementById('val-bg-text').innerText = upcoming.course_code || "SGU";
-    document.getElementById('hero-status').innerText =
+    byId('mini-tkb-room').innerText = block.room || "N/A";
+    byId('mini-tkb-gv').innerText = block.lecturer || "N/A";
+    byId('val-bg-text').innerText = upcoming.course_code || "SGU";
+    byId('hero-status').innerText =
         status === 'ongoing' ? "ĐANG DIỄN RA" :
         status === 'today' ? "SẮP DIỄN RA" : "LỚP TIẾP THEO";
 
@@ -425,7 +427,7 @@ window.switchWidget = function(idx, btn) {
 // Vẽ lại nội dung của TAB ĐANG ĐƯỢC CHỌN (không ép về tab 0) — dùng sau khi hero đổi môn.
 function refreshActiveWidget() {
     const btn = document.querySelector('.widget-tabs button.active');
-    const idx = btn ? Array.prototype.indexOf.call(btn.parentElement.children, btn) : 0;
+    const idx = btn ? Array.prototype.indexOf.call(btn.parentElement?.children ?? [], btn) : 0;
     window.switchWidget(Math.max(0, idx), btn);
 }
 

@@ -12,7 +12,7 @@ applyTheme();
 // ẢNH NỀN TUỲ CHỈNH — giờ dùng chung qua bg-sync.js (đồng bộ với TKB + Hồ Sơ, sửa 1 chỗ ở
 // đó là cả 3 trang đổi theo, không còn 3 bản copy-paste khác nhau nữa).
 // ==========================================
-if (window.syncCustomBackground) syncCustomBackground();
+if (typeof window.syncCustomBackground === 'function') window.syncCustomBackground();
 
 // Ẩn/hiện lại blob ambient NGAY khi ảnh nền tuỳ chỉnh được đổi (từ Cài Đặt TKB, Hồ Sơ, hoặc
 // từ 1 tab khác) — không cần đợi tới lần render hero kế tiếp mới cập nhật theo.
@@ -126,12 +126,12 @@ function showDashError(title, message) {
     const loader = document.getElementById('global-loader');
     if (loader) loader.classList.add('hidden');
     showMainUI();
-    document.getElementById('mini-tkb-name').innerText = title;
-    document.getElementById('mini-tkb-time').innerText = message;
+    byId('mini-tkb-name').innerText = title;
+    byId('mini-tkb-time').innerText = message;
     const box = document.getElementById('widget-dynamic-content');
     if (box) box.innerHTML = '<div class="empty-state"><i class="fas fa-triangle-exclamation"></i> Chưa có dữ liệu để hiển thị.</div>';
     const em = document.getElementById('user-email-display');
-    if (em && em.textContent.trim() === 'Đang tải...') em.textContent = '—';
+    if (em && em.textContent?.trim() === 'Đang tải...') em.textContent = '—';
     ['stat-total-subs', 'stat-tkb-count', 'stat-exam-count'].forEach((id) => { const el = document.getElementById(id); if (el) el.innerText = '—'; });
 }
 

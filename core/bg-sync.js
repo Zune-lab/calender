@@ -86,7 +86,7 @@
             const w = 24, h = 24;
             const canvas = document.createElement('canvas');
             canvas.width = w; canvas.height = h;
-            const ctx = canvas.getContext('2d');
+            const ctx = /** @type {CanvasRenderingContext2D} */ (canvas.getContext('2d'));
             if (topFraction && topFraction < 1) {
                 ctx.drawImage(img, 0, 0, img.naturalWidth, Math.max(1, img.naturalHeight * topFraction), 0, 0, w, h);
             } else {
@@ -149,7 +149,7 @@
 
     // Preload ảnh trước khi gán vào body, tránh khoảng trống/vênh lúc ảnh còn đang tải.
     function preloadThenApply(url, seq) {
-        return new Promise((resolve) => {
+        return new Promise((/** @type {(value?: unknown) => void} */ resolve) => {
             const img = new Image();
             let finished = false;
             let timer = null;
@@ -232,7 +232,7 @@
         if (!input) return;
 
         input.addEventListener('change', function (e) {
-            const file = /** @type {HTMLInputElement} */ (e.target).files[0];
+            const file = /** @type {HTMLInputElement} */ (e.target).files?.[0];
             if (!file) return;
 
             if (file.type && !file.type.startsWith('image/')) {
@@ -252,7 +252,7 @@
             const reader = new FileReader();
             reader.onerror = () => { notify("Không đọc được file ảnh này. Hãy thử ảnh khác.", "Lỗi đọc ảnh"); /** @type {HTMLInputElement} */ (input).value = ''; };
             reader.onload = function (event) {
-                compressImageDataUrl(event.target.result).then((dataUri) => {
+                compressImageDataUrl(/** @type {string} */ (event.target?.result)).then((dataUri) => {
                     try {
                         window.setCustomBackground(dataUri);
                     } catch (err) {
@@ -279,7 +279,7 @@
                     const h = Math.max(1, Math.round(img.naturalHeight * scale));
                     const canvas = document.createElement('canvas');
                     canvas.width = w; canvas.height = h;
-                    const ctx = canvas.getContext('2d');
+                    const ctx = /** @type {CanvasRenderingContext2D} */ (canvas.getContext('2d'));
                     ctx.fillStyle = '#000';                 // JPEG không có nền trong suốt
                     ctx.fillRect(0, 0, w, h);
                     ctx.drawImage(img, 0, 0, w, h);
