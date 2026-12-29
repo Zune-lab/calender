@@ -62,7 +62,7 @@ function applyTheme() {
 }
 
 function getIsLightForCurrentThemeSetting() {
-    let saved = null;
+    let saved: any = null;
     try { saved = localStorage.getItem(STORAGE_KEYS.theme); } catch (e) { /* localStorage bị chặn (chế độ riêng tư...) -> mặc định sáng */ }
     if (saved === 'system') {
         return !(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);

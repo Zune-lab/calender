@@ -11,7 +11,7 @@
 - [x] Bật `checkJs` và `strictNullChecks`
 - [x] `core/bg-sync.ts`
 - [x] `core/supabase-config.ts`
-- [ ] `core/shared.js` (sửa cả `tests/load.js`), `core/theme.js`
+- [x] `core/shared.ts`, `core/theme.ts` (một số chỗ còn `any`)
 - [x] `profile/`
 - [x] `home/` (một số biến còn kiểu `any`, siết lại khi bật `strict`)
 - [ ] `tkb/`

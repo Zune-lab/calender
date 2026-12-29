@@ -37,7 +37,7 @@ test('bản deploy: sw.js có version theo hash và precache đủ file mà các
 
 test('bản deploy: JS/CSS của app được minify nhưng giữ tên hàm toàn cục cho onclick trong HTML', () => {
     const min = fs.readFileSync(path.join(site, 'core/shared.js'), 'utf8');
-    assert.ok(min.length < read('core/shared.js').length * 0.8, 'core/shared.js chưa được minify');
+    assert.ok(min.length < read('core/shared.ts').length * 0.8, 'core/shared.js chưa được minify');
     const names = new Set();
     for (const page of ['index.html', 'tkb/calendar.html', 'profile/profile.html']) {
         for (const [, h] of read(page).matchAll(/\son[a-z]+="([^"]*)"/g)) {

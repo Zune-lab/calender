@@ -15,8 +15,8 @@
   "files": [
     "../core/globals.d.ts",
     "../core/supabase-config.ts",
-    "../core/shared.js",
-    "../core/theme.js",
+    "../core/shared.ts",
+    "../core/theme.ts",
     "../profile/profile.ts"
   ]
 }

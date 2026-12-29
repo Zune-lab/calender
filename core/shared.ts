@@ -109,7 +109,7 @@ function expandRepeatDates(startStr, mode, weekdays, weeks) {
     if (mode !== 'daily' && mode !== 'weekly') return [startStr];
     const days = new Set(weekdays || []);
     const totalDays = Math.min(Math.max(1, Math.floor(Number(weeks)) || 1), PLANNER_MAX_REPEAT_WEEKS) * 7;
-    const out = [];
+    const out: any[] = [];
     for (let i = 0; i < totalDays && out.length < PLANNER_MAX_REPEAT_ROWS; i++) {
         const d = new Date(start.getFullYear(), start.getMonth(), start.getDate() + i);
         const dow = d.getDay() === 0 ? 7 : d.getDay();
@@ -128,7 +128,7 @@ function expandRepeatDates(startStr, mode, weekdays, weeks) {
 const PLANNER_OPEN_AHEAD_DAYS = 28; // chỉ dùng để chọn tuần hiển thị sau khi tạo chuỗi "Đến khi tôi đổi" (database không lưu từng ngày)
 function formatRepeatRule(mode, weekdays) {
     if (mode === 'daily') return 'daily';
-    if (mode === 'weekly') return 'weekly:' + [...new Set(weekdays || [])].sort((a, b) => a - b).join(',');
+    if (mode === 'weekly') return 'weekly:' + [...new Set<number>(weekdays || [])].sort((a, b) => a - b).join(',');
     return null;
 }
 function parseRepeatRule(rule) {
@@ -141,7 +141,7 @@ function repeatDatesBetween(fromStr, toStr, mode, weekdays) {
     const from = parseLocalDateStr(fromStr), to = parseLocalDateStr(toStr);
     if (!from || !to || (mode !== 'daily' && mode !== 'weekly')) return [];
     const days = new Set(weekdays || []);
-    const out = [];
+    const out: any[] = [];
     for (let i = 0; out.length < PLANNER_MAX_REPEAT_ROWS; i++) {
         const d = new Date(from.getFullYear(), from.getMonth(), from.getDate() + i);
         if (d > to) break;
@@ -191,7 +191,7 @@ const _scriptLoadCache = {};
 function loadScriptOnce(url, globalName) {
     if (globalName && typeof window[globalName] !== 'undefined') return Promise.resolve();
     if (_scriptLoadCache[url]) return _scriptLoadCache[url];
-    _scriptLoadCache[url] = new Promise((/** @type {(value?: unknown) => void} */ resolve, reject) => {
+    _scriptLoadCache[url] = new Promise<void>((/** @type {(value?: unknown) => void} */ resolve, reject) => {
         const el = document.createElement('script');
         el.src = url;
         el.onload = () => resolve();
@@ -213,7 +213,7 @@ function calendarDayDiff(a, b) {
     return dayNum(a) - dayNum(b);
 }
 
-function calcCurrentWeekNumber(now, semesterStartDate, maxW) {
+function calcCurrentWeekNumber(now, semesterStartDate, maxW?) {
     // So theo NGÀY LỊCH địa phương (Date.UTC của y/m/d) thay vì chênh mili-giây: tuần mới luôn bắt
     // đầu đúng 00:00 thứ Hai, không bị trễ 7 tiếng khi mốc học kỳ được parse theo UTC.
     const diffDays = calendarDayDiff(now, semesterStartDate);
@@ -441,7 +441,7 @@ async function readNotifClick(consume) {
 // =========================================================
 const OfflineStore = (() => {
     const MAX_ENTRIES = 40; // giới hạn số mục (mỗi tuần kế hoạch là 1 mục) để không phình localStorage
-    let state = null;
+    let state: any = null;
     function load() {
         if (state) return state;
         try { state = JSON.parse(lsGet(STORAGE_KEYS.offlineStore) || 'null'); } catch (e) { state = null; }
@@ -484,7 +484,7 @@ function isLikelyOfflineResult(res) {
 }
 
 // Nhãn "Đang offline" (tự chèn, không cần sửa HTML từng trang). Khi có mạng lại, bấm vào để tải lại dữ liệu mới.
-let _offlineBadgeEl = null;
+let _offlineBadgeEl: any = null;
 function showOfflineBadge() {
     if (!document.body) { document.addEventListener('DOMContentLoaded', showOfflineBadge, { once: true }); return; }
     if (!document.getElementById('offline-badge-style')) {
@@ -527,7 +527,7 @@ async function offlineRead(key, queryFn) {
 
 // Lấy phiên đăng nhập, dùng user đã nhớ khi offline / token không làm mới được. Trả {session, offline}.
 async function getSessionOrOffline(client) {
-    let session = null, err = null;
+    let session: any = null, err: any = null;
     try { const r = await client.auth.getSession(); session = r.data && r.data.session; err = r.error; }
     catch (e) { err = e; }
     if (session) { OfflineStore.setUser(session.user); return { session, offline: false }; }
@@ -597,7 +597,7 @@ const SUBJECT_GRADIENTS = [
 function buildSubjectColorMap(subjects) {
     const keys = [...new Set((subjects || []).map((s) => baseSubjectKey(s.name)))].sort();
     const map = {};
-    keys.forEach((k, i) => { map[k] = SUBJECT_GRADIENTS[i % SUBJECT_GRADIENTS.length]; });
+    (keys as string[]).forEach((k, i) => { map[k] = SUBJECT_GRADIENTS[i % SUBJECT_GRADIENTS.length]; });
     return map;
 }
 
@@ -605,7 +605,7 @@ function buildSubjectColorMap(subjects) {
 // ĐỊNH DẠNG NGÀY/THỨ (VN) — trước đây chép tay ở ~10 chỗ
 // ---------------------------------------------------------
 // day theo quy ước của app: 2..7 = Thứ 2..Thứ 7, 8 = Chủ Nhật.
-function dayLabelVN(day, upper) {
+function dayLabelVN(day, upper?) {
     const t = day === 8 ? 'Chủ Nhật' : 'Thứ ' + day;
     return upper ? t.toUpperCase() : t;
 }
@@ -661,7 +661,7 @@ function clearSavedSubjectColors() {
 
 // Đăng ký Service Worker — đường dẫn gốc app tính theo vị trí của chính shared.js (nằm trong core/, nên gốc
 // = thư mục cha, nơi đặt sw.js) -> dùng được ở cả trang gốc lẫn tkb/, profile/ mà không phải gõ 'sw.js' / '../sw.js' từng nơi.
-const APP_SCRIPT = /** @type {HTMLScriptElement | null} */ (document.currentScript);
+const APP_SCRIPT = (document.currentScript as HTMLScriptElement | null);
 const APP_ROOT_URL = (APP_SCRIPT && APP_SCRIPT.src) ? new URL('../', APP_SCRIPT.src).href : '';
 function registerAppServiceWorker() {
     if (!('serviceWorker' in navigator)) return Promise.resolve(null);
@@ -694,13 +694,13 @@ function weekAnimAllowed() {
 // maxSteps, step:(el,i)=>số bước trễ (mặc định theo thứ tự), duration, scale }
 function weekSlideIn(targets, dir, opts) {
     if (!dir || !targets || !weekAnimAllowed()) return;
-    const o = Object.assign({ axis: 'x', dist: 28, stagger: 28, maxSteps: 8, duration: WEEK_ANIM_MS, scale: 0.98, step: null }, opts);
-    Array.from(targets).forEach((el, i) => {
+    const o: any = Object.assign({ axis: 'x', dist: 28, stagger: 28, maxSteps: 8, duration: WEEK_ANIM_MS, scale: 0.98, step: null }, opts);
+    (Array.from(targets) as any[]).forEach((el, i) => {
         if (!el || typeof el.animate !== 'function') return;
         // Bấm đổi tuần liên tiếp: huỷ lượt trượt đang chạy dở để các lượt không chồng lên nhau.
         el.getAnimations().forEach(a => { if (a.id === WEEK_ANIM_ID) a.cancel(); });
         const steps = Math.min(o.maxSteps, Math.max(0, o.step ? o.step(el, i) : i));
-        const frame = { opacity: 0 };
+        const frame: any = { opacity: 0 };
         if (o.dist) frame.transform = `translate${o.axis === 'y' ? 'Y' : 'X'}(${dir * o.dist}px) scale(${o.scale})`;
         el.animate([frame], { id: WEEK_ANIM_ID, duration: o.duration, delay: steps * o.stagger, easing: WEEK_ANIM_EASE, fill: 'backwards' });
     });

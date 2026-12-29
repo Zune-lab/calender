@@ -2,6 +2,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
+const esbuild = require('esbuild');
 
 const read = (f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
 
@@ -16,7 +17,7 @@ function load(extra = {}) {
     };
     ctx.window = ctx.self = ctx;
     vm.createContext(ctx);
-    for (const f of ['core/shared.js', 'core/theme.js']) vm.runInContext(read(f), ctx);
+    for (const f of ['core/shared.ts', 'core/theme.ts']) vm.runInContext(esbuild.transformSync(read(f), { loader: 'ts' }).code, ctx);
     return ctx;
 }
 
