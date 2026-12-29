@@ -22,7 +22,6 @@ function initPlannerPickers() {
         active = null;
         triggers.forEach(t => t.setAttribute('aria-expanded', 'false'));
     }
-    const fit = () => { if (typeof plannerFitEditor === 'function') plannerFitEditor(); };
 
     function label(/** @type {HTMLInputElement} */ input) {
         const v = input.value;
@@ -62,13 +61,21 @@ function initPlannerPickers() {
 
     function renderTime() {
         const [h, m] = (active?.value || '08:00').split(':').map(Number);
-        const cell = (/** @type {string} */ kind, /** @type {number} */ n, /** @type {boolean} */ on) =>
-            `<button type="button" class="cdp-day${on ? ' cdp-selected' : ''}" data-${kind}="${n}">${two(n)}</button>`;
-        panel.innerHTML = `
-            <div class="pp-label">Giờ</div>
-            <div class="pp-grid">${Array.from({ length: 24 }, (_, i) => cell('h', i, i === h)).join('')}</div>
-            <div class="pp-label">Phút</div>
-            <div class="pp-grid">${Array.from({ length: 12 }, (_, i) => cell('m', i * 5, i * 5 === m)).join('')}</div>`;
+        const col = (/** @type {string} */ kind, /** @type {number} */ len, /** @type {number} */ step, /** @type {number} */ cur, /** @type {string} */ name) =>
+            `<div class="pp-col" role="group" aria-label="${name}">${Array.from({ length: len }, (_, i) =>
+                `<button type="button" class="pp-item${i * step === cur ? ' on' : ''}" data-${kind}="${i * step}">${two(i * step)}</button>`).join('')}</div>`;
+        panel.innerHTML = `<div class="pp-head"><span>Giờ</span><span>Phút</span></div>
+            <div class="pp-cols">${col('h', 24, 1, h, 'Giờ')}${col('m', 12, 5, m, 'Phút')}</div>`;
+    }
+
+    // Bảng chọn nổi đè lên popup: đặt dưới nút, thiếu chỗ thì lật lên, luôn nằm trong màn hình
+    function place(/** @type {HTMLElement} */ btn) {
+        const r = btn.getBoundingClientRect(), pad = 8;
+        panel.style.width = (active === dateIn ? Math.min(280, innerWidth - 2 * pad) : Math.max(160, r.width)) + 'px';
+        const w = panel.offsetWidth, h = panel.offsetHeight;
+        const top = r.bottom + 6 + h <= innerHeight - pad || r.top - 6 - h < pad ? r.bottom + 6 : r.top - 6 - h;
+        panel.style.left = Math.max(pad, Math.min(innerWidth - w - pad, r.left + (r.width - w) / 2)) + 'px';
+        panel.style.top = Math.max(pad, Math.min(innerHeight - h - pad, top)) + 'px';
     }
 
     inputs.forEach(node => {
@@ -93,19 +100,23 @@ function initPlannerPickers() {
             .observe(input, { attributes: true, attributeFilter: ['class'] });
         sync();
         btn.addEventListener('click', () => {
-            if (active === input) { close(); fit(); return; }
+            if (active === input) { close(); return; }
             close();
             active = input;
             btn.setAttribute('aria-expanded', 'true');
-            (input === dateIn ? btn : /** @type {Element} */ (startIn.parentElement)).after(panel);
-            panel.classList.toggle('pp-for-date', input === dateIn);
+            // Gắn trong #planner-editor (ngoài khung cuộn): không làm popup phình, bấm vào không bị tính là bấm ra ngoài
+            document.getElementById('planner-editor')?.appendChild(panel);
+            panel.hidden = false;
             if (input === dateIn) {
                 const d = parseLocalDateStr(input.value) || new Date();
                 view = new Date(d.getFullYear(), d.getMonth(), 1);
                 renderDate();
             } else renderTime();
-            panel.hidden = false;
-            fit();
+            place(btn);
+            panel.querySelectorAll('.pp-col').forEach(c => {
+                const on = /** @type {HTMLElement | null} */ (c.querySelector('.on'));
+                if (on) c.scrollTop = on.offsetTop - (c.clientHeight - on.offsetHeight) / 2;
+            });
         });
     });
 
@@ -119,15 +130,23 @@ function initPlannerPickers() {
         else {
             const [oh, om] = (active.value || '08:00').split(':');
             pick(`${h !== undefined ? two(Number(h)) : oh}:${m !== undefined ? two(Number(m)) : om}`);
-            if (m !== undefined) close(); else renderTime();
+            if (m !== undefined) close(); // chọn phút là xong
+            else b.parentElement?.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
         }
-        fit();
     });
+
+    // Bấm chỗ khác, cuộn popup hoặc đổi cỡ màn hình thì thu bảng lại
+    document.addEventListener('pointerdown', e => {
+        const t = /** @type {Node} */ (e.target);
+        if (!panel.hidden && !panel.contains(t) && ![...triggers.values()].some(b => b.contains(t))) close();
+    }, true);
+    document.addEventListener('scroll', e => { if (!panel.hidden && !panel.contains(/** @type {Node} */ (e.target))) close(); }, true);
+    window.addEventListener('resize', close);
 
     // Đóng popup hoặc mở việc khác thì thu bảng chọn lại
     const editor = document.getElementById('planner-editor');
     if (editor) new MutationObserver(close).observe(editor, { attributes: true, attributeFilter: ['class'] });
-    document.addEventListener('keydown', e => { if (e.key === 'Escape' && !panel.hidden) { close(); fit(); } });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape' && !panel.hidden) close(); });
 }
 
 initPlannerPickers();
