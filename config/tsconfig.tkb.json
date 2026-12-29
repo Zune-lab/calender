@@ -19,10 +19,8 @@
   },
   "files": [
     "../core/globals.d.ts",
-    "../core/supabase-config.ts",
-    "../core/shared.ts",
-    "../core/theme.ts",
-    "../core/bg-sync.ts",
+    "../core/bridge.d.ts",
+    "../core/index.ts",
     "../tkb/js/calendar-1-core.ts",
     "../tkb/js/calendar-1b-tabs-week.ts",
     "../tkb/js/calendar-2-timetable.ts",

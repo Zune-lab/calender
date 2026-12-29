@@ -1,4 +1,4 @@
-// Nạp core/shared.js (script toàn cục, không có export) vào một sandbox để test mà không phải sửa app.
+// Nạp core/shared.js và core/theme.ts (ES module, gói lại) vào một sandbox để test mà không phải sửa app.
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
@@ -17,7 +17,11 @@ function load(extra = {}) {
     };
     ctx.window = ctx.self = ctx;
     vm.createContext(ctx);
-    for (const f of ['core/shared.ts', 'core/theme.ts']) vm.runInContext(esbuild.transformSync(read(f), { loader: 'ts' }).code, ctx);
+    const { outputFiles } = esbuild.buildSync({
+        stdin: { contents: "import * as s from './shared'; import * as t from './theme'; Object.assign(window, s, t);", resolveDir: path.join(__dirname, '..', 'core'), loader: 'ts' },
+        bundle: true, format: 'iife', charset: 'utf8', write: false,
+    });
+    vm.runInContext(outputFiles[0].text, ctx);
     return ctx;
 }
 

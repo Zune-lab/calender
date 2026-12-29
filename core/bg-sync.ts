@@ -1,3 +1,4 @@
+import { STORAGE_KEYS, lsGet, lsSet, lsRemove, isSafeImageSrc } from './shared';
 // =========================================================================
 // NGUỒN DUY NHẤT xử lý ẢNH NỀN TUỲ CHỈNH cho cả 3 trang (Dashboard / TKB / Hồ Sơ).
 // -------------------------------------------------------------------------
@@ -387,3 +388,4 @@
         }
     };
 })();
+export {};

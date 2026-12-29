@@ -28,6 +28,10 @@ for (const entry of ENTRIES) {
     fs.cpSync(path.join(root, entry), path.join(out, entry), { recursive: true, filter: (src) => !src.endsWith('.d.ts') });
 }
 
+// 0a) core/ là ES module: gói theo import thành 1 script thường core/core.js, rồi bỏ các file nguồn khỏi bản deploy.
+esbuild.buildSync({ entryPoints: [path.join(root, 'core/index.ts')], bundle: true, format: 'iife', target: 'es2022', charset: 'utf8', outfile: path.join(out, 'core/core.js') });
+for (const file of walk(path.join(out, 'core'))) if (file.endsWith('.ts')) fs.rmSync(file);
+
 // 0) File .ts -> .js cùng tên (chỉ bỏ kiểu; kiểm tra kiểu là việc của `npm run typecheck`). HTML vẫn trỏ tới .js.
 for (const file of walk(out)) {
     if (!file.endsWith('.ts')) continue;

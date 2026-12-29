@@ -19,10 +19,8 @@
   },
   "files": [
     "../core/globals.d.ts",
-    "../core/supabase-config.ts",
-    "../core/shared.ts",
-    "../core/theme.ts",
-    "../core/bg-sync.ts",
+    "../core/bridge.d.ts",
+    "../core/index.ts",
     "../home/index.ts",
     "../home/index-shell.ts",
     "../home/index-hero.ts",

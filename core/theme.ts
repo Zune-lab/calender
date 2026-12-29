@@ -1,3 +1,4 @@
+import { STORAGE_KEYS, lsGet } from './shared';
 // Giao diện: màu nhấn, sáng/tối, màu thanh trạng thái (tách từ shared.js, nạp NGAY SAU shared.js)
 // ---------------------------------------------------------
 // MÀU ACCENT HỆ THỐNG — dùng chung cho index.js (Dashboard), tkb/calendar.js (khi ở
@@ -10,9 +11,9 @@
 // localStorage 'customAccent' (giống cơ chế customBg/subjectCustomColors đã có sẵn),
 // khi đó màu tự chọn sẽ được ưu tiên áp dụng ở CẢ 3 trang.
 // ---------------------------------------------------------
-const ACCENT_POOL = ['#FF3366', '#00C9FF', '#7c3aed', '#11998e', '#FDBB2D', '#22C1C3', '#E100FF', '#92FE9D', '#0A84FF', '#f97316'];
+export const ACCENT_POOL = ['#FF3366', '#00C9FF', '#7c3aed', '#11998e', '#FDBB2D', '#22C1C3', '#E100FF', '#92FE9D', '#0A84FF', '#f97316'];
 
-function hashStringToIndex(str: string, arrayLength: number) {
+export function hashStringToIndex(str: string, arrayLength: number) {
     if (!str) return 0;
     let hash = 0;
     for (let i = 0; i < str.length; i++) {
@@ -21,21 +22,21 @@ function hashStringToIndex(str: string, arrayLength: number) {
     return hash % arrayLength;
 }
 
-function getSavedAccentColor() {
+export function getSavedAccentColor() {
     try { return localStorage.getItem(STORAGE_KEYS.customAccent) || null; } catch (e) { return null; }
 }
 
-function setSavedAccentColor(hex: string) {
+export function setSavedAccentColor(hex: string) {
     try { localStorage.setItem(STORAGE_KEYS.customAccent, hex); } catch (e: any) { console.warn('[Accent] Không lưu được màu (bộ nhớ đầy?):', e.message); }
 }
 
-function clearSavedAccentColor() {
+export function clearSavedAccentColor() {
     try { localStorage.removeItem(STORAGE_KEYS.customAccent); } catch (e) {}
 }
 
 // Màu accent cuối cùng cho 1 user: ưu tiên màu tự chọn đã lưu (nếu có), nếu chưa
 // từng đổi thì rơi về hash ổn định theo userId trong ACCENT_POOL mặc định.
-function resolveAccentForUser(userId: string) {
+export function resolveAccentForUser(userId: string) {
     return getSavedAccentColor() || ACCENT_POOL[hashStringToIndex(userId, ACCENT_POOL.length)];
 }
 
@@ -47,7 +48,7 @@ function resolveAccentForUser(userId: string) {
 // Trả về true/false (đang ở light-mode hay không) để nơi gọi tự đồng bộ UI riêng nếu cần
 // (vd: checkbox toggle ở trang Cài Đặt).
 // ---------------------------------------------------------
-function applyTheme() {
+export function applyTheme() {
     // MẶC ĐỊNH LIGHT MODE: trước đây chưa lưu gì trong localStorage thì rơi về dark (so sánh
     // === 'light' fail khi giá trị là null) -> đổi lại: chỉ khi người dùng ĐÃ TỪNG tự chọn dark
     // (lưu rõ 'dark') thì mới tắt light-mode, còn lại (kể cả chưa từng chọn gì) mặc định sáng.
@@ -61,7 +62,7 @@ function applyTheme() {
     return isLight;
 }
 
-function getIsLightForCurrentThemeSetting() {
+export function getIsLightForCurrentThemeSetting() {
     let saved: any = null;
     try { saved = localStorage.getItem(STORAGE_KEYS.theme); } catch (e) { /* localStorage bị chặn (chế độ riêng tư...) -> mặc định sáng */ }
     if (saved === 'system') {
@@ -95,10 +96,10 @@ if (window.matchMedia) {
 // ảnh nền tuỳ chỉnh nếu có (bg-sync.js -> measureImageStats) để lúc ảnh chưa tải / khi kéo giãn vẫn liền màu với ảnh.
 // KHÔNG còn lớp mờ riêng đè lên thanh trạng thái (lớp đó chính là "mảng" lạ ở trên).
 // ---------------------------------------------------------
-const STATUS_BAR_THEME_COLOR = { dark: '#08090c', light: '#e2e8f0' }; // = --bg-color của 3 trang (manifest dùng #08090c)
+export const STATUS_BAR_THEME_COLOR = { dark: '#08090c', light: '#e2e8f0' }; // = --bg-color của 3 trang (manifest dùng #08090c)
 let _statusBarSeq = 0; // yêu cầu đo ảnh cũ bị bỏ khi đã có yêu cầu mới (đổi ảnh/đổi theme liên tục)
 
-function setThemeColorMeta(color: string) {
+export function setThemeColorMeta(color: string) {
     let meta = document.querySelector('meta[name="theme-color"]');
     if (!meta) {
         meta = document.createElement('meta');
@@ -110,7 +111,7 @@ function setThemeColorMeta(color: string) {
 
 // iOS (status bar "default") tô thanh trạng thái theo màu nền <body>, nên phải gán cả <body> lẫn <html>.
 // '' = trả về màu trong CSS. 'important' để thắng rule nền của chế độ sáng/tối.
-function setPageBaseColor(color: string) {
+export function setPageBaseColor(color: string) {
     [document.documentElement, document.body].forEach((el) => {
         if (color) el.style.setProperty('background-color', color, 'important');
         else el.style.removeProperty('background-color');
@@ -119,12 +120,12 @@ function setPageBaseColor(color: string) {
 
 // URL ảnh nền đang áp trên <body> (computed style có thể có NHIỀU lớp: gradient + url ảnh; lấy url() CUỐI CÙNG), hoặc null.
 // Dùng chung cho tính độ tương phản topbar ở TKB và Hồ sơ (trước đây mỗi nơi tự bóc bằng regex riêng).
-function bodyBackgroundImageUrl() {
+export function bodyBackgroundImageUrl() {
     const matches = [...getComputedStyle(document.body).backgroundImage.matchAll(/url\((['"]?)(.*?)\1\)/g)];
     return matches.length ? matches[matches.length - 1][2] : null;
 }
 
-function syncStatusBarArea() {
+export function syncStatusBarArea() {
     if (!document.body) { document.addEventListener('DOMContentLoaded', syncStatusBarArea, { once: true }); return; }
     const isLight = document.body.classList.contains('light-mode');
     const bgUrl = lsGet(STORAGE_KEYS.customBg);
@@ -150,13 +151,13 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
 else setTimeout(syncStatusBarArea, 0);
 
 // Đổi theme thủ công (calendar-1 trước đây tự ghi class + localStorage ở 3 chỗ)
-function setThemePreference(value: 'light' | 'dark' | 'system') { // 'light' | 'dark' | 'system'
+export function setThemePreference(value: 'light' | 'dark' | 'system') { // 'light' | 'dark' | 'system'
     try { localStorage.setItem(STORAGE_KEYS.theme, value); } catch (e) {}
     return refreshTheme();
 }
 
 // Áp lại theme và báo cho phần UI tính màu bằng JS (tint TKB, màu accent hồ sơ) khi sáng/tối thật sự đổi
-function refreshTheme() {
+export function refreshTheme() {
     const wasLight = document.body.classList.contains('light-mode');
     const isLight = applyTheme();
     if (wasLight !== isLight) window.dispatchEvent(new CustomEvent('themeChanged', { detail: { isLight } }));
