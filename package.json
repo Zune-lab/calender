@@ -6,7 +6,7 @@
     "typecheck": "tsc -p config/tsconfig.json && tsc -p config/tsconfig.tkb.json && tsc -p config/tsconfig.profile.json",
     "check": "npm run typecheck && npm test",
     "build": "node scripts/build-site.js",
-    "dev": "npm run build && python3 -m http.server 8000 -d _site"
+    "dev": "npm run build && node scripts/serve.js"
   },
   "devDependencies": {
     "esbuild": "0.28.2",
