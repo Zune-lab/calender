@@ -3,9 +3,9 @@
 // đều gọi qua hàm RPC (view nằm ở schema `planner` nên không hiện trong danh sách bảng) — xem supabase/planner_series_single_row.sql
 // và supabase/planner_hide_view.sql. plannerPlansRead() dùng chain .select/.eq/.gte như đọc bảng bình thường.
 // Truyền (từ ngày, đến ngày) để DB chỉ bung việc lặp trong khoảng đó (xem supabase/planner_plans_range.sql); bỏ trống = cả cửa sổ mặc định.
-const plannerPlansRead = (/** @type {string=} */ from, /** @type {string=} */ to) => sbClient.rpc('planner_plans', from && to ? { p_from: from, p_to: to } : {});
-const plannerPlanUpdate = (id, patch) => sbClient.rpc('planner_plan_update', { p_id: id, p_patch: patch });
-const plannerPlanDelete = (id) => sbClient.rpc('planner_plan_delete', { p_id: id });
+const plannerPlansRead = (/** @type {string=} */ from: any, /** @type {string=} */ to: any) => sbClient.rpc('planner_plans', from && to ? { p_from: from, p_to: to } : {});
+const plannerPlanUpdate = (id: any, patch: any) => sbClient.rpc('planner_plan_update', { p_id: id, p_patch: patch });
+const plannerPlanDelete = (id: any) => sbClient.rpc('planner_plan_delete', { p_id: id });
 // ===== calendar-4-planner-notify.js =====
 // Phần 4/5 của calendar.js. Nạp SAU calendar-3-personalization.js.
 // Nội dung: hằng số Kế Hoạch Ngày (PLANNER_HOUR_PX, PRIORITY_LEVELS...), đăng ký thông báo
@@ -24,7 +24,7 @@ const PLANNER_SNAP_MIN = 15;      // bước làm tròn khi kéo (phút)
 const PLANNER_MIN_DURATION = 15;  // độ dài tối thiểu 1 khối việc (phút)
 const PLANNER_COLORS = ['#6C9BFF', '#4C7DFF', '#FF7A93', '#F5528C', '#3FC1A9', '#1DA88A', '#FFAE63', '#FF8A3D', '#B18AF5', '#8C5CF2', '#5FCBEB', '#2FA9D6', '#F5CC5C', '#E8A33D', '#8FE3A8', '#E86C6C', '#C9A0FF', '#7FD3C6'];
 // Tên thứ của 1 Date: dayLabelVN() (shared.js) dùng quy ước 2..8 (8 = Chủ Nhật), Date.getDay() là 0..6.
-function plannerDayName(d) { return dayLabelVN(d.getDay() === 0 ? 8 : d.getDay() + 1); }
+function plannerDayName(d: any) { return dayLabelVN(d.getDay() === 0 ? 8 : d.getDay() + 1); }
 
 let plannerWeekStart = plannerGetMonday(new Date());
 let plannerBlocksByDate: any = {};   // { 'YYYY-MM-DD': [ {id,title,start_min,end_min,color} ] }
@@ -90,7 +90,7 @@ function plannerIsStandalone() {
 window.sendTestPush = async function() {
     const out = document.getElementById('planner-push-test-result');
     const btn = document.getElementById('planner-push-test-btn');
-    const say = (m) => { if (out) out.innerText = m; };
+    const say = (m: any) => { if (out) out.innerText = m; };
     if (plannerIsIOS() && !plannerIsStandalone()) {
         say('Trên iPhone: bấm Chia sẻ → "Thêm vào Màn hình chính", rồi mở app TỪ ICON đó (không mở bằng Safari) và bật thông báo ở đó.');
         return;
@@ -111,7 +111,7 @@ window.sendTestPush = async function() {
             say('Máy chủ chưa thấy thiết bị nào của bạn. Tắt rồi bật lại công tắc Thông báo.');
         } else if (data && data.ok) {
             say('Đã gửi. Nếu vài giây sau vẫn không thấy: iPhone Cài đặt → Thông báo → SGU Workspace → bật "Cho phép thông báo".');
-        } else if (data && data.errors && data.errors.some((c) => c === 401 || c === 403)) {
+        } else if (data && data.errors && data.errors.some((c: any) => c === 401 || c === 403)) {
             say('Apple/Google từ chối khoá VAPID (mã ' + data.errors.join(',') + '). Kiểm tra secret VAPID_SUBJECT là email thật và cặp VAPID khớp khoá công khai trong app.');
         } else {
             say('Gửi thất bại' + (data && data.errors ? ' (mã ' + data.errors.join(',') + ')' : '') + '. Thử tắt/bật lại công tắc Thông báo.');
@@ -151,7 +151,7 @@ function plannerWaitForUser(timeoutMs = 10000) {
 // Hiện thông báo: ưu tiên qua Service Worker (bắt buộc trên Android Chrome / PWA iOS — `new Notification()`
 // ném "Illegal constructor" ở đó nên trước đây thông báo cục bộ không bao giờ hiện trên điện thoại),
 // lỗi/không có SW thì rơi về `new Notification()`.
-async function plannerShowNotification(title, options) {
+async function plannerShowNotification(title: any, options: any) {
     try {
         if ('serviceWorker' in navigator) {
             const reg = await navigator.serviceWorker.getRegistration();
@@ -162,7 +162,7 @@ async function plannerShowNotification(title, options) {
     catch (e: any) { console.warn('[PlannerNotif] Không bắn được thông báo:', e.message); return false; }
 }
 
-function plannerUrlBase64ToUint8Array(base64String) {
+function plannerUrlBase64ToUint8Array(base64String: string) {
     const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
     const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
     const rawData = atob(base64);
@@ -249,7 +249,7 @@ function plannerNotifStatusText() {
     return 'Đang tắt.';
 }
 
-function renderPlannerNotifStatus(customMessage?) {
+function renderPlannerNotifStatus(customMessage?: string) {
     const el = document.getElementById('planner-notif-status');
     if (el) el.innerText = customMessage || plannerNotifStatusText();
 }
@@ -373,24 +373,24 @@ function stopPlannerNotifPolling() {
 
 // Tập id "đã báo" lưu localStorage — trước đây có 3 cặp hàm load/save gần như y hệt nhau.
 // keepKey(key, todayStr) quyết định mốc nào còn thuộc HÔM NAY (giữ lại), phần còn lại bị bỏ để không phình mãi.
-function loadIdSet(storageKey) {
+function loadIdSet(storageKey: string) {
     try { return new Set(JSON.parse(lsGet(storageKey) || '[]')); }
     catch (e) { return new Set(); }
 }
-function saveIdSet(storageKey, set, keepKey) {
+function saveIdSet(storageKey: string, set: any, keepKey: (key: any, todayStr: string) => any) {
     const todayStr = fmtLocalDate(new Date());
     if (!lsSet(storageKey, JSON.stringify([...set].filter((k) => keepKey(k, todayStr))))) console.warn('[Notif] Không lưu được mốc đã báo (bộ nhớ đầy/bị chặn).');
 }
-const startsWithToday = (key, todayStr) => key.startsWith(todayStr + '_');
+const startsWithToday = (key: any, todayStr: string) => key.startsWith(todayStr + '_');
 // Mốc báo Hạn có dạng detail_<ngày hạn>_<id>_<lead|due> / plan_<ngày>_<id>_lead: giữ tới khi ngày hạn qua (trước đây key chứa NGÀY HÔM NAY
 // nên mỗi ngày trong cửa sổ báo trước lại bắn thêm 1 lần).
-const notPastDue = (key, todayStr) => { const m = key.match(/_(\d{4}-\d{2}-\d{2})_/); return !m || m[1] >= todayStr; };
+const notPastDue = (key: any, todayStr: string) => { const m = key.match(/_(\d{4}-\d{2}-\d{2})_/); return !m || m[1] >= todayStr; };
 function plannerNotifiedSet() { return loadIdSet(STORAGE_KEYS.plannerNotifiedIds); }
-function plannerSaveNotifiedSet(set) { saveIdSet(STORAGE_KEYS.plannerNotifiedIds, set, startsWithToday); }
+function plannerSaveNotifiedSet(set: any) { saveIdSet(STORAGE_KEYS.plannerNotifiedIds, set, startsWithToday); }
 function plannerAlarmFiredSet() { return loadIdSet(STORAGE_KEYS.plannerAlarmFiredIds); }
-function plannerSaveAlarmFiredSet(set) { saveIdSet(STORAGE_KEYS.plannerAlarmFiredIds, set, startsWithToday); }
+function plannerSaveAlarmFiredSet(set: any) { saveIdSet(STORAGE_KEYS.plannerAlarmFiredIds, set, startsWithToday); }
 function deadlineNotifiedSet() { return loadIdSet(STORAGE_KEYS.deadlineNotifiedIds); }
-function deadlineSaveNotifiedSet(set) { saveIdSet(STORAGE_KEYS.deadlineNotifiedIds, set, notPastDue); }
+function deadlineSaveNotifiedSet(set: any) { saveIdSet(STORAGE_KEYS.deadlineNotifiedIds, set, notPastDue); }
 
 // =========================================
 // CHUÔNG BÁO ĐÚNG GIỜ (giống báo thức/Google Calendar) — TÁCH RIÊNG khỏi thông báo "báo trước
@@ -427,7 +427,7 @@ function playPlannerAlarmSound() {
     });
 }
 
-function plannerClearNotifiedFor(dateStr, id) {
+function plannerClearNotifiedFor(dateStr: string, id: any) {
     const set = plannerNotifiedSet();
     if (set.delete(`${dateStr}_${id}`)) plannerSaveNotifiedSet(set);
     // Dời giờ/hoãn việc phải cho phép CHUÔNG ĐÚNG GIỜ reo lại ở giờ mới (trước đây chỉ xoá mốc "báo
@@ -440,7 +440,7 @@ function plannerClearNotifiedFor(dateStr, id) {
 // Cả hai dùng CHUNG 1 tag (evt_<ngày>_<id>) nên lần sau thay thế lần trước trong khay thông báo thay vì chất đống; cùng tag với
 // push từ server nên máy nào nhận cả hai nguồn vẫn chỉ thấy 1 thông báo. Nếu cả hai mốc cùng đến hạn (mở app trễ) thì chỉ báo mốc
 // mới nhất (đúng giờ) — không báo mốc cũ đã qua.
-async function checkUpcomingPlannerNotifications(data?, todayStr?) {
+async function checkUpcomingPlannerNotifications(data?: any, todayStr?: string) {
     if (!plannerCanNotify()) return;
 
     const now = new Date();
@@ -462,12 +462,12 @@ async function checkUpcomingPlannerNotifications(data?, todayStr?) {
     let changed = false;
 
     // Cùng tag nên đè lên thông báo từ server: phải mang đủ nút "Hoãn" + dữ liệu như sw.js
-    const snoozeOptions = (id) => ({
+    const snoozeOptions = (id: any) => ({
         data: { snooze: { id, date: todayStr }, url: `${location.origin}${location.pathname}?snooze=${encodeURIComponent(id)}&date=${todayStr}` },
         actions: [{ action: 'snooze', title: 'Hoãn 10 phút' }],
     });
 
-    data.forEach(b => {
+    data.forEach((b: any) => {
         if (b.is_done) return; // đã xong thì khỏi báo
         const minsUntil = b.start_min - nowMin;
         const lead = b.notify_lead_min ?? defaultLead; // việc có đặt riêng thì dùng số riêng
@@ -517,7 +517,7 @@ async function checkUpcomingDeadlineNotifications() {
         .not('due_date', 'is', null);
 
     if (!detailsErr && details) {
-        details.forEach(item => {
+        details.forEach((item: any) => {
             const daysUntil = daysBetweenDateStrings(todayStr, item.due_date);
             const leadDays = getPriorityInfo(item.priority).leadDays;
             // 2 mốc / mục: 1 lần khi VÀO cửa sổ báo trước (lead) và 1 lần đúng ngày hạn (due) — không báo lại mỗi ngày.
@@ -540,7 +540,7 @@ async function checkUpcomingDeadlineNotifications() {
     if (changed) deadlineSaveNotifiedSet(notified);
 }
 
-function plannerGetMonday(date) {
+function plannerGetMonday(date: any) {
     const d = new Date(date);
     const day = d.getDay(); // 0=CN ... 6=T7
     const diff = (day === 0 ? -6 : 1 - day);
@@ -549,9 +549,9 @@ function plannerGetMonday(date) {
     return d;
 }
 const plannerFmtHM = fmtMinutesHM; // shared.js
-function plannerIsSameDate(a, b) { return fmtLocalDate(a) === fmtLocalDate(b); }
-function plannerSnap(min) { return Math.round(min / PLANNER_SNAP_MIN) * PLANNER_SNAP_MIN; }
-function plannerPxToMin(px) { return Math.max(0, Math.min(1440, (px / PLANNER_HOUR_PX) * 60)); }
+function plannerIsSameDate(a: any, b: any) { return fmtLocalDate(a) === fmtLocalDate(b); }
+function plannerSnap(min: number) { return Math.round(min / PLANNER_SNAP_MIN) * PLANNER_SNAP_MIN; }
+function plannerPxToMin(px: number) { return Math.max(0, Math.min(1440, (px / PLANNER_HOUR_PX) * 60)); }
 // plannerEscapeText() đã bị xóa (dùng đúng escapeHtml() ở shared.js thay thế) — trước đây file
 // này tự viết lại 1 bản escape HTML riêng (qua trick innerText -> innerHTML) làm CÙNG một việc
 // escapeHtml() đã làm, chỉ khác cách triển khai. 2 bản riêng biệt dễ lệch nhau nếu sau này chỉ

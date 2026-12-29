@@ -82,7 +82,7 @@ async function loadPlannerOverview() {
     if (plansRes.error) {
         console.error('[PlannerOverview] Lỗi tải kế hoạch:', plansRes.error.message);
     } else {
-        (plansRes.data || []).forEach(r => {
+        (plansRes.data || []).forEach((r: any) => {
             if (!plannerOverviewByDate[r.plan_date]) return;
             plannerOverviewByDate[r.plan_date].push({
                 kind: 'plan', id: r.id, title: r.title || '(không tên)',
@@ -93,7 +93,7 @@ async function loadPlannerOverview() {
     if (dueRes.error) {
         console.error('[PlannerOverview] Lỗi tải việc tới hạn:', dueRes.error.message);
     } else {
-        (dueRes.data || []).forEach(it => {
+        (dueRes.data || []).forEach((it: any) => {
             if (!plannerOverviewByDate[it.due_date]) return;
             const info = getPriorityInfo(it.priority);
             plannerOverviewByDate[it.due_date].push({
@@ -105,12 +105,12 @@ async function loadPlannerOverview() {
 
     // Trong 1 ngày: việc chưa xong lên trước, việc đã xong xuống sau, rồi theo giờ bắt đầu
     (Object.values(plannerOverviewByDate) as any[]).forEach(list => {
-        list.sort((a, b) => (a.done - b.done) || (a.sort - b.sort));
+        list.sort((a: any, b: any) => (a.done - b.done) || (a.sort - b.sort));
     });
     renderPlannerOverview(navDir);
 }
 
-function updatePlannerOverviewLabel(dates) {
+function updatePlannerOverviewLabel(dates: any) {
     const label = document.getElementById('planner-week-text');
     if (!label) return;
     const a = dates[0], b = dates[dates.length - 1];
@@ -118,7 +118,7 @@ function updatePlannerOverviewLabel(dates) {
 }
 
 // ---------- Vẽ lưới ----------
-function plannerOverviewChipHtml(it) {
+function plannerOverviewChipHtml(it: any) {
     const icon = it.done
         ? '<i class="fas fa-circle-check pov-ico"></i>'
         : '<i class="far fa-circle pov-ico"></i>';
@@ -127,7 +127,7 @@ function plannerOverviewChipHtml(it) {
         `${icon}<span class="pov-chip-text">${escapeHtml(it.title)}</span></button>`;
 }
 
-function renderPlannerOverview(dir?) {
+function renderPlannerOverview(dir?: number) {
     const grid = document.getElementById('planner-overview-grid');
     if (!grid) return;
     const dates = plannerOverviewDates();
@@ -159,7 +159,7 @@ function renderPlannerOverview(dir?) {
     grid.classList.remove('is-week-loading');
     // Đổi tuần: cả cửa sổ 5 tuần dịch 1 tuần -> các hàng trượt DỌC (tuần sau: từ dưới lên, tuần trước: từ trên xuống), lần lượt từng hàng.
     // Vẽ lại do tick chip/đổi chế độ không truyền `dir` nên không animate.
-    weekSlideIn(grid.querySelectorAll('.pov-week'), dir, { axis: 'y', dist: 12, stagger: 28, duration: 300, scale: 1, step: (el, i) => i });
+    weekSlideIn(grid.querySelectorAll('.pov-week'), dir, { axis: 'y', dist: 12, stagger: 28, duration: 300, scale: 1, step: (el: any, i: number) => i });
 }
 
 // ---------- Tương tác ----------
@@ -190,7 +190,7 @@ function bindPlannerOverviewEvents() {
             return;
         }
         const dateKey = (chip.closest('.pov-day') as HTMLElement).dataset.date;
-        const item = (plannerOverviewByDate[dateKey!] || []).find(x => x.kind === 'plan' && String(x.id) === String(id));
+        const item = (plannerOverviewByDate[dateKey!] || []).find((x: any) => x.kind === 'plan' && String(x.id) === String(id));
         if (!item) { chip.disabled = false; return; }
         const next = !item.done;
         item.done = next;

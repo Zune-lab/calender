@@ -692,7 +692,7 @@ function weekAnimAllowed() {
 
 // targets: NodeList/mảng phần tử. opts: { axis:'x'|'y', dist:px (0 = chỉ mờ dần), stagger:ms mỗi bước,
 // maxSteps, step:(el,i)=>số bước trễ (mặc định theo thứ tự), duration, scale }
-function weekSlideIn(targets: any, dir: number, opts?: any) {
+function weekSlideIn(targets: any, dir: number | undefined, opts?: any) {
     if (!dir || !targets || !weekAnimAllowed()) return;
     const o: any = Object.assign({ axis: 'x', dist: 28, stagger: 28, maxSteps: 8, duration: WEEK_ANIM_MS, scale: 0.98, step: null }, opts);
     (Array.from(targets) as any[]).forEach((el, i) => {

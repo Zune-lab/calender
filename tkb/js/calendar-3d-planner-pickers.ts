@@ -13,7 +13,7 @@ function initPlannerPickers() {
     /** @type {HTMLInputElement | null} */
     let active: any = null;
     let view = new Date();
-    const two = (/** @type {number} */ n) => String(n).padStart(2, '0');
+    const two = (/** @type {number} */ n: number) => String(n).padStart(2, '0');
     const proto = (Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value') as PropertyDescriptor);
     const triggers = new Map();
 
@@ -23,7 +23,7 @@ function initPlannerPickers() {
         triggers.forEach(t => t.setAttribute('aria-expanded', 'false'));
     }
 
-    function label(/** @type {HTMLInputElement} */ input) {
+    function label(/** @type {HTMLInputElement} */ input: any) {
         const v = input.value;
         if (input !== dateIn) return v || '--:--';
         const d = parseLocalDateStr(v);
@@ -32,7 +32,7 @@ function initPlannerPickers() {
         return `${dow}, ${two(d.getDate())}/${two(d.getMonth() + 1)}/${d.getFullYear()}`;
     }
 
-    function pick(/** @type {string} */ value) {
+    function pick(/** @type {string} */ value: any) {
         if (!active) return;
         active.value = value;
         active.dispatchEvent(new Event('change', { bubbles: true }));
@@ -61,7 +61,7 @@ function initPlannerPickers() {
 
     function renderTime() {
         const [h, m] = (active?.value || '08:00').split(':').map(Number);
-        const col = (/** @type {string} */ kind, /** @type {number} */ len, /** @type {number} */ step, /** @type {number} */ cur, /** @type {string} */ name) =>
+        const col = (/** @type {string} */ kind: string, /** @type {number} */ len: number, /** @type {number} */ step: any, /** @type {number} */ cur: any, /** @type {string} */ name: string) =>
             `<div class="pp-col" role="group" aria-label="${name}">${Array.from({ length: len }, (_, i) =>
                 `<button type="button" class="pp-item${i * step === cur ? ' on' : ''}" data-${kind}="${i * step}">${two(i * step)}</button>`).join('')}</div>`;
         panel.innerHTML = `<div class="pp-head"><span>Giờ</span><span>Phút</span></div>
@@ -69,7 +69,7 @@ function initPlannerPickers() {
     }
 
     // Bảng chọn nổi đè lên popup: đặt dưới nút, thiếu chỗ thì lật lên, luôn nằm trong màn hình
-    function place(/** @type {HTMLElement} */ btn) {
+    function place(/** @type {HTMLElement} */ btn: any) {
         const r = btn.getBoundingClientRect(), pad = 8;
         panel.style.width = (active === dateIn ? Math.min(280, innerWidth - 2 * pad) : Math.max(active?.tagName === 'SELECT' ? 210 : 160, r.width)) + 'px';
         const w = panel.offsetWidth, h = panel.offsetHeight;
