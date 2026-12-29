@@ -14,7 +14,7 @@
 - [x] `core/shared.ts`, `core/theme.ts` (một số chỗ còn `any`)
 - [x] `profile/`
 - [x] `home/` (một số biến còn kiểu `any`, siết lại khi bật `strict`)
-- [ ] `tkb/`
+- [ ] `tkb/` (xong các file planner; còn các file `calendar-1` đến `calendar-3`, `6`, `7-wallpaper`)
 - [ ] Bật `strict`
 
 ## Dễ mở rộng và tốc độ

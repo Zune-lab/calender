@@ -34,11 +34,11 @@ async function loadPlannerBlocks() {
         renderPlannerAllDay();
         plannerApplyInitialScroll(false);
     }
-    const hadData = !!cached || (_plannerRenderedKey === key && Object.values(plannerBlocksByDate).some(a => a.length));
+    const hadData = !!cached || (_plannerRenderedKey === key && (Object.values(plannerBlocksByDate) as any[]).some(a => a.length));
 
     // Trong lúc chờ tuần mới, khối việc đang trong suốt (.is-week-loading) -> mạng treo thì phải bỏ chờ, không để "tàng hình" mãi
     let timer = 0;
-    const res = await Promise.race([
+    const res: any = await Promise.race([
         plannerFetchWeek(weekStart),
         new Promise((resolve) => { timer = window.setTimeout(() => resolve({ error: { message: 'Quá thời gian chờ máy chủ' } }), 10000); }),
     ]);
@@ -74,13 +74,13 @@ async function loadPlannerBlocks() {
         if (waitingSwap) { plannerAnimateBlocksIn(_plannerPendingDir); _plannerPendingDir = 0; }
     } else {
         const hint = document.getElementById('planner-empty-hint'); // dữ liệu y hệt: giữ nguyên khối, chỉ chốt gợi ý trống
-        if (hint) hint.classList.toggle('is-hidden', Object.values(plannerBlocksByDate).some(a => a.length));
+        if (hint) hint.classList.toggle('is-hidden', (Object.values(plannerBlocksByDate) as any[]).some(a => a.length));
     }
     plannerApplyInitialScroll(false);
     plannerPrefetchNeighbors();
 }
 
-let plannerAllDayByDate = {}; // { 'YYYY-MM-DD': [ {id, content, type, due_date, priority} ] }
+let plannerAllDayByDate: any = {}; // { 'YYYY-MM-DD': [ {id, content, type, due_date, priority} ] }
 
 function renderPlannerAllDay() {
     const dates = plannerWeekDates();
@@ -133,8 +133,8 @@ function computePlannerDayLayout(blocks) {
 
     // 1) Sắp theo giờ bắt đầu, rồi gom thành từng cụm việc chồng giờ liên tiếp nhau
     const sorted = blocks.slice().sort((a, b) => a.start_min - b.start_min || a.end_min - b.end_min);
-    const groups = [];
-    let group = [];
+    const groups: any[] = [];
+    let group: any[] = [];
     let groupEnd = -Infinity;
     sorted.forEach(b => {
         if (group.length === 0 || b.start_min < groupEnd) {
@@ -151,7 +151,7 @@ function computePlannerDayLayout(blocks) {
     // 2) Trong mỗi cụm, gán cột theo kiểu tham lam: việc nào bắt đầu sau khi 1 cột đã "trống"
     //    (việc trước đó trong cột kết thúc rồi) thì dùng lại cột đó; không thì mở cột mới.
     groups.forEach(g => {
-        const colEnds = []; // giờ kết thúc của việc cuối cùng đang chiếm mỗi cột
+        const colEnds: any[] = []; // giờ kết thúc của việc cuối cùng đang chiếm mỗi cột
         g.forEach(b => {
             let colIndex = colEnds.findIndex(endMin => endMin <= b.start_min);
             if (colIndex === -1) {
@@ -211,7 +211,7 @@ function applyPlannerDayReflow(dateStr, colEl) {
 }
 
 // loading = true: đang chờ dữ liệu tuần mới -> chưa hiện gợi ý "chưa có việc" (tránh nháy sai).
-function renderPlannerBlocks(loading) {
+function renderPlannerBlocks(loading?) {
     if (!loading && typeof plannerPrefetchSeriesInfo === 'function') plannerPrefetchSeriesInfo();
     let totalBlocks = 0;
     for (let i = 0; i < 7; i++) {
@@ -219,7 +219,7 @@ function renderPlannerBlocks(loading) {
         if (!col) continue;
         col.querySelectorAll('.planner-block').forEach(el => el.remove());
         const dateStr = col.dataset.date;
-        const blocks = plannerBlocksByDate[dateStr] || [];
+        const blocks = plannerBlocksByDate[dateStr!] || [];
         totalBlocks += blocks.length;
         blocks.forEach(b => col.appendChild(buildPlannerBlockEl(b, dateStr)));
         applyPlannerDayReflow(dateStr, col);
@@ -248,13 +248,13 @@ function buildPlannerBlockEl(b, dateStr) {
         </div>
         <div class="planner-block-handle bottom" data-handle="bottom"></div>
     `;
-    /** @type {Element} */ (el.querySelector('.planner-block-body')).addEventListener('pointerdown', (e) => onPlannerBlockPointerDown(e, b.id, dateStr, 'move'));
+    (el.querySelector('.planner-block-body') as Element).addEventListener('pointerdown', (e) => onPlannerBlockPointerDown(e, b.id, dateStr, 'move'));
     el.querySelectorAll('.planner-block-handle').forEach(h => {
-        h.addEventListener('pointerdown', (e) => onPlannerBlockPointerDown(e, b.id, dateStr, /** @type {HTMLElement} */ (h).dataset.handle === 'top' ? 'resize-top' : 'resize-bottom'));
+        h.addEventListener('pointerdown', (e) => onPlannerBlockPointerDown(e, b.id, dateStr, (h as HTMLElement).dataset.handle === 'top' ? 'resize-top' : 'resize-bottom'));
     });
     // Nút tick "đã xong": chặn pointerdown nổi bọt lên .planner-block-body (nếu không chặn, bấm vào
     // nút sẽ bị hiểu nhầm thành bắt đầu KÉO/DI CHUYỂN khối, vì body có listener pointerdown riêng).
-    const checkBtn = /** @type {Element} */ (el.querySelector('.planner-block-check'));
+    const checkBtn = (el.querySelector('.planner-block-check') as Element);
     checkBtn.addEventListener('pointerdown', (e) => e.stopPropagation());
     checkBtn.addEventListener('click', (e) => { e.stopPropagation(); togglePlannerBlockDone(b.id, dateStr, checkBtn); });
     return el;

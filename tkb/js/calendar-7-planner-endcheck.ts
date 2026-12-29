@@ -10,7 +10,7 @@ const SNOOZE_DEFAULT = 10;
 
 // Lưu câu trả lời cho 1 việc vừa hết giờ (dùng chung cho hộp thoại và nút trên thông báo)
 async function applyEndCheck(p, act) {
-    let res = { error: null };
+    let res: any = { error: null };
     if (act === 'done') res = await plannerPlanUpdate(p.id, { is_done: true });
     if (act === 'more') {
         const now = new Date();
@@ -53,7 +53,7 @@ async function plannerEndCheck(forced) {
     const act = forced && forced.act;
     if (!currentUser || document.hidden) return false;
     if (endCheckOpen && !act) { // hộp đang hỏi đúng việc này thì coi như đã xử lý, kẻo đóng xong lại hỏi nữa
-        const open = /** @type {HTMLElement} */ (document.querySelector('.endcheck-overlay[data-id]'));
+        const open = (document.querySelector('.endcheck-overlay[data-id]') as HTMLElement);
         return !!forced && open?.dataset.id === forced.id;
     }
     const now = new Date();
@@ -74,7 +74,7 @@ async function plannerEndCheck(forced) {
         // Thông báo cũ: việc đã được kéo giờ rồi thì không cộng thêm lần nữa
         if (act === 'more' && p.plan_date === today && p.end_min > nowMin) return true;
         // Hộp thoại đang hỏi đúng việc này thì đóng lại, vì đã trả lời trên thông báo
-        const open = /** @type {HTMLElement} */ (document.querySelector(`.endcheck-overlay[data-id="${p.id}"]`));
+        const open = (document.querySelector(`.endcheck-overlay[data-id="${p.id}"]`) as HTMLElement);
         if (open) { open.remove(); endCheckOpen = false; }
         if ((act !== 'more' || canExtend(p)) && (await applyEndCheck(p, act))) {
             const done = { done: 'Đã đánh dấu xong', more: `Đã thêm ${EXTEND_MIN} phút`, tomorrow: 'Đã dời sang mai' }[act];
@@ -98,14 +98,14 @@ function showEndCheck(p) {
         <button type="button" data-act="tomorrow">Chưa, dời sang mai</button>
         <button type="button" data-act="skip">Để sau</button>
         <small></small></div>`;
-    /** @type {HTMLElement} */ (box.querySelector('strong')).textContent = p.title || 'Việc chưa đặt tên';
-    if (!canExtend(p)) /** @type {HTMLElement} */ (box.querySelector('[data-act="more"]')).remove();
+    (box.querySelector('strong') as HTMLElement).textContent = p.title || 'Việc chưa đặt tên';
+    if (!canExtend(p)) (box.querySelector('[data-act="more"]') as HTMLElement).remove();
     box.addEventListener('click', async (e) => {
-        const btn = /** @type {HTMLElement} */ (e.target).closest('button');
+        const btn = (e.target as HTMLElement).closest('button');
         if (!btn) return;
         box.querySelectorAll('button').forEach((b) => { b.disabled = true; });
         if (!(await applyEndCheck(p, btn.dataset.act))) {
-            /** @type {HTMLElement} */ (box.querySelector('small')).textContent = 'Chưa lưu được, thử lại nhé.';
+            (box.querySelector('small') as HTMLElement).textContent = 'Chưa lưu được, thử lại nhé.';
             box.querySelectorAll('button').forEach((b) => { b.disabled = false; });
             return;
         }
@@ -131,11 +131,11 @@ async function plannerSnooze(s) {
         <button type="button" data-min="0">Không cần</button>
         <small></small></div>`;
     box.addEventListener('click', async (e) => {
-        const btn = /** @type {HTMLElement} */ (e.target).closest('button');
+        const btn = (e.target as HTMLElement).closest('button');
         if (!btn) return;
         const min = Number(btn.dataset.min);
         if (min && (await plannerSnoozeSave(s, min)).error) {
-            /** @type {HTMLElement} */ (box.querySelector('small')).textContent = 'Chưa lưu được, thử lại nhé.';
+            (box.querySelector('small') as HTMLElement).textContent = 'Chưa lưu được, thử lại nhé.';
             return;
         }
         box.remove();

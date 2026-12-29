@@ -27,10 +27,10 @@ const PLANNER_COLORS = ['#6C9BFF', '#4C7DFF', '#FF7A93', '#F5528C', '#3FC1A9', '
 function plannerDayName(d) { return dayLabelVN(d.getDay() === 0 ? 8 : d.getDay() + 1); }
 
 let plannerWeekStart = plannerGetMonday(new Date());
-let plannerBlocksByDate = {};   // { 'YYYY-MM-DD': [ {id,title,start_min,end_min,color} ] }
-let plannerDrag = null;
-let plannerEditingDraft = null; // { id, dateStr, title, start_min, end_min, color }
-let plannerNowTimer = null;
+let plannerBlocksByDate: any = {};   // { 'YYYY-MM-DD': [ {id,title,start_min,end_min,color} ] }
+let plannerDrag: any = null;
+let plannerEditingDraft: any = null; // { id, dateStr, title, start_min, end_min, color }
+let plannerNowTimer: any = null;
 let plannerNowVisBound = false; // chỉ gắn listener visibilitychange 1 lần
 let plannerBuilt = false;
 
@@ -42,7 +42,7 @@ let plannerBuilt = false;
 // =========================================
 const PLANNER_NOTIF_POLL_MS = 30000;   // tần suất kiểm tra phía client (30s)
 const PLANNER_DEADLINE_POLL_MS = 30 * 60 * 1000; // thông báo theo Hạn (ngày): 30 phút/lần
-let plannerDeadlineTimer = null;
+let plannerDeadlineTimer: any = null;
 
 // MỤC 2: THỜI GIAN BÁO TRƯỚC CHO KẾ HOẠCH — GIỜ CÓ THỂ TỰ TÙY CHỈNH (Cài Đặt Workspace)
 // Trước đây bị cố định cứng "const PLANNER_NOTIF_LEAD_MIN = 5". Giờ đọc từ localStorage, người
@@ -99,7 +99,7 @@ window.sendTestPush = async function() {
         say('Hãy bật công tắc Thông báo ở trên trước.');
         return;
     }
-    if (btn) /** @type {HTMLInputElement} */ (btn).disabled = true;
+    if (btn) (btn as HTMLInputElement).disabled = true;
     say('Đang đăng ký thiết bị và gửi thử...');
     try {
         const ok = await plannerSubscribePush(); // đảm bảo thiết bị này đã nằm trong push_subscriptions
@@ -119,16 +119,16 @@ window.sendTestPush = async function() {
     } catch (e) {
         say('Lỗi: ' + (e.message || e));
     } finally {
-        if (btn) /** @type {HTMLInputElement} */ (btn).disabled = false;
+        if (btn) (btn as HTMLInputElement).disabled = false;
     }
 };
 
 // MỤC 3: 3 MỨC ĐỘ QUAN TRỌNG (PRIORITY_LEVELS + getPriorityInfo) giờ nằm ở shared.js, dùng chung với Dashboard.
-let plannerNotifTimer = null;
+let plannerNotifTimer: any = null;
 // TIẾNG CHUÔNG BÁO ĐÚNG GIỜ (giống báo thức/Google Calendar) — xem chi tiết ở mục "CHUÔNG BÁO
 // ĐÚNG GIỜ" phía dưới. AudioContext phải được tạo/resume trong 1 cử chỉ bấm thật của người
 // dùng thì mới phát được ở lần gọi sau (browser chặn tự phát âm thanh không do người dùng bấm).
-let plannerAlarmAudioCtx = null;
+let plannerAlarmAudioCtx: any = null;
 
 // Khóa công khai VAPID — an toàn khi để lộ ở client (chỉ khóa RIÊNG TƯ mới cần giữ bí mật,
 // khóa đó nằm trong Edge Function secrets, không xuất hiện ở đây).
@@ -199,8 +199,8 @@ async function plannerSubscribePush() {
         const { error } = await sbClient.from('push_subscriptions').upsert({
             user_id: currentUser.id,
             endpoint: json.endpoint,
-            p256dh: /** @type {Record<string, string>} */ (json.keys).p256dh,
-            auth: /** @type {Record<string, string>} */ (json.keys).auth,
+            p256dh: (json.keys as Record<string, string>).p256dh,
+            auth: (json.keys as Record<string, string>).auth,
         }, { onConflict: 'endpoint' });
         if (error) { console.warn('[PlannerPush] Lỗi lưu subscription:', error.message); return false; }
         await plannerPullLeadFromServer();
@@ -249,7 +249,7 @@ function plannerNotifStatusText() {
     return 'Đang tắt.';
 }
 
-function renderPlannerNotifStatus(customMessage) {
+function renderPlannerNotifStatus(customMessage?) {
     const el = document.getElementById('planner-notif-status');
     if (el) el.innerText = customMessage || plannerNotifStatusText();
 }
@@ -260,22 +260,22 @@ function initPlannerNotifications() {
 
     const supported = typeof Notification !== 'undefined';
     if (!supported) {
-        /** @type {HTMLInputElement} */ (toggle).disabled = true;
+        (toggle as HTMLInputElement).disabled = true;
         renderPlannerNotifStatus();
         return;
     }
 
-    /** @type {HTMLInputElement} */ (toggle).checked = plannerNotifEnabled() && Notification.permission === 'granted';
+    (toggle as HTMLInputElement).checked = plannerNotifEnabled() && Notification.permission === 'granted';
     renderPlannerNotifStatus();
 
     toggle.addEventListener('change', async function () {
-        if (/** @type {HTMLInputElement} */ (this).checked) {
+        if ((this as HTMLInputElement).checked) {
             // FIX: nhiều trình duyệt CHẶN hộp thoại xin quyền Notification khi trang đang chạy
             // trong iframe (vd khung xem trước nhúng của VS Code/editor) -> requestPermission()
             // ném lỗi hoặc treo im lặng, khiến toggle bật lên rồi tự bật lại về OFF ngay lập tức,
             // nhìn giống như "không bật được". Bọc try/catch để bắt đúng trường hợp này và báo rõ.
             if (window.self !== window.top) {
-                /** @type {HTMLInputElement} */ (this).checked = false;
+                (this as HTMLInputElement).checked = false;
                 renderPlannerNotifStatus('Không thể xin quyền thông báo trong khung xem trước nhúng (iframe). Hãy mở trang này ở một tab trình duyệt bình thường (không qua VS Code/editor) rồi bật lại.');
                 return;
             }
@@ -297,11 +297,11 @@ function initPlannerNotifications() {
                     // trên Android Chrome/PWA iOS -> rơi vào catch bên dưới và công tắc tự tắt dù đã được cấp quyền.
                     plannerShowNotification('Đã bật thông báo', { body: 'Mình sẽ báo trước ' + getPlannerNotifLeadMin() + ' phút cho việc trong Kế Hoạch Ngày, và báo Hạn cho Ghi chú/Công việc theo mức ưu tiên — kể cả khi bạn tắt trình duyệt.' });
                 } else {
-                    /** @type {HTMLInputElement} */ (this).checked = false;
+                    (this as HTMLInputElement).checked = false;
                     lsSet(STORAGE_KEYS.plannerNotifEnabled, '0');
                 }
             } catch (e) {
-                /** @type {HTMLInputElement} */ (this).checked = false;
+                (this as HTMLInputElement).checked = false;
                 lsSet(STORAGE_KEYS.plannerNotifEnabled, '0');
                 renderPlannerNotifStatus('Không xin được quyền thông báo: ' + e.message + ' (thử mở trang ở tab trình duyệt bình thường thay vì khung xem trước nhúng)');
                 return;
@@ -440,7 +440,7 @@ function plannerClearNotifiedFor(dateStr, id) {
 // Cả hai dùng CHUNG 1 tag (evt_<ngày>_<id>) nên lần sau thay thế lần trước trong khay thông báo thay vì chất đống; cùng tag với
 // push từ server nên máy nào nhận cả hai nguồn vẫn chỉ thấy 1 thông báo. Nếu cả hai mốc cùng đến hạn (mở app trễ) thì chỉ báo mốc
 // mới nhất (đúng giờ) — không báo mốc cũ đã qua.
-async function checkUpcomingPlannerNotifications(data, todayStr) {
+async function checkUpcomingPlannerNotifications(data?, todayStr?) {
     if (!plannerCanNotify()) return;
 
     const now = new Date();
@@ -559,7 +559,7 @@ function plannerPxToMin(px) { return Math.max(0, Math.min(1440, (px / PLANNER_HO
 // trước đó). shared.js được nạp TRƯỚC mọi file calendar-*.js trong calendar.html nên escapeHtml()
 // luôn có sẵn ở đây.
 function plannerWeekDates() {
-    const arr = [];
+    const arr: any[] = [];
     for (let i = 0; i < 7; i++) {
         const d = new Date(plannerWeekStart);
         d.setDate(d.getDate() + i);

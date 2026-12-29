@@ -47,7 +47,7 @@ function initDayPlanner() {
             // Bấm vào 1 thẻ "cả ngày" bất kỳ -> tick Hoàn thành (dùng lại đúng markTaskDone()
             // đã có ở calendar-2-timetable-modal.js), rồi tải lại dải này để thẻ biến mất ngay.
             alldayRow.addEventListener('click', async (e) => {
-                const chip = /** @type {HTMLButtonElement} */ (/** @type {Element} */ (e.target).closest('.planner-allday-chip'));
+                const chip = ((e.target as Element).closest('.planner-allday-chip') as HTMLButtonElement);
                 if (!chip || chip.disabled) return;
                 const id = chip.dataset.id; // giữ nguyên chuỗi (parseInt làm hỏng id dạng UUID)
                 if (!id) return;
@@ -65,12 +65,12 @@ function initDayPlanner() {
         const durWrap = document.getElementById('planner-editor-dur');
         if (durWrap) {
             durWrap.addEventListener('click', (e) => {
-                const btn = /** @type {HTMLButtonElement} */ (/** @type {Element} */ (e.target).closest('button[data-min]'));
+                const btn = ((e.target as Element).closest('button[data-min]') as HTMLButtonElement);
                 if (!btn) return;
-                const st = plannerParseHM(/** @type {HTMLInputElement} */ (document.getElementById('planner-editor-start')).value);
+                const st = plannerParseHM((document.getElementById('planner-editor-start') as HTMLInputElement).value);
                 if (st === null) return;
                 const end = Math.min(1440, st + parseInt(btn.dataset.min ?? '', 10));
-                /** @type {HTMLInputElement} */ (document.getElementById('planner-editor-end')).value = plannerFmtHM(end);
+                (document.getElementById('planner-editor-end') as HTMLInputElement).value = plannerFmtHM(end);
                 durWrap.querySelectorAll('button').forEach(b => b.classList.toggle('active', b === btn));
             });
         }
@@ -79,7 +79,7 @@ function initDayPlanner() {
         const repeatWrap = document.getElementById('planner-editor-repeat');
         if (repeatWrap) {
             repeatWrap.addEventListener('click', (e) => {
-                const btn = /** @type {HTMLElement | null} */ (/** @type {Element} */ (e.target).closest('button'));
+                const btn = ((e.target as Element).closest('button') as HTMLElement | null);
                 if (!btn) return;
                 if (btn.id === 'planner-repeat-summary') { // việc thuộc chuỗi: bấm "Đổi" để bung các nút chọn kiểu lặp
                     repeatWrap.classList.remove('is-collapsed');
@@ -140,7 +140,7 @@ function plannerScrollToMinute(min, opts) {
     const body = wrapper ? wrapper.querySelector('.planner-grid-body') : null;
     if (!wrapper || !body || !wrapper.clientHeight) return;
     const head = wrapper.querySelector('.planner-sticky-head');
-    const headH = head ? /** @type {HTMLElement} */ (head).offsetHeight : 0;
+    const headH = head ? (head as HTMLElement).offsetHeight : 0;
     // Mốc 0 giờ nằm ở ĐẦU CỘT NGÀY (.planner-day-col), không phải đầu .planner-grid-body (body còn padding-top 14px
     // phía trên) -> đo theo cột thì "bây giờ" mới trúng đúng giờ thay vì lệch ~14px.
     const track = wrapper.querySelector('.planner-day-col') || body;
@@ -150,7 +150,7 @@ function plannerScrollToMinute(min, opts) {
     const visBottom = wrapper.scrollTop + wrapper.clientHeight;
     if (opts.ifHidden && y >= visTop && y + PLANNER_HOUR_PX * 0.5 <= visBottom) return;
     /** @type {ScrollToOptions} */
-    const target = { top: Math.max(0, y - headH - PLANNER_HOUR_PX * 1.5), behavior: opts.smooth ? 'smooth' : 'auto' };
+    const target: any = { top: Math.max(0, y - headH - PLANNER_HOUR_PX * 1.5), behavior: opts.smooth ? 'smooth' : 'auto' };
     // Cuộn NGANG phải đi CHUNG 1 lệnh scrollTo với cuộn dọc: 2 lệnh scrollTo smooth liên tiếp trên cùng 1 khung thì lệnh sau
     // HUỶ hoạt ảnh của lệnh trước -> trước đây cuộn dọc tới "bây giờ" bị dừng giữa chừng, không tới đúng giờ.
     if (opts.dateStr !== undefined) target.left = plannerDayColumnLeft(opts.dateStr);
@@ -175,7 +175,7 @@ function plannerDayColumnLeft(dateStr) {
     if (!wrapper || !wrapper.clientWidth) return 0;
     let left = 0;
     if (dateStr) {
-        const col = /** @type {HTMLElement|null} */ (wrapper.querySelector(`.planner-day-col[data-date="${dateStr}"]`));
+        const col = (wrapper.querySelector(`.planner-day-col[data-date="${dateStr}"]`) as HTMLElement|null);
         if (col) {
             const hours = document.getElementById('planner-hours-col');
             const hoursW = hours ? hours.offsetWidth : 0;
@@ -247,8 +247,8 @@ function updatePlannerWeekHeader() {
         const col = document.getElementById(`planner-col-${i}`);
         if (!cell || !col) return;
         const isToday = plannerIsSameDate(d, today);
-        /** @type {HTMLElement} */ (cell.querySelector('.dh-name')).innerText = plannerDayName(d);
-        /** @type {HTMLElement} */ (cell.querySelector('.dh-date')).innerText = fmtDM(d);
+        (cell.querySelector('.dh-name') as HTMLElement).innerText = plannerDayName(d);
+        (cell.querySelector('.dh-date') as HTMLElement).innerText = fmtDM(d);
         cell.classList.toggle('is-today', isToday);
         col.classList.toggle('is-today-col', isToday);
         col.dataset.date = fmtLocalDate(d);
@@ -304,7 +304,7 @@ async function plannerPrefetchCurrentWeek() {
     const key = plannerWeekKey(weekStart);
     if (_plannerWeekCache.has(key)) return;
     try {
-        const res = await plannerFetchWeek(weekStart);
+        const res: any = await plannerFetchWeek(weekStart);
         if (!res.error && !res.dueErr && !_plannerWeekCache.has(key)) plannerRememberWeek(key, res.blocks, res.allDay);
     } catch (e) { /* lỗi thì thôi: mở tab vẫn tải như bình thường */ }
 }
@@ -353,7 +353,7 @@ function plannerPrefetchNeighbors() {
             const key = plannerWeekKey(ws);
             if (_plannerWeekCache.has(key)) continue;
             try {
-                const res = await plannerFetchWeek(ws);
+                const res: any = await plannerFetchWeek(ws);
                 if (!res.error && !res.dueErr && !_plannerWeekCache.has(key)) plannerRememberWeek(key, res.blocks, res.allDay);
             } catch (e) { /* tải sẵn là phần thưởng thêm, lỗi thì bỏ qua */ }
         }

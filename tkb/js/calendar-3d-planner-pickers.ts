@@ -2,7 +2,7 @@
 // Input gốc vẫn giữ (chỉ ẩn) nên code đọc/ghi .value cũ không cần sửa.
 function initPlannerPickers() {
     const ids = ['planner-editor-date', 'planner-editor-start', 'planner-editor-end'];
-    const inputs = ids.map(id => /** @type {HTMLInputElement | null} */ (document.getElementById(id)));
+    const inputs = ids.map(id => (document.getElementById(id) as HTMLInputElement | null));
     const [dateIn, startIn, endIn] = inputs;
     if (!dateIn || !startIn || !endIn || dateIn.dataset.ppInit) return;
     dateIn.dataset.ppInit = '1';
@@ -11,10 +11,10 @@ function initPlannerPickers() {
     panel.className = 'pp-panel';
     panel.hidden = true;
     /** @type {HTMLInputElement | null} */
-    let active = null;
+    let active: any = null;
     let view = new Date();
     const two = (/** @type {number} */ n) => String(n).padStart(2, '0');
-    const proto = /** @type {PropertyDescriptor} */ (Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value'));
+    const proto = (Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value') as PropertyDescriptor);
     const triggers = new Map();
 
     function close() {
@@ -79,7 +79,7 @@ function initPlannerPickers() {
     }
 
     inputs.forEach(node => {
-        const input = /** @type {HTMLInputElement} */ (node);
+        const input = (node as HTMLInputElement);
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = input.className + ' pp-trigger';
@@ -114,7 +114,7 @@ function initPlannerPickers() {
             } else renderTime();
             place(btn);
             panel.querySelectorAll('.pp-col').forEach(c => {
-                const on = /** @type {HTMLElement | null} */ (c.querySelector('.on'));
+                const on = (c.querySelector('.on') as HTMLElement | null);
                 if (on) c.scrollTop = on.offsetTop - (c.clientHeight - on.offsetHeight) / 2;
             });
         });
@@ -122,7 +122,7 @@ function initPlannerPickers() {
 
     panel.addEventListener('click', e => {
         e.stopPropagation();
-        const b = /** @type {HTMLButtonElement | null} */ (/** @type {Element} */ (e.target).closest('button'));
+        const b = ((e.target as Element).closest('button') as HTMLButtonElement | null);
         if (!b || !active) return;
         const { nav, date, h, m, opt } = b.dataset;
         if (opt !== undefined) { pick(opt); close(); }
@@ -138,7 +138,7 @@ function initPlannerPickers() {
 
     // Hai ô <select> của popup (nhắc trước, số tuần lặp): cùng kiểu danh sách nổi
     ['planner-editor-remind', 'planner-repeat-weeks'].forEach(id => {
-        const sel = /** @type {HTMLSelectElement | null} */ (document.getElementById(id));
+        const sel = (document.getElementById(id) as HTMLSelectElement | null);
         if (!sel) return;
         const btn = document.createElement('button');
         btn.type = 'button';
@@ -148,7 +148,7 @@ function initPlannerPickers() {
         sel.style.display = 'none';
         triggers.set(sel, btn);
         const sync = () => { btn.textContent = sel.selectedOptions[0]?.textContent || ''; };
-        const sp = /** @type {PropertyDescriptor} */ (Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value'));
+        const sp = (Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value') as PropertyDescriptor);
         Object.defineProperty(sel, 'value', {
             configurable: true,
             get: () => sp.get?.call(sel),
@@ -158,9 +158,9 @@ function initPlannerPickers() {
         sync();
         btn.addEventListener('click', e => {
             e.preventDefault(); // nút nằm trong <label>
-            if (active === /** @type {any} */ (sel)) { close(); return; }
+            if (active === (sel as any)) { close(); return; }
             close();
-            active = /** @type {any} */ (sel);
+            active = (sel as any);
             btn.setAttribute('aria-expanded', 'true');
             panel.replaceChildren(...[...sel.options].map(o => {
                 const item = document.createElement('button');
@@ -178,10 +178,10 @@ function initPlannerPickers() {
 
     // Bấm chỗ khác, cuộn popup hoặc đổi cỡ màn hình thì thu bảng lại
     document.addEventListener('pointerdown', e => {
-        const t = /** @type {Node} */ (e.target);
+        const t = (e.target as Node);
         if (!panel.hidden && !panel.contains(t) && ![...triggers.values()].some(b => b.contains(t))) close();
     }, true);
-    document.addEventListener('scroll', e => { if (!panel.hidden && !panel.contains(/** @type {Node} */ (e.target))) close(); }, true);
+    document.addEventListener('scroll', e => { if (!panel.hidden && !panel.contains((e.target as Node))) close(); }, true);
     window.addEventListener('resize', close);
 
     // Đóng popup hoặc mở việc khác thì thu bảng chọn lại

@@ -15,13 +15,13 @@ let plannerViewMode = (function () {
     try { return lsGet(STORAGE_KEYS.plannerViewMode) === 'overview' ? 'overview' : 'grid'; }
     catch (e) { return 'grid'; }
 })();
-let plannerOverviewByDate = {}; // { 'YYYY-MM-DD': [ {kind:'plan'|'due', id, title, color, done, sort} ] }
+let plannerOverviewByDate: any = {}; // { 'YYYY-MM-DD': [ {kind:'plan'|'due', id, title, color, done, sort} ] }
 let plannerOverviewBound = false;
 
 function plannerOverviewDates() {
     const start = new Date(plannerWeekStart);
     start.setHours(0, 0, 0, 0);
-    const arr = [];
+    const arr: any[] = [];
     for (let i = 0; i < PLANNER_OVERVIEW_WEEKS * 7; i++) {
         const d = new Date(start);
         d.setDate(d.getDate() + i);
@@ -104,7 +104,7 @@ async function loadPlannerOverview() {
     }
 
     // Trong 1 ngày: việc chưa xong lên trước, việc đã xong xuống sau, rồi theo giờ bắt đầu
-    Object.values(plannerOverviewByDate).forEach(list => {
+    (Object.values(plannerOverviewByDate) as any[]).forEach(list => {
         list.sort((a, b) => (a.done - b.done) || (a.sort - b.sort));
     });
     renderPlannerOverview(navDir);
@@ -127,7 +127,7 @@ function plannerOverviewChipHtml(it) {
         `${icon}<span class="pov-chip-text">${escapeHtml(it.title)}</span></button>`;
 }
 
-function renderPlannerOverview(dir) {
+function renderPlannerOverview(dir?) {
     const grid = document.getElementById('planner-overview-grid');
     if (!grid) return;
     const dates = plannerOverviewDates();
@@ -171,14 +171,14 @@ function bindPlannerOverviewEvents() {
 
     grid.addEventListener('click', async (e) => {
         // Bấm số ngày hoặc "+N" -> nhảy sang lưới giờ của đúng tuần đó
-        const jump = /** @type {HTMLButtonElement} */ (/** @type {Element} */ (e.target).closest('.pov-daynum, .pov-more'));
+        const jump = ((e.target as Element).closest('.pov-daynum, .pov-more') as HTMLButtonElement);
         if (jump) {
             plannerWeekStart = plannerGetMonday(parseLocalDateStr(jump.dataset.date) || new Date());
             setPlannerViewMode('grid');
             return;
         }
         // Bấm chip -> đổi trạng thái xong (kế hoạch) / hoàn thành (việc có hạn)
-        const chip = /** @type {HTMLButtonElement} */ (/** @type {Element} */ (e.target).closest('.pov-chip'));
+        const chip = ((e.target as Element).closest('.pov-chip') as HTMLButtonElement);
         if (!chip || chip.disabled) return;
         const id = chip.dataset.id; // giữ nguyên chuỗi (parseInt làm hỏng id dạng UUID)
         if (!id) return;
@@ -189,8 +189,8 @@ function bindPlannerOverviewEvents() {
             loadPlannerOverview();
             return;
         }
-        const dateKey = /** @type {HTMLElement} */ (chip.closest('.pov-day')).dataset.date;
-        const item = (plannerOverviewByDate[dateKey] || []).find(x => x.kind === 'plan' && String(x.id) === String(id));
+        const dateKey = (chip.closest('.pov-day') as HTMLElement).dataset.date;
+        const item = (plannerOverviewByDate[dateKey!] || []).find(x => x.kind === 'plan' && String(x.id) === String(id));
         if (!item) { chip.disabled = false; return; }
         const next = !item.done;
         item.done = next;
@@ -207,7 +207,7 @@ function bindPlannerOverviewEvents() {
 function plannerApplyViewHint() {
     const hint = document.querySelector('.planner-header-text p');
     if (!hint) return;
-    /** @type {HTMLElement} */ (hint).innerText = plannerViewMode === 'overview'
+    (hint as HTMLElement).innerText = plannerViewMode === 'overview'
         ? 'Bấm chip để tick xong — bấm số ngày để mở lưới giờ của tuần đó'
         : 'Kéo trên lưới để tạo việc — kéo dời (kể cả sang ngày khác) hoặc co giãn để chỉnh giờ';
 }
@@ -219,7 +219,7 @@ function applyPlannerViewMode() {
     if (wrapper) wrapper.style.display = plannerViewMode === 'overview' ? 'none' : '';
     if (overview) overview.style.display = plannerViewMode === 'overview' ? 'flex' : 'none';
     document.querySelectorAll('.planner-view-btn').forEach(b => {
-        b.classList.toggle('active', /** @type {HTMLElement} */ (b).dataset.mode === plannerViewMode);
+        b.classList.toggle('active', (b as HTMLElement).dataset.mode === plannerViewMode);
     });
     plannerApplyViewHint();
 }

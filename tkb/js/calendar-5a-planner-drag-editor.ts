@@ -5,7 +5,7 @@
 // ---- Tự cuộn khung khi kéo gần sát mép (trên/dưới/trái/phải) ----
 const PLANNER_EDGE_ZONE = 46;      // px tính từ mép khung, vào vùng này là bắt đầu tự cuộn
 const PLANNER_MAX_SCROLL_SPD = 16; // tốc độ cuộn tối đa (px/khung hình)
-let plannerAutoScrollVX = 0, plannerAutoScrollVY = 0, plannerAutoScrollRAF = null;
+let plannerAutoScrollVX = 0, plannerAutoScrollVY = 0, plannerAutoScrollRAF: any = null;
 
 function plannerUpdateAutoScroll(clientX, clientY) {
     const wrapper = document.getElementById('planner-wrapper');
@@ -15,7 +15,7 @@ function plannerUpdateAutoScroll(clientX, clientY) {
     const hours = document.getElementById('planner-hours-col');
     const head = wrapper.querySelector('.planner-sticky-head');
     const left = rect.left + (hours ? hours.offsetWidth : 0);
-    const top = rect.top + (head ? /** @type {HTMLElement} */ (head).offsetHeight : 0);
+    const top = rect.top + (head ? (head as HTMLElement).offsetHeight : 0);
 
     let vy = 0;
     if (clientY < top + PLANNER_EDGE_ZONE) {
@@ -66,7 +66,7 @@ document.addEventListener('scroll', () => { if (!plannerDrag) plannerLastScrollA
 
 // Giữ 1 việc -> việc đó "mở khoá" vài giây: lưới đứng yên, kéo/co giãn thoải mái không cần giữ lại.
 const PLANNER_ARM_MS = 4000;
-let plannerArmedId = null, plannerArmTimer = null, plannerDisarmedAt = -1;
+let plannerArmedId = null, plannerArmTimer: any = null, plannerDisarmedAt = -1;
 function plannerArm(id) {
     plannerDisarm();
     plannerArmedId = id;
@@ -80,7 +80,7 @@ function plannerDisarm() {
 }
 // Chạm ra ngoài việc đang mở khoá -> khoá lại ngay (để cuộn tiếp, khỏi chờ hết giờ)
 document.addEventListener('pointerdown', (e) => {
-    if (plannerArmedId !== null && !/** @type {Element} */ (e.target).closest('.planner-block.is-armed')) { plannerDisarmedAt = e.timeStamp; plannerDisarm(); }
+    if (plannerArmedId !== null && !(e.target as Element).closest('.planner-block.is-armed')) { plannerDisarmedAt = e.timeStamp; plannerDisarm(); }
 }, true);
 
 // onHold: giữ đủ lâu -> bắt đầu kéo. onTap(upEvent): chạm nhẹ. Vuốt (hoặc trình duyệt nhận là cuộn) -> không làm gì.
@@ -109,9 +109,9 @@ function plannerTouchHold(e, onHold, onTap) {
     document.addEventListener('scroll', off, true);
 }
 // Đang kéo thì chặn cuộn. Phải gắn sẵn với passive:false trước khi ngón tay chạm thì iOS Safari mới cho chặn.
-document.addEventListener('touchmove', (e) => { const onArmed = plannerArmedId !== null && /** @type {Element} */ (e.target).closest?.('.planner-block.is-armed');
+document.addEventListener('touchmove', (e) => { const onArmed = plannerArmedId !== null && (e.target as Element).closest?.('.planner-block.is-armed');
     if ((plannerDrag || onArmed) && e.cancelable) e.preventDefault(); }, { passive: false });
-document.addEventListener('contextmenu', (e) => { if (/** @type {Element} */ (e.target).closest('#planner-week-tracks')) e.preventDefault(); });
+document.addEventListener('contextmenu', (e) => { if ((e.target as Element).closest('#planner-week-tracks')) e.preventDefault(); });
 
 // ---- Tạo khối mới: chuột thì kéo trên cột trống; cảm ứng thì chạm 1 lần (giữ/vuốt chỉ để di chuyển lưới) ----
 function plannerTouchTap(up, col) {
@@ -207,7 +207,7 @@ function onPlannerTracksPointerUp(e) {
 }
 
 // ---- Kéo dời / co giãn khối đã có (kéo dọc = đổi giờ, kéo ngang khi "move" = đổi sang ngày khác) ----
-function onPlannerBlockPointerDown(e, blockId, dateStr, mode, held) {
+function onPlannerBlockPointerDown(e, blockId, dateStr, mode, held?) {
     e.stopPropagation();
     const block = (plannerBlocksByDate[dateStr] || []).find(b => b.id === blockId);
     if (!block) return;
@@ -335,7 +335,7 @@ async function onPlannerBlockPointerUp(e) {
     renderPlannerBlocks();
 
     // Cờ push_notified do trigger trong DB tự reset khi đổi giờ/ngày; ở đây chỉ xoá mốc "đã báo/đã reo" cục bộ.
-    const updatePayload = { start_min: start, end_min: end };
+    const updatePayload: any = { start_min: start, end_min: end };
     if (dateChanged) updatePayload.plan_date = finalDateStr;
     plannerClearNotifiedFor(dateStr, blockId);
 

@@ -23,15 +23,15 @@
     "../tkb/js/calendar-2-timetable.js",
     "../tkb/js/calendar-2b-subject-modal.js",
     "../tkb/js/calendar-3-personalization.js",
-    "../tkb/js/calendar-3d-planner-pickers.js",
-    "../tkb/js/calendar-4-planner-notify.js",
-    "../tkb/js/calendar-5-planner-ui.js",
-    "../tkb/js/calendar-5-planner-blocks.js",
-    "../tkb/js/calendar-5a-planner-drag-editor.js",
-    "../tkb/js/calendar-5a2-planner-editor.js",
-    "../tkb/js/calendar-5b-planner-overview.js",
+    "../tkb/js/calendar-3d-planner-pickers.ts",
+    "../tkb/js/calendar-4-planner-notify.ts",
+    "../tkb/js/calendar-5-planner-ui.ts",
+    "../tkb/js/calendar-5-planner-blocks.ts",
+    "../tkb/js/calendar-5a-planner-drag-editor.ts",
+    "../tkb/js/calendar-5a2-planner-editor.ts",
+    "../tkb/js/calendar-5b-planner-overview.ts",
     "../tkb/js/calendar-6-export-capture.js",
     "../tkb/js/calendar-7-wallpaper.js",
-    "../tkb/js/calendar-7-planner-endcheck.js"
+    "../tkb/js/calendar-7-planner-endcheck.ts"
   ]
 }

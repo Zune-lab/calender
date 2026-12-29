@@ -3,7 +3,7 @@
 // Tách ra từ calendar-5a-planner-drag-editor.js, nạp NGAY SAU file đó.
 
 // ---- Mốc nhắc thêm (bảng planner_extra_remind) ----
-const plannerExtraBoxes = () => /** @type {HTMLInputElement[]} */ ([...document.querySelectorAll('#planner-editor-extra input')]);
+const plannerExtraBoxes = () => ([...document.querySelectorAll('#planner-editor-extra input')] as HTMLInputElement[]);
 
 // draft.extraLoaded: chỉ ghi khi đã đọc được (hoặc việc mới) để không xoá nhầm mốc đã lưu
 // null = đọc lỗi (khác với [] = không có mốc nào)
@@ -36,7 +36,7 @@ async function plannerSaveExtra(refId, mins) {
 }
 
 // ---- Popover đặt tên / chỉnh sửa / xóa ----
-function openPlannerEditor(block, e) {
+function openPlannerEditor(block, e?) {
     plannerEditingDraft = block;
 
     const editor = byId('planner-editor');
@@ -49,17 +49,17 @@ function openPlannerEditor(block, e) {
     const colorsWrap = byId('planner-editor-colors');
 
     if (dateInput) {
-        /** @type {HTMLInputElement} */ (dateInput).value = block.dateStr;
+        (dateInput as HTMLInputElement).value = block.dateStr;
         // Việc đã có nằm ở ngày cũ: bỏ min để còn hiển thị được ngày gốc (kiểm tra lại lúc Lưu)
         if (block.id && plannerIsPastDate(block.dateStr)) dateInput.removeAttribute('min');
-        else /** @type {HTMLInputElement} */ (dateInput).min = fmtLocalDate(new Date());
+        else (dateInput as HTMLInputElement).min = fmtLocalDate(new Date());
     }
     document.querySelectorAll('#planner-editor-dur button').forEach(b => b.classList.remove('active'));
-    /** @type {HTMLInputElement} */ (startInput).value = plannerFmtHM(block.start_min);
-    /** @type {HTMLInputElement} */ (endInput).value = plannerFmtHM(block.end_min);
-    /** @type {HTMLInputElement} */ (titleInput).value = block.title || '';
+    (startInput as HTMLInputElement).value = plannerFmtHM(block.start_min);
+    (endInput as HTMLInputElement).value = plannerFmtHM(block.end_min);
+    (titleInput as HTMLInputElement).value = block.title || '';
     deleteBtn.style.display = block.id ? 'flex' : 'none';
-    /** @type {HTMLSelectElement} */ (document.getElementById('planner-editor-remind')).value = String(block.notify_lead_min ?? '');
+    (document.getElementById('planner-editor-remind') as HTMLSelectElement).value = String(block.notify_lead_min ?? '');
     plannerLoadExtra(block);
 
     // Lặp lại: hiện cho việc mới và việc đơn lẻ; việc đã thuộc 1 chuỗi thì hiện ô "áp dụng cho các lần lặp sau"
@@ -72,15 +72,15 @@ function openPlannerEditor(block, e) {
     const repeatSummary = document.getElementById('planner-repeat-summary');
     if (repeatSummary) repeatSummary.hidden = true;
     if (seriesApply) seriesApply.hidden = !(block.id && block.series_id);
-    /** @type {HTMLInputElement} */ (document.getElementById('planner-apply-series')).checked = false;
-    document.querySelectorAll('#planner-repeat-mode button').forEach(b => b.classList.toggle('active', /** @type {HTMLElement} */ (b).dataset.mode === 'none'));
+    (document.getElementById('planner-apply-series') as HTMLInputElement).checked = false;
+    document.querySelectorAll('#planner-repeat-mode button').forEach(b => b.classList.toggle('active', (b as HTMLElement).dataset.mode === 'none'));
     document.querySelectorAll('#planner-repeat-days button').forEach(b => b.classList.remove('active'));
     plannerSyncRepeatUi('none');
     const repeatHint = document.getElementById('planner-repeat-hint');
     if (repeatHint) repeatHint.hidden = true;
-    const weeksSel = /** @type {HTMLSelectElement | null} */ (document.getElementById('planner-repeat-weeks'));
+    const weeksSel = (document.getElementById('planner-repeat-weeks') as HTMLSelectElement | null);
     if (weeksSel) { const keepOpt = weeksSel.querySelector('option[value="keep"]'); if (keepOpt) keepOpt.remove(); weeksSel.value = '4'; }
-    const changeBtn = /** @type {HTMLButtonElement | null} */ (repeatSummary);
+    const changeBtn = (repeatSummary as HTMLButtonElement | null);
     if (changeBtn) changeBtn.disabled = false;
     if (isSeriesBlock) {
         // Giữ chỗ dòng tóm tắt ngay khi mở popup để không bị hiện trễ / giật khi chờ tải luật lặp
@@ -111,7 +111,7 @@ function openPlannerEditor(block, e) {
     }
 
     colorsWrap.querySelectorAll('.planner-color-swatch').forEach(sw => {
-        sw.classList.toggle('active', /** @type {HTMLElement} */ (sw).dataset.color?.toLowerCase() === (block.color || '').toLowerCase());
+        sw.classList.toggle('active', (sw as HTMLElement).dataset.color?.toLowerCase() === (block.color || '').toLowerCase());
     });
 
     // MỤC 3: hiện đúng mức ưu tiên đã lưu (mặc định "Bình thường" nếu là việc mới/chưa từng set)
@@ -119,7 +119,7 @@ function openPlannerEditor(block, e) {
     if (priorityWrap) {
         const targetPriority = block.priority || 'normal';
         priorityWrap.querySelectorAll('.priority-btn').forEach(btn => {
-            btn.classList.toggle('active', /** @type {HTMLElement} */ (btn).dataset.priority === targetPriority);
+            btn.classList.toggle('active', (btn as HTMLElement).dataset.priority === targetPriority);
         });
     }
 
@@ -130,7 +130,7 @@ function openPlannerEditor(block, e) {
     // Mỗi lần mở: gọn lại và cuộn về đầu, không giữ trạng thái của việc trước
     byId('planner-editor-more').removeAttribute('open');
     byId('planner-editor-extra').removeAttribute('open');
-    /** @type {HTMLElement} */ (editor.querySelector('.planner-editor-body')).scrollTop = 0;
+    (editor.querySelector('.planner-editor-body') as HTMLElement).scrollTop = 0;
 
     // Đo kích thước THẬT của popup sau khi hiện ra (khác nhau giữa desktop 250px và mobile tới 280px),
     // thay vì đoán cứng 250x300 -> tránh popup (và hàng chọn màu bên trong) bị tràn ra ngoài màn hình.
@@ -157,10 +157,10 @@ function openPlannerEditor(block, e) {
     const cRect = plannerViewportRect();
 
     const pad = 12;
-    const popW = /** @type {HTMLElement} */ (inner).offsetWidth || 250;
+    const popW = (inner as HTMLElement).offsetWidth || 250;
     // Giới hạn chiều cao theo khung thật (popup dài hơn thì CUỘN được bên trong) RỒI mới đo, để kẹp vị trí đúng với chiều cao cuối cùng.
-    /** @type {HTMLElement} */ (inner).style.maxHeight = plannerEditorMaxHeight(cRect, pad) + 'px';
-    const popH = /** @type {HTMLElement} */ (inner).offsetHeight || 300;
+    (inner as HTMLElement).style.maxHeight = plannerEditorMaxHeight(cRect, pad) + 'px';
+    const popH = (inner as HTMLElement).offsetHeight || 300;
     const clientX = (e && e.clientX) || (cRect.left + cRect.width / 2);
     const clientY = (e && e.clientY) || (cRect.top + cRect.height / 2);
 
@@ -191,8 +191,8 @@ function openPlannerEditor(block, e) {
     }
     x = Math.max(pad, Math.min(cRect.width - popW - pad, x));
     y = Math.max(pad, Math.min(cRect.height - popH - pad, y));
-    /** @type {HTMLElement} */ (inner).style.left = x + 'px';
-    /** @type {HTMLElement} */ (inner).style.top = y + 'px';
+    (inner as HTMLElement).style.left = x + 'px';
+    (inner as HTMLElement).style.top = y + 'px';
 
     setTimeout(() => titleInput.focus(), 60);
     setTimeout(() => document.addEventListener('pointerdown', onOutsidePlannerEditorClick), 0);
@@ -211,7 +211,7 @@ function plannerEditorMaxHeight(cRect, pad) {
 // Gọi mỗi khi nội dung popup đổi chiều cao SAU khi đã mở (bung/thu ô lặp, chọn "Theo thứ"...): cập nhật max-height và kéo popup
 // lên nếu phần dưới đang tràn ra ngoài khung (bottom-sheet tự mọc lên trên nên không cần).
 function plannerFitEditor() {
-    const inner = /** @type {HTMLElement | null} */ (document.querySelector('#planner-editor .planner-editor-inner'));
+    const inner = (document.querySelector('#planner-editor .planner-editor-inner') as HTMLElement | null);
     if (!inner) return;
     const cRect = plannerViewportRect();
     const pad = 12;
@@ -227,7 +227,7 @@ function plannerSyncRepeatUi(mode) {
     if (days) days.hidden = mode !== 'weekly';
     if (weeks) weeks.hidden = mode === 'none';
     if (mode === 'weekly' && days && !days.querySelector('button.active')) {
-        const d = parseLocalDateStr(/** @type {HTMLInputElement} */ (document.getElementById('planner-editor-date')).value) || new Date();
+        const d = parseLocalDateStr((document.getElementById('planner-editor-date') as HTMLInputElement).value) || new Date();
         const btn = days.querySelector(`button[data-dow="${d.getDay() === 0 ? 7 : d.getDay()}"]`);
         if (btn) btn.classList.add('active');
     }
@@ -239,10 +239,10 @@ function plannerSyncRepeatUi(mode) {
 function plannerRepeatDatesFor(startStr) {
     const none = { dates: [startStr], rule: null, until: null };
     const modeBtn = document.querySelector('#planner-repeat-mode button.active');
-    const mode = modeBtn ? /** @type {HTMLElement} */ (modeBtn).dataset.mode : 'none';
+    const mode = modeBtn ? (modeBtn as HTMLElement).dataset.mode : 'none';
     if (mode === 'none') return none;
-    const weekdays = [...document.querySelectorAll('#planner-repeat-days button.active')].map(b => Number(/** @type {HTMLElement} */ (b).dataset.dow));
-    const weeksVal = /** @type {HTMLSelectElement} */ (document.getElementById('planner-repeat-weeks')).value;
+    const weekdays = [...document.querySelectorAll('#planner-repeat-days button.active')].map(b => Number((b as HTMLElement).dataset.dow));
+    const weeksVal = (document.getElementById('planner-repeat-weeks') as HTMLSelectElement).value;
     const rule = formatRepeatRule(mode, weekdays);
     if (!rule || (mode === 'weekly' && !weekdays.length)) return none;
     if (weeksVal === 'keep' && plannerRepeatSnapshot && plannerRepeatSnapshot.endDate) {
@@ -266,7 +266,7 @@ function plannerRepeatDatesFor(startStr) {
 // ô này thành lần đầu của chuỗi MỚI với luật / số tuần mới (số tuần đếm từ ô này). "Không lặp" = từ ô này chỉ còn 1 việc đơn lẻ.
 // ---------------------------------------------------------
 /** @type {{ mode: string, days: string, weeks: string, endDate: string | null } | null} */
-let plannerRepeatSnapshot = null; // luật của chuỗi lúc mở popup (để biết người dùng có đổi gì không); null = không phải việc thuộc chuỗi
+let plannerRepeatSnapshot: any = null; // luật của chuỗi lúc mở popup (để biết người dùng có đổi gì không); null = không phải việc thuộc chuỗi
 /** @type {Map<string, { repeat_rule: string, end_date: string | null }>} */
 const _plannerSeriesInfoCache = new Map();
 
@@ -286,7 +286,7 @@ async function plannerLoadSeriesInfo(seriesId) {
 
 // Tải sẵn luật của các chuỗi đang hiện trên lưới (1 truy vấn) -> mở popup là có ngay
 async function plannerPrefetchSeriesInfo() {
-    const ids = [...new Set(Object.values(plannerBlocksByDate).flat().map(b => b.series_id))]
+    const ids = [...new Set((Object.values(plannerBlocksByDate) as any[]).flat().map(b => b.series_id))]
         .filter(id => id && !_plannerSeriesInfoCache.has(id));
     if (!ids.length) return;
     try {
@@ -298,11 +298,11 @@ async function plannerPrefetchSeriesInfo() {
 // Điền ô Lặp lại theo luật hiện tại của chuỗi và ghi nhớ làm mốc so sánh. Trả false nếu luật không đọc được.
 function plannerApplySeriesRepeatUi(info) {
     const rule = parseRepeatRule(info.repeat_rule);
-    const sel = /** @type {HTMLSelectElement | null} */ (document.getElementById('planner-repeat-weeks'));
+    const sel = (document.getElementById('planner-repeat-weeks') as HTMLSelectElement | null);
     if (!rule || !sel) return false;
     const days = rule.mode === 'weekly' ? rule.weekdays : [];
-    document.querySelectorAll('#planner-repeat-mode button').forEach(b => b.classList.toggle('active', /** @type {HTMLElement} */ (b).dataset.mode === rule.mode));
-    document.querySelectorAll('#planner-repeat-days button').forEach(b => b.classList.toggle('active', days.includes(Number(/** @type {HTMLElement} */ (b).dataset.dow))));
+    document.querySelectorAll('#planner-repeat-mode button').forEach(b => b.classList.toggle('active', (b as HTMLElement).dataset.mode === rule.mode));
+    document.querySelectorAll('#planner-repeat-days button').forEach(b => b.classList.toggle('active', days.includes(Number((b as HTMLElement).dataset.dow))));
     plannerSyncRepeatUi(rule.mode);
     const old = sel.querySelector('option[value="keep"]');
     if (old) old.remove();
@@ -333,7 +333,7 @@ function plannerSyncSeriesApply() {
     const d = plannerEditingDraft;
     if (!apply || !d || !(d.id && d.series_id)) return;
     apply.hidden = plannerSeriesRepeatChanged();
-    if (apply.hidden) /** @type {HTMLInputElement} */ (document.getElementById('planner-apply-series')).checked = false;
+    if (apply.hidden) (document.getElementById('planner-apply-series') as HTMLInputElement).checked = false;
 }
 
 // Người dùng có đổi kiểu lặp (chế độ / các thứ / số tuần) so với luật lúc mở popup không?
@@ -341,9 +341,9 @@ function plannerSeriesRepeatChanged() {
     const snap = plannerRepeatSnapshot;
     if (!snap) return false;
     const modeBtn = document.querySelector('#planner-repeat-mode button.active');
-    const mode = modeBtn ? /** @type {HTMLElement} */ (modeBtn).dataset.mode : 'none';
-    const days = [...document.querySelectorAll('#planner-repeat-days button.active')].map(b => Number(/** @type {HTMLElement} */ (b).dataset.dow)).sort((a, b) => a - b).join(',');
-    const weeks = /** @type {HTMLSelectElement} */ (document.getElementById('planner-repeat-weeks')).value;
+    const mode = modeBtn ? (modeBtn as HTMLElement).dataset.mode : 'none';
+    const days = [...document.querySelectorAll('#planner-repeat-days button.active')].map(b => Number((b as HTMLElement).dataset.dow)).sort((a, b) => a - b).join(',');
+    const weeks = (document.getElementById('planner-repeat-weeks') as HTMLSelectElement).value;
     if (mode !== snap.mode) return true;
     if (mode === 'none') return false;
     return (mode === 'weekly' && days !== snap.days) || weeks !== snap.weeks;
@@ -382,7 +382,7 @@ async function plannerReSeries(draft, newDate, fields, rep) {
 }
 
 async function plannerInsertSeries(seriesId, startStr, rule, until, fields) {
-    const res = await sbClient.from('plan_series').insert([{
+    const res: any = await sbClient.from('plan_series').insert([{
         id: seriesId, user_id: currentUser.id, title: fields.title, start_min: fields.start, end_min: fields.end,
         color: fields.color, priority: fields.priority, notify_lead_min: fields.notify_lead_min, start_date: startStr, end_date: until, repeat_rule: rule
     }]);
@@ -438,25 +438,25 @@ async function savePlannerEditor() {
     const priorityWrap = document.getElementById('planner-editor-priority');
     const activeSwatch = colorsWrap.querySelector('.planner-color-swatch.active');
     const activePriorityBtn = priorityWrap ? priorityWrap.querySelector('.priority-btn.active') : null;
-    const title = /** @type {HTMLInputElement} */ (titleInput).value.trim();
-    const color = activeSwatch ? /** @type {HTMLElement} */ (activeSwatch).dataset.color : plannerEditingDraft.color;
-    const priority = activePriorityBtn ? /** @type {HTMLElement} */ (activePriorityBtn).dataset.priority : (plannerEditingDraft.priority || 'normal');
+    const title = (titleInput as HTMLInputElement).value.trim();
+    const color = activeSwatch ? (activeSwatch as HTMLElement).dataset.color : plannerEditingDraft.color;
+    const priority = activePriorityBtn ? (activePriorityBtn as HTMLElement).dataset.priority : (plannerEditingDraft.priority || 'normal');
     const draft = plannerEditingDraft;
-    const remindVal = /** @type {HTMLSelectElement} */ (document.getElementById('planner-editor-remind')).value;
+    const remindVal = (document.getElementById('planner-editor-remind') as HTMLSelectElement).value;
     const notify_lead_min = remindVal === '' ? null : Number(remindVal); // null = theo cài đặt chung
     const remindChanged = notify_lead_min !== (draft.notify_lead_min ?? null);
     // Đọc trước khi đóng popup; null = chưa đọc được mốc cũ -> không ghi đè
     let extra = draft.extraLoaded ? plannerExtraBoxes().filter((b) => b.checked).map((b) => Number(b.value)) : null;
     const extraChanged = !!extra && String(extra) !== String(draft.extraMins);
     const dateInput = document.getElementById('planner-editor-date');
-    const newDate = (dateInput && /^\d{4}-\d{2}-\d{2}$/.test(/** @type {HTMLInputElement} */ (dateInput).value)) ? /** @type {HTMLInputElement} */ (dateInput).value : draft.dateStr;
+    const newDate = (dateInput && /^\d{4}-\d{2}-\d{2}$/.test((dateInput as HTMLInputElement).value)) ? (dateInput as HTMLInputElement).value : draft.dateStr;
     const dateChanged = newDate !== draft.dateStr;
 
     if (dateChanged && plannerIsPastDate(newDate)) {
         // Ngày cũ -> trả ô ngày về giá trị hợp lệ, nháy đỏ, GIỮ popup mở để người dùng chọn lại
         const safeDate = draft.id ? draft.dateStr : fmtLocalDate(new Date());
         if (dateInput) {
-            /** @type {HTMLInputElement} */ (dateInput).value = safeDate;
+            (dateInput as HTMLInputElement).value = safeDate;
             dateInput.classList.add('is-invalid');
             setTimeout(() => dateInput.classList.remove('is-invalid'), 900);
             dateInput.title = 'Không thể chuyển việc về ngày đã qua';
@@ -465,8 +465,8 @@ async function savePlannerEditor() {
     }
 
     // Đọc giờ người dùng tự gõ — nếu bỏ trống hoặc sai thì giữ nguyên giờ cũ của khối
-    let start = plannerParseHM(/** @type {HTMLInputElement} */ (startInput).value);
-    let end = plannerParseHM(/** @type {HTMLInputElement} */ (endInput).value);
+    let start = plannerParseHM((startInput as HTMLInputElement).value);
+    let end = plannerParseHM((endInput as HTMLInputElement).value);
     if (start === null) start = draft.start_min;
     if (end === null) end = draft.end_min;
     start = Math.max(0, Math.min(1439, start));
@@ -477,7 +477,7 @@ async function savePlannerEditor() {
     const seriesRepeat = (draft.id && draft.series_id && plannerSeriesRepeatChanged()) ? plannerRepeatDatesFor(newDate) : null;
 
     // Chụp các ô còn lại TRƯỚC khi đóng popup: trong lúc đang lưu, người dùng có thể mở việc khác và popup bị đặt lại
-    const applySeries = /** @type {HTMLInputElement} */ (document.getElementById('planner-apply-series')).checked;
+    const applySeries = (document.getElementById('planner-apply-series') as HTMLInputElement).checked;
     const convertRepeat = (draft.id && !draft.series_id) ? plannerRepeatDatesFor(newDate) : null;
 
     closePlannerEditor();
@@ -492,7 +492,7 @@ async function savePlannerEditor() {
             if (plannerBlocksByDate[newDate]) plannerBlocksByDate[newDate].push(local);
         }
         renderPlannerBlocks();
-        const updatePayload = { title, color, start_min: start, end_min: end, priority, notify_lead_min };
+        const updatePayload: any = { title, color, start_min: start, end_min: end, priority, notify_lead_min };
         if (dateChanged) updatePayload.plan_date = newDate;
         const { error } = await plannerPlanUpdate(draft.id, updatePayload);
         if (error) {
@@ -587,7 +587,7 @@ async function deletePlannerEditorBlock() {
     const id = plannerEditingDraft.id;
     const dateStr = plannerEditingDraft.dateStr;
     const seriesId = plannerEditingDraft.series_id;
-    const deleteFollowing = !!seriesId && /** @type {HTMLInputElement} */ (document.getElementById('planner-apply-series')).checked;
+    const deleteFollowing = !!seriesId && (document.getElementById('planner-apply-series') as HTMLInputElement).checked;
     closePlannerEditor();
 
     if (deleteFollowing) { // xoá việc này + mọi lần lặp sau nó (các lần đã qua giữ nguyên làm lịch sử)
