@@ -16,7 +16,7 @@
     "../core/globals.d.ts",
     "../core/supabase-config.js",
     "../core/shared.js",
-    "../core/bg-sync.js",
+    "../core/bg-sync.ts",
     "../home/index.js",
     "../home/index-shell.js",
     "../home/index-hero.js",

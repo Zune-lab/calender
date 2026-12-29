@@ -28,6 +28,13 @@ for (const entry of ENTRIES) {
     fs.cpSync(path.join(root, entry), path.join(out, entry), { recursive: true, filter: (src) => !src.endsWith('.d.ts') });
 }
 
+// 0) File .ts -> .js cùng tên (chỉ bỏ kiểu; kiểm tra kiểu là việc của `npm run typecheck`). HTML vẫn trỏ tới .js.
+for (const file of walk(out)) {
+    if (!file.endsWith('.ts')) continue;
+    fs.writeFileSync(file.replace(/\.ts$/, '.js'), esbuild.transformSync(fs.readFileSync(file, 'utf8'), { loader: 'ts', target: 'es2022' }).code);
+    fs.rmSync(file);
+}
+
 // 1) Minify JS/CSS của app. Không đụng vendor/ (đã .min). Script thường (không module) nên esbuild
 //    KHÔNG đổi tên biến/hàm cấp cao nhất -> các file dùng chung global scope và onclick="..." trong HTML vẫn chạy.
 let before = 0;

@@ -16,7 +16,7 @@
     "../core/globals.d.ts",
     "../core/supabase-config.js",
     "../core/shared.js",
-    "../core/bg-sync.js",
+    "../core/bg-sync.ts",
     "../tkb/js/calendar-1-core.js",
     "../tkb/js/calendar-1b-tabs-week.js",
     "../tkb/js/calendar-2-timetable.js",

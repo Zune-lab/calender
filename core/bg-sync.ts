@@ -1,4 +1,3 @@
-// @ts-check
 // =========================================================================
 // NGUỒN DUY NHẤT xử lý ẢNH NỀN TUỲ CHỈNH cho cả 3 trang (Dashboard / TKB / Hồ Sơ).
 // -------------------------------------------------------------------------
@@ -25,7 +24,7 @@
     let cachedIsLightBg = false; // mặc định coi ảnh là TỐI cho tới khi đo được (an toàn hơn: chữ
                                   // sáng + bg-scrim tối vốn là hành vi cũ, ít rủi ro hơn nếu đo lỗi)
 
-    function notifyChange(active, isLightBg) {
+    function notifyChange(active: boolean, isLightBg?: boolean) {
         cachedIsLightBg = !!active && !!isLightBg;
         window.dispatchEvent(new CustomEvent('customBackgroundChange', { detail: { active: !!active, isLightBg: cachedIsLightBg } }));
     }
@@ -81,12 +80,12 @@
     // ---------------------------------------------------------
     // Trả về {r, g, b, luminance} trung bình (bỏ điểm trong suốt) hoặc null nếu không đọc được.
     // topFraction (0-1) chỉ lấy dải TRÊN CÙNG của ảnh (vd header nằm đè lên).
-    function computeImageStats(img, topFraction) {
+    function computeImageStats(img: HTMLImageElement, topFraction?: number): { r: number; g: number; b: number; luminance: number } | null {
         try {
             const w = 24, h = 24;
             const canvas = document.createElement('canvas');
             canvas.width = w; canvas.height = h;
-            const ctx = /** @type {CanvasRenderingContext2D} */ (canvas.getContext('2d'));
+            const ctx = canvas.getContext('2d') as CanvasRenderingContext2D;
             if (topFraction && topFraction < 1) {
                 ctx.drawImage(img, 0, 0, img.naturalWidth, Math.max(1, img.naturalHeight * topFraction), 0, 0, w, h);
             } else {
@@ -113,9 +112,9 @@
     // đo thất bại vì bất kỳ lý do gì, coi như "không xác định" -> mặc định là ảnh tối (an toàn).
     // Nhớ kết quả đo của ảnh ĐANG DÙNG: mỗi lần đổi theme có nhiều nơi cùng đo lại, mỗi lần đo là giải mã nguyên ảnh nền
     // -> bấm đổi liên tục thì hàng loạt bản ảnh lớn nằm trong bộ nhớ cùng lúc (điện thoại dễ sập trang).
-    let measuredUrl = null;
+    let measuredUrl: string | null = null;
     const measured = new Map(); // topFraction -> Promise kết quả
-    function measureImage(url, topFraction) {
+    function measureImage(url: string, topFraction?: number) {
         if (url !== measuredUrl) { measuredUrl = url; measured.clear(); }
         let result = measured.get(topFraction);
         if (!result) {
@@ -126,11 +125,11 @@
         return result;
     }
     function decodeAndMeasure(url, topFraction) {
-        return new Promise((resolve) => {
+        return new Promise<{ r: number; g: number; b: number; luminance: number } | null>((resolve) => {
             const img = new Image();
             img.crossOrigin = 'anonymous';
             let done = false;
-            let timer = null;
+            let timer: ReturnType<typeof setTimeout> | undefined;
             const finish = (val) => { if (!done) { done = true; clearTimeout(timer); resolve(val); } };
             img.onload = () => finish(computeImageStats(img, topFraction));
             img.onerror = () => finish(null);
@@ -149,10 +148,10 @@
 
     // Preload ảnh trước khi gán vào body, tránh khoảng trống/vênh lúc ảnh còn đang tải.
     function preloadThenApply(url, seq) {
-        return new Promise((/** @type {(value?: unknown) => void} */ resolve) => {
+        return new Promise<void>((resolve) => {
             const img = new Image();
             let finished = false;
-            let timer = null;
+            let timer: ReturnType<typeof setTimeout> | undefined;
             const done = () => {
                 if (finished) return; // trước đây timeout 2s vẫn chạy lại lần 2 sau khi ảnh đã tải xong
                 finished = true;
@@ -232,33 +231,33 @@
         if (!input) return;
 
         input.addEventListener('change', function (e) {
-            const file = /** @type {HTMLInputElement} */ (e.target).files?.[0];
+            const file = (e.target as HTMLInputElement).files?.[0];
             if (!file) return;
 
             if (file.type && !file.type.startsWith('image/')) {
                 notify("File này không phải ảnh. Hãy chọn ảnh JPG/PNG/WebP nhé!", "Sai định dạng");
-                /** @type {HTMLInputElement} */ (this).value = '';
+                (this as HTMLInputElement).value = '';
                 return;
             }
             // Ảnh được NÉN lại trước khi lưu nên cho phép file gốc lớn hơn trước (3.5MB). Vẫn chặn
             // file quá nặng để tránh treo trình duyệt lúc giải mã.
             if (file.size > 15 * 1024 * 1024) {
                 notify("Ảnh quá lớn (trên 15MB). Vui lòng chọn ảnh nhẹ hơn nhé.", "Quá tải dung lượng");
-                /** @type {HTMLInputElement} */ (this).value = '';
+                (this as HTMLInputElement).value = '';
                 return;
             }
 
             const input = this;
             const reader = new FileReader();
-            reader.onerror = () => { notify("Không đọc được file ảnh này. Hãy thử ảnh khác.", "Lỗi đọc ảnh"); /** @type {HTMLInputElement} */ (input).value = ''; };
+            reader.onerror = () => { notify("Không đọc được file ảnh này. Hãy thử ảnh khác.", "Lỗi đọc ảnh"); (input as HTMLInputElement).value = ''; };
             reader.onload = function (event) {
-                compressImageDataUrl(/** @type {string} */ (event.target?.result)).then((dataUri) => {
+                compressImageDataUrl(event.target?.result as string).then((dataUri) => {
                     try {
                         window.setCustomBackground(dataUri);
                     } catch (err) {
                         notify("Bộ nhớ tạm của trình duyệt đã đầy. Bạn hãy dùng ảnh nhẹ hơn hoặc sử dụng dán Link URL nhé!", "Lỗi bộ nhớ");
                     }
-                    /** @type {HTMLInputElement} */ (input).value = ''; // chọn lại ĐÚNG file đó lần sau vẫn kích hoạt 'change' (trước đây bị bỏ qua)
+                    (input as HTMLInputElement).value = ''; // chọn lại ĐÚNG file đó lần sau vẫn kích hoạt 'change' (trước đây bị bỏ qua)
                 });
             };
             reader.readAsDataURL(file);
@@ -279,7 +278,7 @@
                     const h = Math.max(1, Math.round(img.naturalHeight * scale));
                     const canvas = document.createElement('canvas');
                     canvas.width = w; canvas.height = h;
-                    const ctx = /** @type {CanvasRenderingContext2D} */ (canvas.getContext('2d'));
+                    const ctx = canvas.getContext('2d') as CanvasRenderingContext2D;
                     ctx.fillStyle = '#000';                 // JPEG không có nền trong suốt
                     ctx.fillRect(0, 0, w, h);
                     ctx.drawImage(img, 0, 0, w, h);
@@ -296,7 +295,7 @@
     window.applyBgFromUrlInput = function (inputId) {
         const input = document.getElementById(inputId);
         if (!input) return;
-        const url = /** @type {HTMLInputElement} */ (input).value.trim();
+        const url = (input as HTMLInputElement).value.trim();
         if (!url) return;
         if (!isSafeImageSrc(url)) {
             notify("Link ảnh phải bắt đầu bằng http:// hoặc https://", "Link không hợp lệ");

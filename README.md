@@ -29,6 +29,8 @@ tests/     # npm test
 supabase/  # SQL + Edge Functions;   mobile/  # bản Android / iOS
 ```
 
+Chạy thử trên máy: `npm run dev` rồi mở http://localhost:8000 (có file `.ts` nên không mở thẳng từ mã nguồn được; sửa code xong chạy lại lệnh).
+
 Các file JS của mỗi trang là **script thường (không phải module)** dùng chung 1 global scope, nên **thứ tự thẻ `<script>`
 trong HTML là thứ tự nạp** và phải giữ nguyên (tên có hậu tố `1`, `1b`, `2`, `2b`... đã xếp theo đúng thứ tự đó).
 Khi tách thêm file: cắt tại ranh giới giữa các khối cấp cao nhất, thêm vào HTML đúng vị trí, rồi thêm vào `config/tsconfig*.json`.
