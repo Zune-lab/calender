@@ -212,6 +212,7 @@ function applyPlannerDayReflow(dateStr, colEl) {
 
 // loading = true: đang chờ dữ liệu tuần mới -> chưa hiện gợi ý "chưa có việc" (tránh nháy sai).
 function renderPlannerBlocks(loading) {
+    if (!loading && typeof plannerPrefetchSeriesInfo === 'function') plannerPrefetchSeriesInfo();
     let totalBlocks = 0;
     for (let i = 0; i < 7; i++) {
         const col = document.getElementById(`planner-col-${i}`);

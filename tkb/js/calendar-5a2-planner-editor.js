@@ -80,10 +80,22 @@ function openPlannerEditor(block, e) {
     if (repeatHint) repeatHint.hidden = true;
     const weeksSel = /** @type {HTMLSelectElement | null} */ (document.getElementById('planner-repeat-weeks'));
     if (weeksSel) { const keepOpt = weeksSel.querySelector('option[value="keep"]'); if (keepOpt) keepOpt.remove(); weeksSel.value = '4'; }
+    const changeBtn = /** @type {HTMLButtonElement | null} */ (repeatSummary);
+    if (changeBtn) changeBtn.disabled = false;
     if (isSeriesBlock) {
+        // Giữ chỗ dòng tóm tắt ngay khi mở popup để không bị hiện trễ / giật khi chờ tải luật lặp
+        const text = document.getElementById('planner-repeat-summary-text');
+        if (repeatBox && changeBtn && text) {
+            text.textContent = '↻ Việc lặp…';
+            changeBtn.disabled = true;
+            changeBtn.hidden = false;
+            repeatBox.hidden = false;
+            repeatBox.classList.add('is-collapsed');
+        }
         plannerLoadSeriesInfo(block.series_id).then(info => {
-            if (plannerEditingDraft !== block || !info) return; // đã đóng/mở việc khác, hoặc không đọc được luật -> giữ nguyên (ẩn ô lặp)
-            if (plannerApplySeriesRepeatUi(info) && repeatBox) {
+            if (plannerEditingDraft !== block) return; // đã đóng/mở việc khác
+            if (info && plannerApplySeriesRepeatUi(info) && repeatBox) {
+                if (changeBtn) changeBtn.disabled = false;
                 repeatBox.hidden = false;
                 if (repeatHint) repeatHint.hidden = false;
                 // Gọn: chỉ 1 dòng tóm tắt luật hiện tại + nút "Đổi"; bấm vào mới bung các nút chọn kiểu lặp
@@ -94,7 +106,7 @@ function openPlannerEditor(block, e) {
                     repeatBox.classList.add('is-collapsed');
                 }
                 plannerFitEditor();
-            }
+            } else if (repeatBox) repeatBox.hidden = true; // không đọc được luật -> ẩn như cũ
         });
     }
 
@@ -270,6 +282,17 @@ async function plannerLoadSeriesInfo(seriesId) {
     } catch (e) {
         return null;
     }
+}
+
+// Tải sẵn luật của các chuỗi đang hiện trên lưới (1 truy vấn) -> mở popup là có ngay
+async function plannerPrefetchSeriesInfo() {
+    const ids = [...new Set(Object.values(plannerBlocksByDate).flat().map(b => b.series_id))]
+        .filter(id => id && !_plannerSeriesInfoCache.has(id));
+    if (!ids.length) return;
+    try {
+        const { data } = await sbClient.from('plan_series').select('id, repeat_rule, end_date').in('id', ids);
+        (data || []).forEach(r => _plannerSeriesInfoCache.set(r.id, { repeat_rule: r.repeat_rule, end_date: r.end_date }));
+    } catch (e) { /* mất mạng: lúc mở popup sẽ thử lại */ }
 }
 
 // Điền ô Lặp lại theo luật hiện tại của chuỗi và ghi nhớ làm mốc so sánh. Trả false nếu luật không đọc được.
