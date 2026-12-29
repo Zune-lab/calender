@@ -71,7 +71,7 @@ function initPlannerPickers() {
     // Bảng chọn nổi đè lên popup: đặt dưới nút, thiếu chỗ thì lật lên, luôn nằm trong màn hình
     function place(/** @type {HTMLElement} */ btn) {
         const r = btn.getBoundingClientRect(), pad = 8;
-        panel.style.width = (active === dateIn ? Math.min(280, innerWidth - 2 * pad) : Math.max(160, r.width)) + 'px';
+        panel.style.width = (active === dateIn ? Math.min(280, innerWidth - 2 * pad) : Math.max(active?.tagName === 'SELECT' ? 210 : 160, r.width)) + 'px';
         const w = panel.offsetWidth, h = panel.offsetHeight;
         const top = r.bottom + 6 + h <= innerHeight - pad || r.top - 6 - h < pad ? r.bottom + 6 : r.top - 6 - h;
         panel.style.left = Math.max(pad, Math.min(innerWidth - w - pad, r.left + (r.width - w) / 2)) + 'px';
@@ -124,8 +124,9 @@ function initPlannerPickers() {
         e.stopPropagation();
         const b = /** @type {HTMLButtonElement | null} */ (/** @type {Element} */ (e.target).closest('button'));
         if (!b || !active) return;
-        const { nav, date, h, m } = b.dataset;
-        if (nav) { view.setMonth(view.getMonth() + Number(nav)); renderDate(); }
+        const { nav, date, h, m, opt } = b.dataset;
+        if (opt !== undefined) { pick(opt); close(); }
+        else if (nav) { view.setMonth(view.getMonth() + Number(nav)); renderDate(); }
         else if (date) { pick(date); close(); }
         else {
             const [oh, om] = (active.value || '08:00').split(':');
@@ -133,6 +134,46 @@ function initPlannerPickers() {
             if (m !== undefined) close(); // chọn phút là xong
             else b.parentElement?.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
         }
+    });
+
+    // Hai ô <select> của popup (nhắc trước, số tuần lặp): cùng kiểu danh sách nổi
+    ['planner-editor-remind', 'planner-repeat-weeks'].forEach(id => {
+        const sel = /** @type {HTMLSelectElement | null} */ (document.getElementById(id));
+        if (!sel) return;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = sel.className + ' pp-trigger pp-select';
+        btn.setAttribute('aria-expanded', 'false');
+        sel.after(btn);
+        sel.style.display = 'none';
+        triggers.set(sel, btn);
+        const sync = () => { btn.textContent = sel.selectedOptions[0]?.textContent || ''; };
+        const sp = /** @type {PropertyDescriptor} */ (Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value'));
+        Object.defineProperty(sel, 'value', {
+            configurable: true,
+            get: () => sp.get?.call(sel),
+            set: v => { sp.set?.call(sel, v); sync(); }
+        });
+        new MutationObserver(sync).observe(sel, { childList: true, subtree: true, characterData: true });
+        sync();
+        btn.addEventListener('click', e => {
+            e.preventDefault(); // nút nằm trong <label>
+            if (active === /** @type {any} */ (sel)) { close(); return; }
+            close();
+            active = /** @type {any} */ (sel);
+            btn.setAttribute('aria-expanded', 'true');
+            panel.replaceChildren(...[...sel.options].map(o => {
+                const item = document.createElement('button');
+                item.type = 'button';
+                item.className = 'pp-item pp-option' + (o.selected ? ' on' : '');
+                item.dataset.opt = o.value;
+                item.textContent = o.textContent;
+                return item;
+            }));
+            document.getElementById('planner-editor')?.appendChild(panel);
+            panel.hidden = false;
+            place(btn);
+        });
     });
 
     // Bấm chỗ khác, cuộn popup hoặc đổi cỡ màn hình thì thu bảng lại

@@ -25,6 +25,7 @@
     "../tkb/js/calendar-3d-planner-pickers.js",
     "../tkb/js/calendar-4-planner-notify.js",
     "../tkb/js/calendar-5-planner-ui.js",
+    "../tkb/js/calendar-5-planner-blocks.js",
     "../tkb/js/calendar-5a-planner-drag-editor.js",
     "../tkb/js/calendar-5a2-planner-editor.js",
     "../tkb/js/calendar-5b-planner-overview.js",

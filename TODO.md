@@ -15,5 +15,6 @@
 - [ ] Bật `strict`
 
 ## Dễ mở rộng và tốc độ
-- [ ] Tách `core/shared.js` và `calendar-5-planner-ui.js`
+- [x] Tách `calendar-5-planner-ui.js`
+- [ ] Tách `core/shared.js`
 - [ ] Đo thời gian mở trang rồi tối ưu chỗ chậm

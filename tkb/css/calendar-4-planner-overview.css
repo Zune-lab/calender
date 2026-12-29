@@ -133,3 +133,7 @@ body.light-mode .pov-chip { color: #1a1a1a; background: color-mix(in srgb, var(-
 body.light-mode .pp-panel { background: #fff; border-color: rgba(0,0,0,0.1); box-shadow: 0 16px 36px rgba(0,0,0,0.15); }
 body.light-mode .pp-item:hover { background: rgba(0,0,0,0.06); }
 body.light-mode .pp-item.on, body.light-mode .pp-panel .cdp-day.cdp-selected { color: #fff; }
+.pp-panel:has(.pp-option) { max-height: 260px; overflow-y: auto; overscroll-behavior: contain; }
+.pp-item.pp-option { text-align: left; padding: 0 10px; flex-shrink: 0; }
+.pp-select { text-align: left; }
+body.light-mode .pp-item.on, body.light-mode .pp-item.on:hover, .pp-item.on:hover { background: var(--accent, var(--blue)); }
