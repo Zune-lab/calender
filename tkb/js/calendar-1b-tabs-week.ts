@@ -16,9 +16,9 @@ window.toggleProfileDropdown = function(e) {
     const arrow = container.querySelector('.select-arrow');
     if (arrow) {
         if (!dropdown.classList.contains('hidden-dropdown')) {
-            /** @type {HTMLElement} */ (arrow).style.transform = 'rotate(180deg)';
+            (arrow as HTMLElement).style.transform = 'rotate(180deg)';
         } else {
-            /** @type {HTMLElement} */ (arrow).style.transform = 'none';
+            (arrow as HTMLElement).style.transform = 'none';
         }
     }
 };
@@ -27,10 +27,10 @@ window.toggleProfileDropdown = function(e) {
 document.addEventListener('click', function(e) {
     const container = document.getElementById('profile-dropdown-container');
     const dropdown = byId('profile-dropdown-list');
-    if (container && dropdown && !container.contains(/** @type {Node} */ (e.target))) {
+    if (container && dropdown && !container.contains((e.target as Node))) {
         dropdown.classList.add('hidden-dropdown');
         const arrow = container.querySelector('.select-arrow');
-        if (arrow) /** @type {HTMLElement} */ (arrow).style.transform = 'none';
+        if (arrow) (arrow as HTMLElement).style.transform = 'none';
     }
 });
 
@@ -38,7 +38,7 @@ window.logout = async function() {
     // Nhớ Tab hiện tại trước khi Logout
     const activeTabLi = document.querySelector('.nav-links li.active');
     if (activeTabLi) {
-        lsSet(STORAGE_KEYS.targetTab, /** @type {HTMLElement} */ (activeTabLi).dataset.tab || 'timetable');
+        lsSet(STORAGE_KEYS.targetTab, (activeTabLi as HTMLElement).dataset.tab || 'timetable');
     }
 
     await signOutAndClear(sbClient);
@@ -51,7 +51,7 @@ const TAB_TITLES = { timetable: 'Thời Khóa Biểu', exams: 'Lịch Thi Học 
 // Áp trạng thái giao diện của 1 tab (active nav, pane, tiêu đề, nút Nhập, khởi tạo Kế Hoạch).
 // Dùng chung cho chuyển tab bằng tay (switchTab) và nhảy tab lúc mở trang (applyTargetTabInstant) —
 // trước đây 2 hàm này chép nguyên khối logic giống hệt nhau.
-function applyTabState(tabId, titleText) {
+function applyTabState(tabId, titleText?) {
     document.querySelectorAll('[data-tab]').forEach(el => el.classList.remove('active'));
     document.querySelectorAll(`[data-tab="${tabId}"]`).forEach(el => el.classList.add('active'));
 
@@ -102,7 +102,7 @@ window.switchTab = function(tabId, element, titleText) {
     const dock = element.closest('.mobile-bottom-nav');
     if (dock) {
         dock.classList.remove('jelly');
-        void (/** @type {HTMLElement} */ (dock)).offsetWidth; // ép reflow để hiệu ứng chạy lại mỗi lần bấm
+        void ((dock as HTMLElement)).offsetWidth; // ép reflow để hiệu ứng chạy lại mỗi lần bấm
         dock.classList.add('jelly');
     }
 }
@@ -142,7 +142,7 @@ function initWeekSelector(maxW = MAX_SEMESTER_WEEKS) {
     const customList = document.getElementById('week-options-list');
     if (!selector) return;
 
-    let currentSelected = parseInt(/** @type {HTMLInputElement} */ (selector).value);
+    let currentSelected = parseInt((selector as HTMLInputElement).value);
 
     selector.innerHTML = '';
     if(customList) customList.innerHTML = '';
@@ -179,11 +179,11 @@ function initWeekSelector(maxW = MAX_SEMESTER_WEEKS) {
         }
     }
 
-    /** @type {HTMLInputElement} */ (selector).value = String(currentSelected);
+    (selector as HTMLInputElement).value = String(currentSelected);
     
     const currentTextEl = document.getElementById('current-week-text');
-    if(currentTextEl && /** @type {HTMLSelectElement} */ (selector).options[/** @type {HTMLSelectElement} */ (selector).selectedIndex]) {
-        currentTextEl.innerText = /** @type {HTMLSelectElement} */ (selector).options[/** @type {HTMLSelectElement} */ (selector).selectedIndex].text;
+    if(currentTextEl && (selector as HTMLSelectElement).options[(selector as HTMLSelectElement).selectedIndex]) {
+        currentTextEl.innerText = (selector as HTMLSelectElement).options[(selector as HTMLSelectElement).selectedIndex].text;
     }
 }
 
@@ -191,7 +191,7 @@ function initWeekSelector(maxW = MAX_SEMESTER_WEEKS) {
 // và xoá giá trị input để chọn lại cùng file vẫn kích hoạt 'change'.
 function onExcelPicked(inputId, loginMessage, handle) {
     byId(inputId).addEventListener('change', (e) => {
-        const input = /** @type {HTMLInputElement} */ (e.target);
+        const input = (e.target as HTMLInputElement);
         if (!currentUser) {
             showAlert(loginMessage, "Yêu cầu đăng nhập");
             input.value = '';
@@ -204,7 +204,7 @@ function onExcelPicked(inputId, loginMessage, handle) {
         reader.onload = async (event) => {
             try {
                 await loadScriptOnce(XLSX_CDN_URL, 'XLSX');
-                const data = new Uint8Array(/** @type {ArrayBuffer} */ (event.target?.result));
+                const data = new Uint8Array((event.target?.result as ArrayBuffer));
                 await handle(XLSX.read(data, { type: 'array' }));
             } catch (err) {
                 showAlert(`Lỗi xử lý file:\n${err.message || 'Vui lòng kiểm tra lại định dạng file.'}`, "Lỗi hệ thống");
@@ -220,10 +220,10 @@ function onExcelPicked(inputId, loginMessage, handle) {
 
 onExcelPicked('excel-file', 'Vui lòng đăng nhập trước khi tải lên TKB!', async (workbook) => {
     const jsonArray = XLSX.utils.sheet_to_json(workbook.Sheets[workbook.SheetNames[0]]);
-    let pendingSemesterStart = null; // chỉ GHI (biến toàn cục + DB) sau khi chèn TKB mới thành công
+    let pendingSemesterStart: any = null; // chỉ GHI (biến toàn cục + DB) sau khi chèn TKB mới thành công
 
-    const formattedData = [];
-    const skipped = []; // dòng có tên môn nhưng thứ/tiết không đọc được -> phải báo, không bỏ im lặng
+    const formattedData: any[] = [];
+    const skipped: any[] = []; // dòng có tên môn nhưng thứ/tiết không đọc được -> phải báo, không bỏ im lặng
 
     // ============================================================
     // FIX: TỰ ĐỘNG DÒ LẠI "NGÀY BẮT ĐẦU HỌC KỲ" TỪ CHÍNH FILE EXCEL MỚI.
@@ -234,7 +234,7 @@ onExcelPicked('excel-file', 'Vui lòng đăng nhập trước khi tải lên TKB
     // rồi lưu lại vào Supabase để các lần đăng nhập sau vẫn giữ đúng mốc này.
     // parseVNExamDate() (shared.js): cùng 1 bộ phân tích ngày cho TKB + Lịch thi, có kiểm tra ngày
     // thật (trước đây ở đây có 2 bản parse riêng không validate: "31/02" hay chuỗi rác -> Invalid Date).
-    let earliestDate = null;
+    let earliestDate: any = null;
     for (let i = 0; i < jsonArray.length; i++) {
         const rangeStr = String(jsonArray[i]['Thời gian học'] || '').trim();
         if (!rangeStr.includes('đến')) continue;
@@ -355,7 +355,7 @@ onExcelPicked('excel-file', 'Vui lòng đăng nhập trước khi tải lên TKB
         if (!ok) return;
     }
 
-    let insertedRows = [];
+    let insertedRows: any[] = [];
     if (plan.toInsert.length) {
         const ins = await sbClient.from('subjects').insert(plan.toInsert).select('id, name, course_code, group_id, day, time_slot');
         if (ins.error) throw new Error("Supabase từ chối lưu buổi học mới (TKB cũ vẫn còn nguyên, chưa mất gì): " + ins.error.message);
@@ -436,7 +436,7 @@ onExcelPicked('excel-file', 'Vui lòng đăng nhập trước khi tải lên TKB
     // (vd đang ở "Tuần 20" thì nhập TKB mới vào vẫn cứ hiện tiếp "Tuần 20" vì loadTimetable() chỉ đọc
     // lại giá trị hiện có trên #week-selector). Nên chủ động đưa selector về Tuần 1 trước khi render lại.
     const weekSelectorEl = document.getElementById('week-selector');
-    if (weekSelectorEl) /** @type {HTMLInputElement} */ (weekSelectorEl).value = '1';
+    if (weekSelectorEl) (weekSelectorEl as HTMLInputElement).value = '1';
 
     await loadTimetable(); 
     loadExams();

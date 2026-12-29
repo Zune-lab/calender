@@ -67,7 +67,7 @@ function _waitTwoFrames() {
 // thật thành 1 thẻ <style> nội tuyến trong bản nhân bản (xem onclone ở bên dưới) -> không còn phụ
 // thuộc việc tải lại file CSS.
 function _collectPageCss() {
-    const imports = [];
+    const imports: any[] = [];
     let css = '';
     for (const sheet of Array.from(document.styleSheets)) {
         if (sheet.disabled) continue;
@@ -80,12 +80,12 @@ function _collectPageCss() {
         if (!rules) continue;
         let body = '';
         for (const rule of Array.from(rules)) {
-            if (rule.type === CSSRule.IMPORT_RULE) {
+            if ((rule as any).type === CSSRule.IMPORT_RULE) {
                 // @import (vd Google Fonts Inter) chỉ hợp lệ khi nằm ĐẦU thẻ <style> -> gom lên đầu.
-                if (/** @type {CSSImportRule} */ (rule).href) imports.push(/** @type {CSSImportRule} */ (rule).href);
+                if ((rule as CSSImportRule).href) imports.push((rule as CSSImportRule).href);
                 continue;
             }
-            body += rule.cssText + '\n';
+            body += (rule as any).cssText + '\n';
         }
         const media = sheet.media && sheet.media.mediaText;
         css += media && media !== 'all' ? `@media ${media} {\n${body}}\n` : body;
@@ -126,7 +126,7 @@ window.syncCaptureButton = function () {
 // dòng, khối việc/nhãn dùng nền đặc đúng màu của việc.
 function _solidifyPlannerClone(clone) {
     const style = (selector, styles) => clone.querySelectorAll(selector)
-        .forEach((el) => Object.assign(/** @type {HTMLElement} */ (el).style, styles));
+        .forEach((el) => Object.assign((el as HTMLElement).style, styles));
     const wrap = { whiteSpace: 'normal', overflow: 'visible', textOverflow: 'clip', overflowWrap: 'anywhere' };
     style('.planner-block', { background: 'var(--block-color)', boxShadow: 'none' });
     style('.planner-block-body', { justifyContent: 'flex-start', paddingLeft: '6px', paddingRight: '6px' });
@@ -146,7 +146,7 @@ window.captureFullTimetable = async function () {
     const config = CAPTURE_TABS[tab];
     const isOverview = tab === 'planner' && typeof plannerViewMode !== 'undefined' && plannerViewMode === 'overview';
     const sourceId = { timetable: 'timetable-wrapper', exams: 'exams-wrapper', planner: isOverview ? 'planner-overview' : 'planner-wrapper' }[tab];
-    const wrapper = document.getElementById(sourceId);
+    const wrapper = document.getElementById(sourceId!);
     const btn = document.getElementById('capture-timetable-btn');
     const btnText = document.getElementById('capture-timetable-text');
 
@@ -206,7 +206,7 @@ window.captureFullTimetable = async function () {
         // khổng lồ - không còn gì để làm phình scrollWidth của trang nữa.
         stage.style.cssText = 'position:fixed; left:0; top:0; opacity:0; z-index:-1; pointer-events:none;';
 
-        const clone = /** @type {HTMLElement} */ (wrapper.cloneNode(true));
+        const clone = (wrapper.cloneNode(true) as HTMLElement);
         // Gỡ id trên bản sao (và mọi phần tử con có id bên trong) để tránh trùng id với trang thật
         // trong lúc bản sao còn tồn tại trong DOM (getElementById luôn ưu tiên phần tử THẬT xuất hiện
         // trước trong tài liệu nên không lỗi chức năng gì, nhưng tránh trùng id vẫn sạch hơn).
@@ -223,15 +223,15 @@ window.captureFullTimetable = async function () {
 
         // Gỡ hẳn giới hạn cuộn/kích thước kế thừa từ .timetable-wrapper để bảng được phép giãn ra
         // đúng kích thước thật của nó, không còn gì để cắt bớt nữa.
-        /** @type {HTMLElement} */ (clone).style.overflow = 'visible';
-        /** @type {HTMLElement} */ (clone).style.maxHeight = 'none';
-        /** @type {HTMLElement} */ (clone).style.height = 'auto';
-        /** @type {HTMLElement} */ (clone).style.width = `${targetWidth}px`;
+        (clone as HTMLElement).style.overflow = 'visible';
+        (clone as HTMLElement).style.maxHeight = 'none';
+        (clone as HTMLElement).style.height = 'auto';
+        (clone as HTMLElement).style.width = `${targetWidth}px`;
         // html2canvas không vẽ được backdrop-filter -> đổi qua nền gradient tối/sáng đặc, gần tông
         // với các khối kính khác trong app (đỡ bẹt hơn hẳn so với 1 màu phẳng đơn sắc).
-        /** @type {HTMLElement} */ (clone).style.backdropFilter = 'none';
-        /** @type {HTMLElement} */ (clone).style.webkitBackdropFilter = 'none';
-        /** @type {HTMLElement} */ (clone).style.background = isLight
+        (clone as HTMLElement).style.backdropFilter = 'none';
+        (clone as HTMLElement).style.webkitBackdropFilter = 'none';
+        (clone as HTMLElement).style.background = isLight
         ? 'linear-gradient(160deg, #f4f7fb 0%, #e3e9f2 100%)'
         : 'linear-gradient(160deg, #1b2334 0%, #0a0d16 100%)';
 
@@ -241,7 +241,7 @@ window.captureFullTimetable = async function () {
         // Không chỉ đẹp hơn hẳn (mỗi môn 1 màu rõ ràng, dễ phân biệt) mà còn né HẲN mọi rủi ro
         // render sai liên quan tới backdrop-filter/độ trong suốt của html2canvas (gốc rễ nhiều bug
         // đã gặp ở các bản trước) vì giờ không còn phần tử nào cần render trong suốt/mờ nữa.
-        ;/** @type {NodeListOf<HTMLElement>} */ (clone.querySelectorAll('.subject-card-td')).forEach((td) => {
+        ;(clone.querySelectorAll('.subject-card-td') as NodeListOf<HTMLElement>).forEach((td) => {
         td.style.background = 'linear-gradient(135deg, var(--c1, #6366f1), var(--c2, #8b5cf6))';
         td.style.border = 'none';
         td.style.boxShadow = 'none';
@@ -252,7 +252,7 @@ window.captureFullTimetable = async function () {
         // + viền sáng mờ + ánh sáng hắt inset) - cùng 1 kiểu "glass" y hệt thẻ lớn, chỉ là thu nhỏ,
         // nên khi đặt trên nền màu rực của thẻ (sau khi đổi solid ở trên) nhìn càng lộ rõ vệt xám bẩn.
         // Đổi luôn qua màu đặc (không viền, không đổ bóng) cho đồng bộ 100% với thẻ lớn.
-        ;/** @type {NodeListOf<HTMLElement>} */ (clone.querySelectorAll('.subject-card-td .time-text')).forEach((el) => {
+        ;(clone.querySelectorAll('.subject-card-td .time-text') as NodeListOf<HTMLElement>).forEach((el) => {
         el.style.background = 'rgba(0, 0, 0, 0.45)';
         el.style.border = 'none';
         el.style.boxShadow = 'none';
@@ -264,13 +264,13 @@ window.captureFullTimetable = async function () {
         });
         // Cùng lý do: nền thẻ giờ là gradient màu ĐẶC rực (cả ở light-mode), nên chữ tối của light-mode
         // (#0f172a/#334155) trên tím/đỏ/xanh đậm khó đọc. Thống nhất chữ trắng + bóng nhẹ cho mọi thẻ.
-        ;/** @type {NodeListOf<HTMLElement>} */ (clone.querySelectorAll('.subject-card-td h4, .subject-card-td .course-code, .subject-card-td .info-text')).forEach((el) => {
+        ;(clone.querySelectorAll('.subject-card-td h4, .subject-card-td .course-code, .subject-card-td .info-text') as NodeListOf<HTMLElement>).forEach((el) => {
         el.style.color = '#fff';
         el.style.textShadow = '0 1px 3px rgba(0, 0, 0, 0.45)';
         });
         // mask-image (thủ thuật chống lòi góc bo của trang thật) không cần cho ảnh chụp, tắt cho nhẹ.
-        /** @type {HTMLElement} */ (clone).style.webkitMaskImage = 'none';
-        /** @type {HTMLElement} */ (clone).style.maskImage = 'none';
+        (clone as HTMLElement).style.webkitMaskImage = 'none';
+        (clone as HTMLElement).style.maskImage = 'none';
 
         if (tab !== 'timetable') {
             clone.style.flex = 'none';
@@ -286,7 +286,7 @@ window.captureFullTimetable = async function () {
         // Quét 1 lượt SAU khi bản sao đã nằm trong <body> (getComputedStyle mới đọc đúng):
         // tắt backdrop-filter còn sót (html2canvas không vẽ được); ngoài tab TKB thì tắt thêm
         // animation (kẻo chụp lúc còn mờ) và bỏ sticky (không còn khung cuộn để bám).
-        ;/** @type {NodeListOf<HTMLElement>} */ (clone.querySelectorAll('*')).forEach((el) => {
+        ;(clone.querySelectorAll('*') as NodeListOf<HTMLElement>).forEach((el) => {
             const cs = getComputedStyle(el);
             if (cs.backdropFilter && cs.backdropFilter !== 'none') {
                 el.style.backdropFilter = 'none';
@@ -320,13 +320,13 @@ window.captureFullTimetable = async function () {
         // nổi (giờ học nhìn như vệt). Giờ KHÔNG thu nhỏ nữa: giãn thẳng bản sao ra đúng bề rộng tự
         // nhiên của bảng (+ padding 2 bên của wrapper) rồi để html2canvas nhân scale x2 => ảnh ~2300px
         // ngang, nét gấp nhiều lần và đủ cả 8 cột. Người xem ảnh tự zoom trong thư viện ảnh nếu cần.
-        /** @type {HTMLElement} */ (clone).style.width = `${naturalWidth + (tab === 'timetable' ? 44 : 0)}px`;
-        /** @type {HTMLElement} */ (clone).style.height = 'auto';
+        (clone as HTMLElement).style.width = `${naturalWidth + (tab === 'timetable' ? 44 : 0)}px`;
+        (clone as HTMLElement).style.height = 'auto';
 
         await _waitTwoFrames();
 
-        const captureWidth = /** @type {HTMLElement} */ (clone).offsetWidth;
-        const captureHeight = /** @type {HTMLElement} */ (clone).offsetHeight;
+        const captureWidth = (clone as HTMLElement).offsetWidth;
+        const captureHeight = (clone as HTMLElement).offsetHeight;
 
         // Trần an toàn cho canvas (Safari iOS: ~4096 px/chiều và ~16.7 triệu px diện tích; vượt là
         // crash/canvas trắng). Luôn ưu tiên x2 cho nét (không phụ thuộc devicePixelRatio của máy).
@@ -362,7 +362,7 @@ window.captureFullTimetable = async function () {
                     clonedDoc.head.appendChild(styleEl);
 
                     // Các <link> còn lại (khác origin, không chép được ở trên) - chờ tải xong, tối đa 4s.
-                    const pendingLinks = Array.from(clonedDoc.querySelectorAll('link[rel="stylesheet"]')).filter((l) => !l.sheet);
+                    const pendingLinks = Array.from(clonedDoc.querySelectorAll('link[rel="stylesheet"]')).filter((l: any) => !l.sheet) as any[];
                     if (pendingLinks.length) {
                         await _withTimeout(Promise.all(pendingLinks.map((l) => new Promise((resolve) => {
                             l.addEventListener('load', resolve, { once: true });
@@ -396,7 +396,7 @@ window.captureFullTimetable = async function () {
         canvas.height = 0;
         if (!blob) throw new Error('canvas.toBlob trả về null');
 
-        _pendingCaptureUrl = URL.createObjectURL(blob);
+        _pendingCaptureUrl = URL.createObjectURL(blob as Blob);
         _pendingCaptureFilename = `${config.file}_${stamp}.png`;
         _openCapturePreview(_pendingCaptureUrl);
     } catch (err) {
@@ -415,8 +415,8 @@ window.captureFullTimetable = async function () {
 };
 
 // ----- Modal xem trước ảnh trước khi lưu -----
-let _pendingCaptureUrl = null; // blob: URL của ảnh xem trước
-let _pendingCaptureFilename = null;
+let _pendingCaptureUrl: any = null; // blob: URL của ảnh xem trước
+let _pendingCaptureFilename: any = null;
 
 // Chặn pinch-zoom CẢ TRANG trong lúc modal mở. "user-scalable=no" trong viewport meta bị iOS Safari
 // (từ iOS 10) BỎ QUA hoàn toàn để phục vụ trợ năng, nên trước đây 2 ngón tay vẫn zoom cả trang.
@@ -435,8 +435,8 @@ function _openCapturePreview(url) {
     const img = document.getElementById('capture-preview-img');
     const closeX = document.getElementById('capture-preview-close-x');
     if (!overlay || !img) return;
-    /** @type {HTMLImageElement} */ (img).decoding = 'async';
-    /** @type {HTMLScriptElement} */ (img).src = url;
+    (img as HTMLImageElement).decoding = 'async';
+    (img as HTMLScriptElement).src = url;
     overlay.classList.remove('hidden');
     closeX?.classList.remove('hidden');
     // Báo CSS biết modal đang mở: ẩn hẳn trang phía dưới + tạm dừng animation nền (xem mục 19B).
@@ -446,9 +446,9 @@ function _openCapturePreview(url) {
     document.addEventListener('touchmove', _blockPinchZoom, { passive: false });
     // Vẫn giữ viewport meta cho các trình duyệt còn tôn trọng nó (Chrome Android...).
     const viewportMeta = document.querySelector('meta[name="viewport"]');
-    if (viewportMeta && !/** @type {HTMLElement} */ (viewportMeta).dataset.captureOriginalContent) {
-        /** @type {HTMLElement} */ (viewportMeta).dataset.captureOriginalContent = viewportMeta.getAttribute('content') || '';
-        viewportMeta.setAttribute('content', /** @type {HTMLElement} */ (viewportMeta).dataset.captureOriginalContent + ', maximum-scale=1, user-scalable=no');
+    if (viewportMeta && !(viewportMeta as HTMLElement).dataset.captureOriginalContent) {
+        (viewportMeta as HTMLElement).dataset.captureOriginalContent = viewportMeta.getAttribute('content') || '';
+        viewportMeta.setAttribute('content', (viewportMeta as HTMLElement).dataset.captureOriginalContent + ', maximum-scale=1, user-scalable=no');
     }
 }
 
@@ -471,9 +471,9 @@ function _closeCapturePreview() {
     _pendingCaptureFilename = null;
     // Trả lại đúng viewport meta gốc.
     const viewportMeta = document.querySelector('meta[name="viewport"]');
-    if (viewportMeta && /** @type {HTMLElement} */ (viewportMeta).dataset.captureOriginalContent !== undefined) {
-        viewportMeta.setAttribute('content', /** @type {HTMLElement} */ (viewportMeta).dataset.captureOriginalContent);
-        delete /** @type {HTMLElement} */ (viewportMeta).dataset.captureOriginalContent;
+    if (viewportMeta && (viewportMeta as HTMLElement).dataset.captureOriginalContent !== undefined) {
+        viewportMeta.setAttribute('content', (viewportMeta as HTMLElement).dataset.captureOriginalContent!);
+        delete (viewportMeta as HTMLElement).dataset.captureOriginalContent;
     }
 }
 
@@ -496,5 +496,5 @@ document.getElementById('capture-preview-cancel')?.addEventListener('click', win
 document.getElementById('capture-preview-download')?.addEventListener('click', window._confirmCaptureDownload);
 // Bấm ra ngoài vùng ảnh (lên nền mờ phía sau) cũng coi như Huỷ, không lưu.
 document.getElementById('capture-preview-overlay')?.addEventListener('click', (e) => {
-    if (/** @type {Element} */ (e.target).id === 'capture-preview-overlay') window._cancelCapturePreview();
+    if ((e.target as Element).id === 'capture-preview-overlay') window._cancelCapturePreview();
 });

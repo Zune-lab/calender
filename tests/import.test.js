@@ -4,7 +4,7 @@ const assert = require('node:assert');
 const vm = require('node:vm');
 const { load, read } = require('./load');
 
-const core = read('tkb/js/calendar-1b-tabs-week.js');
+const core = require('esbuild').transformSync(read('tkb/js/calendar-1b-tabs-week.ts'), { loader: 'ts' }).code;
 const handlerSource = core.slice(
     core.indexOf('function onExcelPicked'),
     core.indexOf('window.openModalById'),

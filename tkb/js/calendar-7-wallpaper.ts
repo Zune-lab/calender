@@ -14,7 +14,7 @@ const WALLPAPER_SIZES = {
     '1080x2400': 'Android (FHD+)',
     '1440x3120': 'Android (QHD+)',
 };
-let wallpaperToken = null;
+let wallpaperToken: any = null;
 let wallpaperBusy = false;
 
 function wallpaperGenToken() {
@@ -25,14 +25,14 @@ function wallpaperGenToken() {
 }
 
 function wallpaperSize() {
-    let saved = null;
+    let saved: any = null;
     saved = lsGet(STORAGE_KEYS.wallpaperSize);
     return WALLPAPER_SIZES[saved] ? saved : '1179x2556';
 }
 
 function wallpaperUrl(withCacheBust) {
     if (!wallpaperToken) return '';
-    const [w, h] = /** @type {string} */ (wallpaperSize()).split('x');
+    const [w, h] = (wallpaperSize() as string).split('x');
     const accent = (typeof getSavedAccentColor === 'function' && getSavedAccentColor()) || '';
     let url = `${SUPABASE_URL}/functions/v1/wallpaper?t=${encodeURIComponent(wallpaperToken)}&w=${w}&h=${h}`;
     if (/^#[0-9a-fA-F]{6}$/.test(accent)) url += `&accent=${accent.slice(1)}`;
@@ -83,10 +83,10 @@ function wallpaperRender() {
             </div>
         </div>`;
     wallpaperLoadPreview();
-    /** @type {HTMLInputElement} */ (document.getElementById('wallpaper-url')).value = wallpaperUrl(false);
+    (document.getElementById('wallpaper-url') as HTMLInputElement).value = wallpaperUrl(false);
     byId('wallpaper-size').onchange = function () {
-        lsSet(STORAGE_KEYS.wallpaperSize, /** @type {HTMLInputElement} */ (this).value);
-        /** @type {HTMLInputElement} */ (document.getElementById('wallpaper-url')).value = wallpaperUrl(false);
+        lsSet(STORAGE_KEYS.wallpaperSize, (this as HTMLInputElement).value);
+        (document.getElementById('wallpaper-url') as HTMLInputElement).value = wallpaperUrl(false);
         wallpaperLoadPreview();
     };
     byId('wallpaper-refresh').onclick = wallpaperLoadPreview;
@@ -110,7 +110,7 @@ function wallpaperLoadPreview() {
         msg.style.display = 'flex';
         msg.textContent = 'Chưa xem được ảnh. Hãy chắc chắn đã deploy Edge Function “wallpaper” (xem supabase/wallpaper_setup.sql).';
     };
-    /** @type {HTMLScriptElement} */ (img).src = wallpaperUrl(true);
+    (img as HTMLScriptElement).src = wallpaperUrl(true);
 }
 
 async function wallpaperCopy() {
@@ -118,14 +118,14 @@ async function wallpaperCopy() {
     try { await navigator.clipboard.writeText(url); showAlert('Đã sao chép link ảnh nền.', 'Hoàn tất'); }
     catch (e) {
         const input = document.getElementById('wallpaper-url');
-        if (input) { input.focus(); /** @type {HTMLInputElement} */ (input).select(); }
+        if (input) { input.focus(); (input as HTMLInputElement).select(); }
         showAlert('Không tự sao chép được — link đã được bôi đen, hãy nhấn giữ để sao chép.', 'Sao chép thủ công');
     }
 }
 
 async function wallpaperDownload() {
     const btn = document.getElementById('wallpaper-download');
-    if (btn) /** @type {HTMLInputElement} */ (btn).disabled = true;
+    if (btn) (btn as HTMLInputElement).disabled = true;
     try {
         const res = await fetch(wallpaperUrl(true));
         if (!res.ok) throw new Error('HTTP ' + res.status);
@@ -136,7 +136,7 @@ async function wallpaperDownload() {
         setTimeout(() => URL.revokeObjectURL(blobUrl), 4000);
     } catch (e) {
         showAlert('Không tải được ảnh. Kiểm tra mạng và việc đã deploy Edge Function “wallpaper”.', 'Lỗi tải ảnh');
-    } finally { if (btn) /** @type {HTMLInputElement} */ (btn).disabled = false; }
+    } finally { if (btn) (btn as HTMLInputElement).disabled = false; }
 }
 
 async function wallpaperSaveToken(isRegen) {

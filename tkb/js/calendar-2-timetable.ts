@@ -32,9 +32,9 @@ function hexToRgba(hex, alpha) {
 // giảm hẳn số lần hit-test. Vẫn đảm bảo có 1 lần chạy CUỐI CÙNG sau khi ngừng kéo (không bị bỏ
 // sót vị trí dừng) nhờ set thêm timeout riêng.
 let _lastTintRunAt = 0;
-const _barTintMemo = []; // màu tint gần nhất của từng cột Thứ (giữ khi không dò được thẻ)
+const _barTintMemo: any[] = []; // màu tint gần nhất của từng cột Thứ (giữ khi không dò được thẻ)
 
-function updateStickyTint(skipCells) {
+function updateStickyTint(skipCells?) {
     const wrapper = document.getElementById('timetable-wrapper');
     const bar = document.getElementById('sticky-header-bg');
     const table = wrapper && wrapper.querySelector('.timetable-table');
@@ -52,7 +52,7 @@ function updateStickyTint(skipCells) {
     const ths = headRow ? Array.from(headRow.children) : [];
     const firstCells = Array.from(table.querySelectorAll('tbody td:first-child'));
     const toggled = [bar, ...ths, ...firstCells];
-    toggled.forEach(el => { /** @type {HTMLElement} */ (el).style.pointerEvents = 'none'; });
+    toggled.forEach(el => { (el as HTMLElement).style.pointerEvents = 'none'; });
 
     try {
         // ---- 1) Thanh "THỨ 2..CN": dò màu từng cột Thứ ----
@@ -65,14 +65,14 @@ function updateStickyTint(skipCells) {
             const sampleY = wrapRect.top + 46; // ngay dưới mép thanh mờ, nơi đỉnh thẻ môn học lộ ra
             // Light mode: lớp trắng nổi hơn lớp đen trên nền tối nên alpha tint thấp hơn dark (0.05 vs 0.1) để nhìn nhẹ tương đương.
             const alpha = document.body.classList.contains('light-mode') ? 0.05 : 0.1;
-            const pos = [];
+            const pos: any[] = [];
             ths.forEach((th, i) => {
                 const r = th.getBoundingClientRect();
                 const cx = Math.min(Math.max(r.left + r.width / 2, wrapRect.left + 1), wrapRect.right - 1);
                 const el = (sampleY >= wrapRect.top && sampleY <= wrapRect.bottom) ? document.elementFromPoint(cx, sampleY) : null;
                 const cardTd = el ? el.closest('.subject-card-td') : null;
                 if (cardTd) {
-                    const c1 = /** @type {HTMLElement} */ (cardTd).dataset.c1 || getComputedStyle(cardTd).getPropertyValue('--c1');
+                    const c1 = (cardTd as HTMLElement).dataset.c1 || getComputedStyle(cardTd).getPropertyValue('--c1');
                     _barTintMemo[i] = hexToRgba(c1, alpha);
                 } else if (_barTintMemo[i] === undefined) {
                     _barTintMemo[i] = 'rgba(0, 0, 0, 0)';
@@ -90,22 +90,22 @@ function updateStickyTint(skipCells) {
         // chỉ dò lại 1 lần khi cuộn dừng (xem requestTintUpdate).
         if (!skipCells) firstCells.forEach(cell => {
             const r = cell.getBoundingClientRect();
-            if (r.bottom < wrapRect.top || r.top > wrapRect.bottom) { /** @type {HTMLElement} */ (cell).style.setProperty('--auto-tint-cell', 'rgba(0, 0, 0, 0)'); return; }
+            if (r.bottom < wrapRect.top || r.top > wrapRect.bottom) { (cell as HTMLElement).style.setProperty('--auto-tint-cell', 'rgba(0, 0, 0, 0)'); return; }
             const x = r.right + 8; // nhìn ngay sang nội dung đang cuộn tới ngay sau cột Tiết
             const y = Math.min(Math.max(r.top + r.height / 2, wrapRect.top + 1), wrapRect.bottom - 1);
             const el = document.elementFromPoint(x, y);
             const cardTd = el ? el.closest('.subject-card-td') : null;
-            const c1 = cardTd ? (/** @type {HTMLElement} */ (cardTd).dataset.c1 || getComputedStyle(cardTd).getPropertyValue('--c1')) : '';
+            const c1 = cardTd ? ((cardTd as HTMLElement).dataset.c1 || getComputedStyle(cardTd).getPropertyValue('--c1')) : '';
             const next = cardTd ? hexToRgba(c1, document.body.classList.contains('light-mode') ? 0.05 : 0.1) : 'rgba(0, 0, 0, 0)';
-            const cellEl = /** @type {HTMLElement} */ (cell);
+            const cellEl = (cell as HTMLElement);
             if (cellEl.style.getPropertyValue('--auto-tint-cell') !== next) cellEl.style.setProperty('--auto-tint-cell', next);
         });
     } finally {
-        toggled.forEach(el => { /** @type {HTMLElement} */ (el).style.pointerEvents = ''; });
+        toggled.forEach(el => { (el as HTMLElement).style.pointerEvents = ''; });
     }
 }
 
-let _tintIdleTimer = null;
+let _tintIdleTimer: any = null;
 const STICKY_TINT_IDLE_MS = 140;
 function requestTintUpdate() {
     // FIX GIẬT MÀU: cả thanh Thứ lẫn cột Tiết chỉ dò lại 1 lần khi cuộn đã dừng ~140ms (mỗi lần cuộn lại
@@ -187,7 +187,7 @@ function renderTimetable() {
     }
 
     const selector = document.getElementById('week-selector');
-    const selectedWeekNum = selector ? parseInt(/** @type {HTMLInputElement} */ (selector).value) : 1;
+    const selectedWeekNum = selector ? parseInt((selector as HTMLInputElement).value) : 1;
     const weekIndex = selectedWeekNum - 1;
 
     const prevBtn = document.getElementById('prev-week-btn');
@@ -376,7 +376,7 @@ function renderTimetable() {
     applyScrolledState(wrapper);
 
     wrapper.onscroll = function() {
-        applyScrolledState(/** @type {HTMLElement} */ (this));
+        applyScrolledState((this as HTMLElement));
         requestTintUpdate();
     };
 
@@ -392,7 +392,7 @@ function renderTimetable() {
     const todayTh = wrapper.querySelector('.current-day-th');
     if (todayTh) {
         requestAnimationFrame(() => {
-            const targetLeft = /** @type {HTMLElement} */ (todayTh).offsetLeft - (wrapper.clientWidth / 2) + (/** @type {HTMLElement} */ (todayTh).offsetWidth / 2);
+            const targetLeft = (todayTh as HTMLElement).offsetLeft - (wrapper.clientWidth / 2) + ((todayTh as HTMLElement).offsetWidth / 2);
             wrapper.scrollLeft = Math.max(0, targetLeft);
         });
     }
@@ -425,7 +425,7 @@ function markCurrentPeriod() {
         for (let p = 1; p <= SGU_PERIOD_COUNT; p++) if (min < sguPeriodEndMin(p)) { period = p; break; }
     }
     document.querySelectorAll('.timetable-table .grid-time').forEach(td =>
-        td.classList.toggle('is-now', Number(/** @type {HTMLElement} */ (td).dataset.period) === period));
+        td.classList.toggle('is-now', Number((td as HTMLElement).dataset.period) === period));
 }
 setInterval(markCurrentPeriod, 30000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) markCurrentPeriod(); });

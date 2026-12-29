@@ -13,7 +13,7 @@
 // Số version cache cũng do build-site.js tự đặt theo hash nội dung (đổi file nào là cache cũ tự bị dọn).
 const CACHE_NAME = 'sgu-workspace-v20';
 const SNOOZE_MIN = 10;  // nút "Hoãn" trên thông báo
-const EXTEND_MIN = 30;  // nút "+phút" (khớp EXTEND_MIN trong calendar-7-planner-endcheck.js)
+const EXTEND_MIN = 30;  // nút "+phút" (khớp EXTEND_MIN trong calendar-7-planner-endcheck.ts)
 const CLICK_CACHE = 'sgu-click'; // lưu thông báo vừa bấm: iOS hay làm mất ?query và postMessage
 const CALENDAR_PAGE = 'tkb/calendar.html'; // trang mở khi bấm thông báo (trước đây gõ lặp ở 3 chỗ)
 // Danh sách file precache do scripts/build-site.js TỰ ĐIỀN lúc build (mọi file trong _site trừ sw.js, LICENSE và

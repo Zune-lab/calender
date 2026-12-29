@@ -15,13 +15,13 @@
 // khi bất kỳ dòng nào khác kịp chạy. Dời việc khởi tạo có kiểm tra vào bên trong DOMContentLoaded
 // (đồng bộ với cách profile.js đang xử lý sự cố này).
 // URL thư viện nạp THEO NHU CẦU (không còn chặn trang lúc khởi động bằng ~1.2MB script ít khi dùng)
-const XLSX_CDN_URL = new URL('../../vendor/xlsx.full.min.js', document.currentScript ? /** @type {HTMLScriptElement} */ (document.currentScript).src : location.href).href;
-const HTML2CANVAS_CDN_URL = new URL('../../vendor/html2canvas-pro.min.js', document.currentScript ? /** @type {HTMLScriptElement} */ (document.currentScript).src : location.href).href;
-let sbClient = null;
+const XLSX_CDN_URL = new URL('../../vendor/xlsx.full.min.js', document.currentScript ? (document.currentScript as HTMLScriptElement).src : location.href).href;
+const HTML2CANVAS_CDN_URL = new URL('../../vendor/html2canvas-pro.min.js', document.currentScript ? (document.currentScript as HTMLScriptElement).src : location.href).href;
+let sbClient: any = null;
 
-let currentUser = null;
-let currentSubjectId = null;
-let allLoadedSubjects = []; 
+let currentUser: any = null;
+let currentSubjectId: any = null;
+let allLoadedSubjects: any[] = []; 
 
 // getSavedSubjectColors() / saveSubjectColor() giờ nằm ở shared.js (dùng chung với
 // index.js và profile.js, tránh mỗi nơi tự JSON.parse localStorage riêng)
@@ -30,7 +30,7 @@ let semesterStartDate = defaultSemesterStartDate(); // local midnight (shared.js
 
 // FIX BUG "THANH MỜ KHÔNG PHỦ HẾT CÁC THỨ": lưu ResizeObserver để hủy bản cũ mỗi lần render lại
 // bảng TKB, tránh tạo nhiều observer chồng chéo gây rò rỉ bộ nhớ.
-let _stickyBarResizeObserver = null;
+let _stickyBarResizeObserver: any = null;
 
 // =========================================
 // 0. CUSTOM DIALOG LOGIC (THAY THẾ ALERT/CONFIRM)
@@ -43,7 +43,7 @@ let _stickyBarResizeObserver = null;
 //    nhập/nhập từ Excel (vd `invalid input syntax ... "<img onerror=...>"`) -> trước đây gán thẳng
 //    vào innerHTML là lỗ hổng XSS chỉ cần mở 1 file Excel được tạo sẵn. Chỉ đổi \n thành <br>.
 //  - Phím Esc đóng hộp thoại (Hủy với hộp xác nhận).
-let _dialogQueue = Promise.resolve();
+let _dialogQueue: Promise<any> = Promise.resolve();
 window.showCustomDialog = function(message, isConfirm = false, title = "Thông báo") {
     const run = () => new Promise((resolve) => {
         const overlay = byId('custom-dialog-overlay');
@@ -127,13 +127,13 @@ document.addEventListener('DOMContentLoaded', () => {
     const todayInputStr = fmtLocalDate(new Date());
     ['note-due-date', 'task-due-date'].forEach(id => {
         const el = document.getElementById(id);
-        if (el) /** @type {HTMLInputElement} */ (el).min = todayInputStr;
+        if (el) (el as HTMLInputElement).min = todayInputStr;
     });
     initCustomDatePicker('note-due-date');
     initCustomDatePicker('task-due-date');
 
     const plannerLeadSelect = document.getElementById('planner-notif-lead-select');
-    if (plannerLeadSelect) /** @type {HTMLInputElement} */ (plannerLeadSelect).value = String(getPlannerNotifLeadMin());
+    if (plannerLeadSelect) (plannerLeadSelect as HTMLInputElement).value = String(getPlannerNotifLeadMin());
     initNotifLeadCustomSelect();
     
     const themeToggle = document.getElementById('theme-toggle');
@@ -144,13 +144,13 @@ document.addEventListener('DOMContentLoaded', () => {
     // quyết định theme, tránh gây hiểu nhầm là đổi được nhưng bấm không ăn thua gì.
     function syncManualSwitchLockState(isSystemMode) {
         if (!themeToggle) return;
-        /** @type {HTMLInputElement} */ (themeToggle).disabled = isSystemMode;
-        /** @type {HTMLInputElement} */ (themeToggle).checked = applyTheme();
+        (themeToggle as HTMLInputElement).disabled = isSystemMode;
+        (themeToggle as HTMLInputElement).checked = applyTheme();
     }
 
     if (themeToggle) {
         const isSystemModeNow = lsGet(STORAGE_KEYS.theme) === 'system';
-        if (themeSystemToggle) /** @type {HTMLInputElement} */ (themeSystemToggle).checked = isSystemModeNow;
+        if (themeSystemToggle) (themeSystemToggle as HTMLInputElement).checked = isSystemModeNow;
         syncManualSwitchLockState(isSystemModeNow);
 
         // Đổi công tắc thủ công -> luôn thoát khỏi chế độ "Theo giao diện hệ thống" (nếu đang
@@ -159,8 +159,8 @@ document.addEventListener('DOMContentLoaded', () => {
             // Mỗi lần đổi là vẽ lại toàn bộ nền + lớp kính (nặng trên iPhone) -> khoá ngắn, vẽ xong mới cho bấm tiếp
             themeToggle.style.pointerEvents = 'none';
             setTimeout(() => { themeToggle.style.pointerEvents = ''; }, 900);
-            if (themeSystemToggle) /** @type {HTMLInputElement} */ (themeSystemToggle).checked = false;
-            setThemePreference(/** @type {HTMLInputElement} */ (this).checked ? 'light' : 'dark');
+            if (themeSystemToggle) (themeSystemToggle as HTMLInputElement).checked = false;
+            setThemePreference((this as HTMLInputElement).checked ? 'light' : 'dark');
         });
     }
 
@@ -168,8 +168,8 @@ document.addEventListener('DOMContentLoaded', () => {
         themeSystemToggle.addEventListener('change', function() {
             // Tắt "Theo hệ thống" -> chốt lại đúng theme đang hiển thị ngay lúc tắt thành
             // 1 lựa chọn thủ công rõ ràng (light/dark), để công tắc bên cạnh hoạt động lại bình thường.
-            setThemePreference(/** @type {HTMLInputElement} */ (this).checked ? 'system' : (document.body.classList.contains('light-mode') ? 'light' : 'dark'));
-            syncManualSwitchLockState(/** @type {HTMLInputElement} */ (this).checked);
+            setThemePreference((this as HTMLInputElement).checked ? 'system' : (document.body.classList.contains('light-mode') ? 'light' : 'dark'));
+            syncManualSwitchLockState((this as HTMLInputElement).checked);
         });
     }
 
@@ -177,7 +177,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // -> shared.js đã tự áp lại + bắn sự kiện 'themeChanged', ở đây chỉ cần đồng bộ lại UI công
     // tắc thủ công (vẫn đang bị khoá) cho khớp với theme mới.
     window.addEventListener('themeChanged', function() {
-        if (themeToggle && /** @type {HTMLInputElement} */ (themeToggle).disabled) /** @type {HTMLInputElement} */ (themeToggle).checked = applyTheme();
+        if (themeToggle && (themeToggle as HTMLInputElement).disabled) (themeToggle as HTMLInputElement).checked = applyTheme();
     });
 
     initPlannerNotifications();
@@ -198,7 +198,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (shareToggleBtn && shareMenu) {
         shareToggleBtn.addEventListener("click", () => { shareMenu.classList.toggle("active"); });
         document.addEventListener('click', (e) => {
-            if (!shareMenu.contains(/** @type {Node} */ (e.target))) shareMenu.classList.remove("active");
+            if (!shareMenu.contains((e.target as Node))) shareMenu.classList.remove("active");
         });
     }
 
@@ -229,7 +229,7 @@ function updateDesktopClock() {
 // nền hiện tại (đúng chỗ header nằm đè lên) để đo độ sáng trung bình, rồi gắn/gỡ class
 // "bg-is-light" trên <body> — CSS (xem calendar-3-desktop-layout.css) dựa vào class
 // này để tự chuyển chữ + text-shadow sang tông tối khi ảnh nền đủ sáng, và ngược lại.
-let _bgContrastRAF = null;
+let _bgContrastRAF: any = null;
 function scheduleTopbarContrastUpdate() {
     if (_bgContrastRAF) return;
     _bgContrastRAF = requestAnimationFrame(() => { _bgContrastRAF = null; updateTopbarContrast(); });
@@ -395,12 +395,12 @@ window.switchAuthTab = function(mode) {
 
 window.handleAuth = async function(e) {
     e.preventDefault();
-    const email = /** @type {HTMLInputElement} */ (document.getElementById('auth-email')).value;
-    const password = /** @type {HTMLInputElement} */ (document.getElementById('auth-password')).value;
+    const email = (document.getElementById('auth-email') as HTMLInputElement).value;
+    const password = (document.getElementById('auth-password') as HTMLInputElement).value;
     const errorEl = byId('auth-error');
     errorEl.innerText = 'Đang xử lý...';
     const submitBtn = document.getElementById('auth-submit-btn');
-    if (submitBtn) /** @type {HTMLInputElement} */ (submitBtn).disabled = true; // chống bấm đúp khi mạng chậm (đăng ký 2 lần / bị giới hạn tốc độ)
+    if (submitBtn) (submitBtn as HTMLInputElement).disabled = true; // chống bấm đúp khi mạng chậm (đăng ký 2 lần / bị giới hạn tốc độ)
 
     let result;
     try {
@@ -413,7 +413,7 @@ window.handleAuth = async function(e) {
     } catch (err) {
         result = { error: { message: 'Không kết nối được máy chủ. Vui lòng kiểm tra mạng rồi thử lại.' } };
     } finally {
-        if (submitBtn) /** @type {HTMLInputElement} */ (submitBtn).disabled = false;
+        if (submitBtn) (submitBtn as HTMLInputElement).disabled = false;
     }
     if (result.error) {
         console.error('[Auth] Lỗi', authMode === 'login' ? 'đăng nhập:' : 'đăng ký:', result.error.status, result.error.code, result.error.message);

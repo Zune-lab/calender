@@ -17,9 +17,9 @@ window.resetCustomBG = function() {
     window.clearCustomBackground();
 
     const urlInput = document.getElementById('custom-bg-url');
-    if (urlInput) /** @type {HTMLInputElement} */ (urlInput).value = '';
+    if (urlInput) (urlInput as HTMLInputElement).value = '';
     const fileInput = document.getElementById('custom-bg-file');
-    if (fileInput) /** @type {HTMLInputElement} */ (fileInput).value = '';
+    if (fileInput) (fileInput as HTMLInputElement).value = '';
 }
 
 // Dùng chung 1 bảng preset cho cả 2 nơi (màu môn học ở #neon-color-presets và màu accent hệ
@@ -59,7 +59,7 @@ function renderAccentColorPresets() { renderColorPresetButtons('accent-color-pre
 function applyAccentColorToUI(hexColor) {
     document.documentElement.style.setProperty('--accent', hexColor);
     const picker = document.getElementById('custom-accent-color');
-    if (picker) /** @type {HTMLInputElement} */ (picker).value = hexColor;
+    if (picker) (picker as HTMLInputElement).value = hexColor;
     // Mọi lần đổi màu accent (preset / color-picker / random / reset) đều cần bỏ trạng thái
     // "active" của các nút preset trước đó -> gom về đúng 1 chỗ thay vì lặp lại ở từng hàm gọi.
     clearActivePresetSwatch();
@@ -84,7 +84,7 @@ window.applyPresetAccentColor = function(color, btnElement) {
 window.applyCustomAccentColor = function() {
     const picker = document.getElementById('custom-accent-color');
     if (!picker) return;
-    setAccentColor(/** @type {HTMLInputElement} */ (picker).value);
+    setAccentColor((picker as HTMLInputElement).value);
 }
 
 window.randomizeAccentColor = function() {
@@ -105,7 +105,7 @@ window.resetAccentColor = function() {
 }
 
 window.applyPresetColor = function(color, btnElement) {
-    const subject = /** @type {HTMLInputElement} */ (document.getElementById('subject-color-select')).value;
+    const subject = (document.getElementById('subject-color-select') as HTMLInputElement).value;
     if(!subject) { showAlert("Vui lòng chọn một môn học từ danh sách ở trên trước khi chọn màu!", "Chưa chọn môn"); return; }
 
     // FIX: trước đây querySelectorAll('.neon-color-btn') KHÔNG giới hạn phạm vi, nên vô tình xoá
@@ -118,13 +118,13 @@ window.applyPresetColor = function(color, btnElement) {
 
     saveSubjectColor(subject, color);
 
-    /** @type {HTMLInputElement} */ (document.getElementById('custom-subject-color')).value = color;
+    (document.getElementById('custom-subject-color') as HTMLInputElement).value = color;
     renderTimetable();
 }
 
 window.applySubjectColor = function() {
-    const subject = /** @type {HTMLInputElement} */ (document.getElementById('subject-color-select')).value;
-    const color = /** @type {HTMLInputElement} */ (document.getElementById('custom-subject-color')).value;
+    const subject = (document.getElementById('subject-color-select') as HTMLInputElement).value;
+    const color = (document.getElementById('custom-subject-color') as HTMLInputElement).value;
     
     if(!subject) { showAlert("Vui lòng chọn một môn học từ danh sách để đổi màu!", "Chưa chọn môn"); return; }
 
@@ -161,17 +161,17 @@ window.toggleWeekDropdown = function(e) {
     if(!dropdown.classList.contains('hidden-dropdown')) {
         const activeLi = dropdown.querySelector('li.selected');
         if (activeLi) {
-            dropdown.scrollTop = /** @type {HTMLElement} */ (activeLi).offsetTop - dropdown.clientHeight / 2 + activeLi.clientHeight / 2;
+            dropdown.scrollTop = (activeLi as HTMLElement).offsetTop - dropdown.clientHeight / 2 + activeLi.clientHeight / 2;
         }
     }
 }
 
 window.selectCustomWeek = function(val) {
     const selector = document.getElementById('week-selector');
-    const prevWeek = parseInt(/** @type {HTMLInputElement} */ (selector).value);
-    /** @type {HTMLInputElement} */ (selector).value = val;
+    const prevWeek = parseInt((selector as HTMLInputElement).value);
+    (selector as HTMLInputElement).value = val;
 
-    const selectedOption = Array.from(/** @type {HTMLSelectElement} */ (selector).options).find(opt => parseInt(opt.value) === parseInt(val));
+    const selectedOption = Array.from((selector as HTMLSelectElement).options).find(opt => parseInt(opt.value) === parseInt(val));
     if(selectedOption) {
         byId('current-week-text').innerText = selectedOption.text;
     }
@@ -179,7 +179,7 @@ window.selectCustomWeek = function(val) {
     const listItems = document.querySelectorAll('#week-options-list li');
     listItems.forEach(li => li.classList.remove('selected'));
     
-    const activeLi = Array.from(listItems).find(li => parseInt(/** @type {HTMLElement} */ (li).dataset.val ?? '') === parseInt(val));
+    const activeLi = Array.from(listItems).find(li => parseInt((li as HTMLElement).dataset.val ?? '') === parseInt(val));
     if(activeLi) activeLi.classList.add('selected');
 
     byId('week-options-list').classList.add('hidden-dropdown');
@@ -196,7 +196,7 @@ window.changeWeek = function(step) {
     const selector = document.getElementById('week-selector');
     if (!selector) return;
     
-    let currentWeek = parseInt(/** @type {HTMLInputElement} */ (selector).value);
+    let currentWeek = parseInt((selector as HTMLInputElement).value);
     let newWeek = currentWeek + step;
     const maxW = window.maxSemesterWeek || MAX_SEMESTER_WEEKS; 
     
@@ -210,7 +210,7 @@ function closeDropdownOnOutsideClick(containerId, listId) {
     document.addEventListener('click', function(e) {
         const container = document.getElementById(containerId);
         const list = document.getElementById(listId);
-        if (container && list && !container.contains(/** @type {Node} */ (e.target))) {
+        if (container && list && !container.contains((e.target as Node))) {
             list.classList.add('hidden-dropdown');
             container.classList.remove('open');
         }
@@ -230,15 +230,15 @@ function initNotifLeadCustomSelect() {
     if (!nativeSelect || !list) return;
 
     list.innerHTML = '';
-    Array.from(/** @type {HTMLSelectElement} */ (nativeSelect).options).forEach(opt => {
+    Array.from((nativeSelect as HTMLSelectElement).options).forEach(opt => {
         const li = document.createElement('li');
         li.innerText = opt.text; li.dataset.val = opt.value;
-        if (opt.value === /** @type {HTMLInputElement} */ (nativeSelect).value) li.classList.add('selected');
+        if (opt.value === (nativeSelect as HTMLInputElement).value) li.classList.add('selected');
         li.onclick = (e) => { e.stopPropagation(); selectNotifLeadOption(opt.value); };
         list.appendChild(li);
     });
 
-    const selectedOpt = /** @type {HTMLSelectElement} */ (nativeSelect).options[/** @type {HTMLSelectElement} */ (nativeSelect).selectedIndex];
+    const selectedOpt = (nativeSelect as HTMLSelectElement).options[(nativeSelect as HTMLSelectElement).selectedIndex];
     if (currentTextEl && selectedOpt) currentTextEl.innerText = selectedOpt.text;
 }
 
@@ -286,12 +286,12 @@ window.selectNotifLeadOption = function(val) {
     const currentTextEl = document.getElementById('notif-lead-current-text');
     if (!nativeSelect) return;
 
-    /** @type {HTMLInputElement} */ (nativeSelect).value = val;
+    (nativeSelect as HTMLInputElement).value = val;
     // FIX: đổi .value bằng JS không tự bắn 'change' -> phải bắn tay để onchange="savePlannerNotifLead"
     // gắn sẵn trên thẻ <select> gốc vẫn chạy y hệt như khi người dùng chọn option thật.
     nativeSelect.dispatchEvent(new Event('change'));
 
-    const selectedOpt = Array.from(/** @type {HTMLSelectElement} */ (nativeSelect).options).find(o => o.value === String(val));
+    const selectedOpt = Array.from((nativeSelect as HTMLSelectElement).options).find(o => o.value === String(val));
     if (currentTextEl && selectedOpt) currentTextEl.innerText = selectedOpt.text;
 
     if (list) {
@@ -317,7 +317,7 @@ function initCustomDatePicker(inputId) {
 
     const wrapper = document.createElement('div');
     wrapper.className = 'custom-date-wrapper';
-    /** @type {Node} */ (nativeInput.parentNode).insertBefore(wrapper, nativeInput);
+    (nativeInput.parentNode as Node).insertBefore(wrapper, nativeInput);
     wrapper.appendChild(nativeInput);
 
     const trigger = document.createElement('button');
@@ -340,7 +340,7 @@ function initCustomDatePicker(inputId) {
         const startOffset = (firstDay.getDay() + 6) % 7; // Thứ 2 = cột đầu tiên
         const daysInMonth = new Date(y, m + 1, 0).getDate();
         const tStr = fmtLocalDate(new Date());
-        const selected = /** @type {HTMLInputElement} */ (nativeInput).value;
+        const selected = (nativeInput as HTMLInputElement).value;
 
         let daysHtml = '';
         for (let i = 0; i < startOffset; i++) daysHtml += `<span class="cdp-day cdp-empty"></span>`;
@@ -370,8 +370,8 @@ function initCustomDatePicker(inputId) {
     function updateTriggerText() {
         const span = trigger.querySelector('.custom-date-trigger-text');
         if (!span) return;
-        if (/** @type {HTMLInputElement} */ (nativeInput).value) {
-            const [, m, d] = /** @type {HTMLInputElement} */ (nativeInput).value.split('-');
+        if ((nativeInput as HTMLInputElement).value) {
+            const [, m, d] = (nativeInput as HTMLInputElement).value.split('-');
             span.textContent = `${d}/${m}`;
             trigger.classList.add('has-value');
         } else {
@@ -381,13 +381,13 @@ function initCustomDatePicker(inputId) {
     }
 
     function setValue(dStr) {
-        /** @type {HTMLInputElement} */ (nativeInput).value = dStr || '';
+        (nativeInput as HTMLInputElement).value = dStr || '';
         nativeInput?.dispatchEvent(new Event('change', { bubbles: true }));
     }
 
     function openPanel() {
-        if (/** @type {HTMLInputElement} */ (nativeInput).value) {
-            const [y, m] = /** @type {HTMLInputElement} */ (nativeInput).value.split('-').map(Number);
+        if ((nativeInput as HTMLInputElement).value) {
+            const [y, m] = (nativeInput as HTMLInputElement).value.split('-').map(Number);
             viewDate = new Date(y, m - 1, 1);
         } else {
             const n = new Date(); viewDate = new Date(n.getFullYear(), n.getMonth(), 1);
@@ -409,20 +409,20 @@ function initCustomDatePicker(inputId) {
 
     panel.addEventListener('click', (e) => {
         e.stopPropagation();
-        const navBtn = /** @type {HTMLElement} */ (/** @type {Element} */ (e.target).closest('.cdp-nav'));
+        const navBtn = ((e.target as Element).closest('.cdp-nav') as HTMLElement);
         if (navBtn) { viewDate.setMonth(viewDate.getMonth() + parseInt(navBtn.dataset.nav ?? '')); renderPanel(); return; }
 
-        const dayBtn = /** @type {HTMLElement} */ (/** @type {Element} */ (e.target).closest('.cdp-day:not(.cdp-empty):not(.cdp-past)'));
+        const dayBtn = ((e.target as Element).closest('.cdp-day:not(.cdp-empty):not(.cdp-past)') as HTMLElement);
         if (dayBtn) { setValue(dayBtn.dataset.date); closePanel(); return; }
 
-        const actionBtn = /** @type {HTMLElement} */ (/** @type {Element} */ (e.target).closest('[data-action]'));
+        const actionBtn = ((e.target as Element).closest('[data-action]') as HTMLElement);
         if (actionBtn) {
             if (actionBtn.dataset.action === 'clear') { setValue(''); closePanel(); }
             else if (actionBtn.dataset.action === 'today') { setValue(fmtLocalDate(new Date())); closePanel(); }
         }
     });
 
-    document.addEventListener('click', (e) => { if (!wrapper.contains(/** @type {Node} */ (e.target))) closePanel(); });
+    document.addEventListener('click', (e) => { if (!wrapper.contains((e.target as Node))) closePanel(); });
 
     // Bắt mọi thay đổi giá trị (kể cả reset "dueDateInput.value = ''" ở addDetail) để đồng bộ
     // lại chữ hiển thị trên nút bấm — không chỉ riêng chọn ngày từ chính lịch này.
@@ -435,7 +435,7 @@ function initCustomDatePicker(inputId) {
 onExcelPicked('excel-exam-file', 'Vui lòng đăng nhập trước khi tải lên Lịch thi!', async (workbook) => {
     const jsonArray = XLSX.utils.sheet_to_json(workbook.Sheets[workbook.SheetNames[0]], { raw: false, defval: "" });
 
-    const formattedData = [];
+    const formattedData: any[] = [];
     
     for (let i = 0; i < jsonArray.length; i++) {
         const row = jsonArray[i];
@@ -515,7 +515,7 @@ window.loadExams = async function() {
     // tránh danh sách phình to mãi với những kỳ thi cũ đã qua từ lâu.
     if (exams && exams.length) {
         const cleanupToday = new Date(); cleanupToday.setHours(0, 0, 0, 0);
-        const staleIds = [];
+        const staleIds: any[] = [];
         exams = exams.filter(exam => {
             const d = parseVNExamDate(exam.exam_date);
             if (d) {

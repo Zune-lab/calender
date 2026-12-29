@@ -14,7 +14,7 @@
 // môn sẽ không bị xóa/khôi phục dù người dùng bấm "Dọn rác"/"Xóa hết"/"Khôi phục tất cả" — số đếm
 // không về 0, dữ liệu "ma" cứ quay lại ở lần mở sau. Lưu lại đủ danh sách id liên quan mỗi lần mở/
 // tải lại modal để các hàm bulk-action dùng `.in()` thay vì `.eq()` với 1 id duy nhất.
-let currentRelatedSubjectIds = [];
+let currentRelatedSubjectIds: any[] = [];
 
 async function openModal(subject) {
     currentSubjectId = subject.id; 
@@ -292,7 +292,7 @@ function getSelectedPriority(containerId) {
     const container = document.getElementById(containerId);
     if (!container) return 'normal';
     const activeBtn = container.querySelector('.priority-btn.active');
-    return (activeBtn && /** @type {HTMLElement} */ (activeBtn).dataset.priority) || 'normal';
+    return (activeBtn && (activeBtn as HTMLElement).dataset.priority) || 'normal';
 }
 
 // Chọn 1 mức ưu tiên trong bộ chọn — dùng chung cho note/task/planner (gọi qua onclick trực tiếp
@@ -304,10 +304,10 @@ function selectPriorityBtn(container, btn) {
 
 function initPriorityPickers() {
     document.querySelectorAll('.priority-selector').forEach(container => {
-        if (/** @type {HTMLElement} */ (container).dataset.wired) return; // tránh gắn listener trùng nếu hàm này lỡ được gọi lại
-        /** @type {HTMLElement} */ (container).dataset.wired = '1';
+        if ((container as HTMLElement).dataset.wired) return; // tránh gắn listener trùng nếu hàm này lỡ được gọi lại
+        (container as HTMLElement).dataset.wired = '1';
         container.addEventListener('click', (e) => {
-            const btn = /** @type {Element} */ (e.target).closest('.priority-btn');
+            const btn = (e.target as Element).closest('.priority-btn');
             if (!btn || !container.contains(btn)) return;
             selectPriorityBtn(container, btn);
         });
@@ -317,12 +317,12 @@ function initPriorityPickers() {
 window.addDetail = async function(type) {
     const inputId = type === 'note' ? 'new-note' : 'new-task';
     const input = document.getElementById(inputId);
-    const content = /** @type {HTMLInputElement} */ (input).value.trim();
+    const content = (input as HTMLInputElement).value.trim();
     if (!content || !currentSubjectId) return;
 
     const priority = getSelectedPriority(type === 'note' ? 'note-priority-selector' : 'task-priority-selector');
     const dueDateInput = document.getElementById(type === 'note' ? 'note-due-date' : 'task-due-date');
-    const dueDate = (dueDateInput && /** @type {HTMLInputElement} */ (dueDateInput).value) ? /** @type {HTMLInputElement} */ (dueDateInput).value : null;
+    const dueDate = (dueDateInput && (dueDateInput as HTMLInputElement).value) ? (dueDateInput as HTMLInputElement).value : null;
 
     // FIX: chặn thêm ở đây (không chỉ dựa vào min= trên input) để phòng trường hợp trình duyệt
     // cũ/WebView không hỗ trợ thuộc tính min trên input[type=date] -> vẫn có thể gõ tay/dán
@@ -346,8 +346,8 @@ window.addDetail = async function(type) {
         window._addDetailBusy = false;
     }
     if (!error) {
-        /** @type {HTMLInputElement} */ (input).value = '';
-        if (dueDateInput) { /** @type {HTMLInputElement} */ (dueDateInput).value = ''; dueDateInput.dispatchEvent(new Event('change', { bubbles: true })); }
+        (input as HTMLInputElement).value = '';
+        if (dueDateInput) { (dueDateInput as HTMLInputElement).value = ''; dueDateInput.dispatchEvent(new Event('change', { bubbles: true })); }
         // Reset về "Bình thường" sau khi thêm xong, cho lần thêm tiếp theo
         const selCont = document.getElementById(type === 'note' ? 'note-priority-selector' : 'task-priority-selector');
         if (selCont) {
