@@ -195,253 +195,259 @@ function initWeekSelector(maxW = MAX_SEMESTER_WEEKS) {
     }
 }
 
-document.getElementById('excel-file').addEventListener('change', async function(e) {
-    if (!currentUser) {
-        showAlert("Vui lòng đăng nhập trước khi tải lên TKB!", "Yêu cầu đăng nhập");
-        /** @type {HTMLInputElement} */ (e.target).value = '';
+// Phần chung của 2 nút nhập Excel (TKB và Lịch thi): kiểm tra đăng nhập, đọc file, báo lỗi,
+// và xoá giá trị input để chọn lại cùng file vẫn kích hoạt 'change'.
+function onExcelPicked(inputId, loginMessage, handle) {
+    document.getElementById(inputId).addEventListener('change', (e) => {
+        const input = /** @type {HTMLInputElement} */ (e.target);
+        if (!currentUser) {
+            showAlert(loginMessage, "Yêu cầu đăng nhập");
+            input.value = '';
+            return;
+        }
+        const file = input.files[0];
+        if (!file) return;
+
+        const reader = new FileReader();
+        reader.onload = async (event) => {
+            try {
+                await loadScriptOnce(XLSX_CDN_URL, 'XLSX');
+                const data = new Uint8Array(/** @type {ArrayBuffer} */ (event.target.result));
+                await handle(XLSX.read(data, { type: 'array' }));
+            } catch (err) {
+                showAlert(`Lỗi xử lý file:\n${err.message || 'Vui lòng kiểm tra lại định dạng file.'}`, "Lỗi hệ thống");
+                console.error("Chi tiết lỗi:", err);
+            } finally {
+                input.value = '';
+            }
+        };
+        reader.onerror = () => { showAlert('Không đọc được file này.', 'Lỗi đọc file'); input.value = ''; };
+        reader.readAsArrayBuffer(file);
+    });
+}
+
+onExcelPicked('excel-file', 'Vui lòng đăng nhập trước khi tải lên TKB!', async (workbook) => {
+    const jsonArray = XLSX.utils.sheet_to_json(workbook.Sheets[workbook.SheetNames[0]]);
+    let pendingSemesterStart = null; // chỉ GHI (biến toàn cục + DB) sau khi chèn TKB mới thành công
+
+    const formattedData = [];
+    const skipped = []; // dòng có tên môn nhưng thứ/tiết không đọc được -> phải báo, không bỏ im lặng
+
+    // ============================================================
+    // FIX: TỰ ĐỘNG DÒ LẠI "NGÀY BẮT ĐẦU HỌC KỲ" TỪ CHÍNH FILE EXCEL MỚI.
+    // Trước đây semesterStartDate là mốc cũ (lưu trong user_settings, hoặc mặc định 18/05/2026).
+    // Nhập TKB kỳ mới (vd bắt đầu tháng 9) không hề cập nhật lại mốc này -> "Tuần 1" vẫn bị tính
+    // theo mốc tháng 5 cũ -> lịch trống trơn dù đã import đúng file. Giờ quét toàn bộ cột
+    // "Thời gian học" để tìm ngày sớm nhất, lùi về đúng thứ Hai của tuần đó làm mốc "Tuần 1" mới,
+    // rồi lưu lại vào Supabase để các lần đăng nhập sau vẫn giữ đúng mốc này.
+    // parseVNExamDate() (shared.js): cùng 1 bộ phân tích ngày cho TKB + Lịch thi, có kiểm tra ngày
+    // thật (trước đây ở đây có 2 bản parse riêng không validate: "31/02" hay chuỗi rác -> Invalid Date).
+    let earliestDate = null;
+    for (let i = 0; i < jsonArray.length; i++) {
+        const rangeStr = String(jsonArray[i]['Thời gian học'] || '').trim();
+        if (!rangeStr.includes('đến')) continue;
+        const startStr = rangeStr.split('đến')[0].trim();
+        const sDate = parseVNExamDate(startStr);
+        if (sDate && (!earliestDate || sDate < earliestDate)) earliestDate = sDate;
+    }
+
+    if (earliestDate) {
+        const dow = earliestDate.getDay(); // 0 = Chủ Nhật, 1 = Thứ 2, ...
+        const diffToMonday = dow === 0 ? 6 : dow - 1;
+        const newSemesterStart = new Date(earliestDate);
+        newSemesterStart.setDate(earliestDate.getDate() - diffToMonday);
+        // KHÔNG ghi ngay: trước đây mốc mới được lưu vào DB TRƯỚC khi biết file có hợp lệ/chèn
+        // thành công không -> import lỗi vẫn làm lệch toàn bộ số tuần của TKB CŨ còn nguyên.
+        pendingSemesterStart = newSemesterStart;
+    }
+    const effectiveSemesterStart = pendingSemesterStart || semesterStartDate;
+
+    for (let i = 0; i < jsonArray.length; i++) {
+        const row = jsonArray[i];
+        
+        const courseCode = String(row['Mã HP'] || row['Mã MH'] || '').trim();
+        const subjectName = String(row['Tên môn'] || row['Tên môn học'] || '').trim();
+        const groupId = String(row['Nhóm'] || row['Nhóm tổ'] || '').trim();
+        const lecturer = String(row['Giảng viên'] || '').trim();
+        const room = String(row['Phòng'] || '').trim();
+        const rawDay = String(row['Thứ'] ?? '').trim();
+        const day = /^(cn|chủ nhật)$/i.test(rawDay) ? 8 : parseInt(rawDay, 10);
+
+        // Thứ phải là 2..8 (8 = Chủ Nhật) — giá trị khác làm bảng TKB ném lỗi lúc vẽ
+        if (isNaN(day) || day < 2 || day > 8 || !subjectName) { if (subjectName) skipped.push(subjectName); continue; }
+        
+        let timeSlot = String(row['Tiết'] || '').trim();
+        let startTiet = 0;
+        let endTiet = 0;
+        
+        if (timeSlot) {
+            const match = timeSlot.match(/Tiết\s*(\d+)\s*-\s*(\d+)/i);
+            if (match) { startTiet = parseInt(match[1], 10); endTiet = parseInt(match[2], 10); }
+        } else if (row['Tiết bắt đầu'] !== undefined && row['Số tiết'] !== undefined) {
+            startTiet = parseInt(row['Tiết bắt đầu'], 10);
+            endTiet = startTiet + parseInt(row['Số tiết'], 10) - 1;
+            timeSlot = `Tiết ${startTiet}-${endTiet}`;
+        }
+
+        let exactTime = String(row['Thời gian'] || '').trim();
+        if (!exactTime && startTiet > 0 && endTiet > 0) {
+            if (sguPeriodStartText(startTiet) && sguPeriodEndText(endTiet)) {
+                exactTime = `${sguPeriodStartText(startTiet)} -> ${sguPeriodEndText(endTiet)}`;
+            }
+        }
+
+        let weeks = String(row['Tuần'] || row['Tuần học'] || '').trim();
+        let dateRangeStr = String(row['Thời gian học'] || '').trim();
+        
+        if (!weeks && dateRangeStr.includes('đến')) {
+            const dates = dateRangeStr.split('đến').map(s => s.trim());
+            const sDate = dates.length === 2 ? parseVNExamDate(dates[0]) : null;
+            const eDate = dates.length === 2 ? parseVNExamDate(dates[1]) : null;
+            if (sDate && eDate) {
+                // Số NGÀY LỊCH / 7 (calendarDayDiff) thay vì chênh mili-giây: không lệch khi qua giờ mùa hè.
+                const diffStart = Math.floor(calendarDayDiff(sDate, effectiveSemesterStart) / 7);
+                const diffEnd = Math.floor(calendarDayDiff(eDate, effectiveSemesterStart) / 7);
+
+                const weekArr = Array(MAX_SEMESTER_WEEKS).fill('-');
+                for (let w = Math.max(0, diffStart); w <= Math.min(MAX_SEMESTER_WEEKS - 1, diffEnd); w++) {
+                    weekArr[w] = ((w + 1) % 10).toString(); 
+                }
+                weeks = weekArr.join('');
+            }
+        }
+
+        if (startTiet >= 1 && endTiet >= startTiet && endTiet <= SGU_PERIOD_COUNT) { // lưới tiết chỉ có 1..SGU_PERIOD_COUNT
+            formattedData.push({
+                user_id: currentUser.id, 
+                name: subjectName, 
+                day: day,
+                time_slot: timeSlot, 
+                room: room, 
+                course_code: courseCode,
+                group_id: groupId, 
+                lecturer: lecturer, 
+                exact_time: exactTime, 
+                weeks: weeks
+            });
+        } else skipped.push(subjectName);
+    }
+
+    if (formattedData.length === 0) {
+        showAlert("Không tìm thấy dữ liệu TKB nào hợp lệ trong file.", "Lỗi dữ liệu");
         return;
     }
-    const file = /** @type {HTMLInputElement} */ (e.target).files[0];
-    if (!file) return;
 
-    const reader = new FileReader();
-    reader.onload = async function(event) {
-        try {
-            await loadScriptOnce(XLSX_CDN_URL, 'XLSX');
-            const data = new Uint8Array(/** @type {ArrayBuffer} */ (event.target.result));
-            const workbook = XLSX.read(data, { type: 'array' });
-            const jsonArray = XLSX.utils.sheet_to_json(workbook.Sheets[workbook.SheetNames[0]]);
-            let pendingSemesterStart = null; // chỉ GHI (biến toàn cục + DB) sau khi chèn TKB mới thành công
+    // ĐỒNG BỘ GIỮ NGUYÊN ID (thay cho "xoá hết rồi tạo lại"): buổi nào trong file khớp với buổi cũ thì
+    // GIỮ dòng cũ (chỉ cập nhật nếu phòng/GV/tuần... đổi) nên ghi chú, bài tập, thùng rác gắn vào id đó
+    // KHÔNG hề bị đụng tới — nhập lại đúng TKB cũ là không thêm/xoá dòng nào. Thứ tự an toàn:
+    // (1) chèn buổi mới, (2) cập nhật buổi giữ lại, (3) chỉ với buổi cũ KHÔNG còn trong file mới:
+    // chuyển ghi chú sang buổi cùng môn nếu có, rồi mới xoá; còn ghi chú mà không chuyển được thì GIỮ LẠI.
+    const SUBJECT_COLS = 'id, name, course_code, group_id, day, time_slot, room, lecturer, exact_time, weeks';
+    const { data: oldRows, error: fetchOldErr } = await sbClient.from('subjects').select(SUBJECT_COLS).eq('user_id', currentUser.id);
+    if (fetchOldErr) throw new Error("Không đọc được TKB cũ để chuẩn bị đồng bộ: " + fetchOldErr.message);
 
-            const formattedData = [];
-            const skipped = []; // dòng có tên môn nhưng thứ/tiết không đọc được -> phải báo, không bỏ im lặng
+    const plan = planSubjectSync(oldRows || [], formattedData);
 
-            // ============================================================
-            // FIX: TỰ ĐỘNG DÒ LẠI "NGÀY BẮT ĐẦU HỌC KỲ" TỪ CHÍNH FILE EXCEL MỚI.
-            // Trước đây semesterStartDate là mốc cũ (lưu trong user_settings, hoặc mặc định 18/05/2026).
-            // Nhập TKB kỳ mới (vd bắt đầu tháng 9) không hề cập nhật lại mốc này -> "Tuần 1" vẫn bị tính
-            // theo mốc tháng 5 cũ -> lịch trống trơn dù đã import đúng file. Giờ quét toàn bộ cột
-            // "Thời gian học" để tìm ngày sớm nhất, lùi về đúng thứ Hai của tuần đó làm mốc "Tuần 1" mới,
-            // rồi lưu lại vào Supabase để các lần đăng nhập sau vẫn giữ đúng mốc này.
-            // parseVNExamDate() (shared.js): cùng 1 bộ phân tích ngày cho TKB + Lịch thi, có kiểm tra ngày
-            // thật (trước đây ở đây có 2 bản parse riêng không validate: "31/02" hay chuỗi rác -> Invalid Date).
-            let earliestDate = null;
-            for (let i = 0; i < jsonArray.length; i++) {
-                const rangeStr = String(jsonArray[i]['Thời gian học'] || '').trim();
-                if (!rangeStr.includes('đến')) continue;
-                const startStr = rangeStr.split('đến')[0].trim();
-                const sDate = parseVNExamDate(startStr);
-                if (sDate && (!earliestDate || sDate < earliestDate)) earliestDate = sDate;
-            }
+    // Môn không còn trong file mới sẽ bị xoá VĨNH VIỄN cùng ghi chú/bài tập -> hỏi trước khi ghi bất cứ gì.
+    const stillThere = buildSubjectIdRemap(plan.unmatchedOld, formattedData.map((r, i) => ({ ...r, id: i })));
+    const droppedNames = [...new Set(plan.unmatchedOld.filter(r => !stillThere.has(r.id)).map(r => baseSubjectLabel(r.name)))];
+    const skippedNote = skipped.length
+        ? `\n\n${skipped.length} dòng trong file không đọc được thứ/tiết nên bị bỏ qua: ${[...new Set(skipped)].join(', ')}.`
+        : '';
+    // Có dòng bị bỏ qua mà lại sắp xoá buổi cũ -> có thể xoá nhầm buổi vẫn còn học
+    if (droppedNames.length || (skipped.length && plan.unmatchedOld.length)) {
+        const gone = droppedNames.length
+            ? `Các môn sau không có trong file mới và sẽ bị XOÁ VĨNH VIỄN cùng toàn bộ ghi chú/bài tập:\n\n• ${droppedNames.join('\n• ')}`
+            : `${plan.unmatchedOld.length} buổi học cũ không khớp với file mới và sẽ bị xoá.`;
+        const ok = await showConfirm(`${gone}${skippedNote}\n\nTiếp tục?`, 'Xác nhận thay TKB');
+        if (!ok) return;
+    }
 
-            if (earliestDate) {
-                const dow = earliestDate.getDay(); // 0 = Chủ Nhật, 1 = Thứ 2, ...
-                const diffToMonday = dow === 0 ? 6 : dow - 1;
-                const newSemesterStart = new Date(earliestDate);
-                newSemesterStart.setDate(earliestDate.getDate() - diffToMonday);
-                // KHÔNG ghi ngay: trước đây mốc mới được lưu vào DB TRƯỚC khi biết file có hợp lệ/chèn
-                // thành công không -> import lỗi vẫn làm lệch toàn bộ số tuần của TKB CŨ còn nguyên.
-                pendingSemesterStart = newSemesterStart;
-            }
-            const effectiveSemesterStart = pendingSemesterStart || semesterStartDate;
+    let insertedRows = [];
+    if (plan.toInsert.length) {
+        const ins = await sbClient.from('subjects').insert(plan.toInsert).select('id, name, course_code, group_id, day, time_slot');
+        if (ins.error) throw new Error("Supabase từ chối lưu buổi học mới (TKB cũ vẫn còn nguyên, chưa mất gì): " + ins.error.message);
+        insertedRows = ins.data || [];
+    }
 
-            for (let i = 0; i < jsonArray.length; i++) {
-                const row = jsonArray[i];
-                
-                const courseCode = String(row['Mã HP'] || row['Mã MH'] || '').trim();
-                const subjectName = String(row['Tên môn'] || row['Tên môn học'] || '').trim();
-                const groupId = String(row['Nhóm'] || row['Nhóm tổ'] || '').trim();
-                const lecturer = String(row['Giảng viên'] || '').trim();
-                const room = String(row['Phòng'] || '').trim();
-                const rawDay = String(row['Thứ'] ?? '').trim();
-                const day = /^(cn|chủ nhật)$/i.test(rawDay) ? 8 : parseInt(rawDay, 10);
+    // Buổi giữ lại: chỉ gửi UPDATE cho dòng thật sự có thay đổi. Lỗi ở đây KHÔNG gây mất dữ liệu (dòng cũ còn nguyên).
+    const SYNC_FIELDS = ['name', 'course_code', 'group_id', 'day', 'time_slot', 'room', 'lecturer', 'exact_time', 'weeks'];
+    const same = (a, b) => String(a == null ? '' : a) === String(b == null ? '' : b);
+    let updatedCount = 0, updateFailed = 0;
+    await Promise.all(plan.matches.map(async ({ oldRow, newRow }) => {
+        const patch = {};
+        SYNC_FIELDS.forEach((f) => { if (!same(oldRow[f], newRow[f])) patch[f] = newRow[f]; });
+        if (!Object.keys(patch).length) return;
+        const { error: upErr } = await sbClient.from('subjects').update(patch).eq('id', oldRow.id).eq('user_id', currentUser.id);
+        if (upErr) { updateFailed++; console.warn('[Import] Không cập nhật được buổi', oldRow.id, upErr.message); }
+        else updatedCount++;
+    }));
 
-                // Thứ phải là 2..8 (8 = Chủ Nhật) — giá trị khác làm bảng TKB ném lỗi lúc vẽ
-                if (isNaN(day) || day < 2 || day > 8 || !subjectName) { if (subjectName) skipped.push(subjectName); continue; }
-                
-                let timeSlot = String(row['Tiết'] || '').trim();
-                let startTiet = 0;
-                let endTiet = 0;
-                
-                if (timeSlot) {
-                    const match = timeSlot.match(/Tiết\s*(\d+)\s*-\s*(\d+)/i);
-                    if (match) { startTiet = parseInt(match[1], 10); endTiet = parseInt(match[2], 10); }
-                } else if (row['Tiết bắt đầu'] !== undefined && row['Số tiết'] !== undefined) {
-                    startTiet = parseInt(row['Tiết bắt đầu'], 10);
-                    endTiet = startTiet + parseInt(row['Số tiết'], 10) - 1;
-                    timeSlot = `Tiết ${startTiet}-${endTiet}`;
-                }
-
-                let exactTime = String(row['Thời gian'] || '').trim();
-                if (!exactTime && startTiet > 0 && endTiet > 0) {
-                    if (sguPeriodStartText(startTiet) && sguPeriodEndText(endTiet)) {
-                        exactTime = `${sguPeriodStartText(startTiet)} -> ${sguPeriodEndText(endTiet)}`;
-                    }
-                }
-
-                let weeks = String(row['Tuần'] || row['Tuần học'] || '').trim();
-                let dateRangeStr = String(row['Thời gian học'] || '').trim();
-                
-                if (!weeks && dateRangeStr.includes('đến')) {
-                    const dates = dateRangeStr.split('đến').map(s => s.trim());
-                    const sDate = dates.length === 2 ? parseVNExamDate(dates[0]) : null;
-                    const eDate = dates.length === 2 ? parseVNExamDate(dates[1]) : null;
-                    if (sDate && eDate) {
-                        // Số NGÀY LỊCH / 7 (calendarDayDiff) thay vì chênh mili-giây: không lệch khi qua giờ mùa hè.
-                        const diffStart = Math.floor(calendarDayDiff(sDate, effectiveSemesterStart) / 7);
-                        const diffEnd = Math.floor(calendarDayDiff(eDate, effectiveSemesterStart) / 7);
-
-                        const weekArr = Array(MAX_SEMESTER_WEEKS).fill('-');
-                        for (let w = Math.max(0, diffStart); w <= Math.min(MAX_SEMESTER_WEEKS - 1, diffEnd); w++) {
-                            weekArr[w] = ((w + 1) % 10).toString(); 
-                        }
-                        weeks = weekArr.join('');
-                    }
-                }
-
-                if (startTiet >= 1 && endTiet >= startTiet && endTiet <= SGU_PERIOD_COUNT) { // lưới tiết chỉ có 1..SGU_PERIOD_COUNT
-                    formattedData.push({
-                        user_id: currentUser.id, 
-                        name: subjectName, 
-                        day: day,
-                        time_slot: timeSlot, 
-                        room: room, 
-                        course_code: courseCode,
-                        group_id: groupId, 
-                        lecturer: lecturer, 
-                        exact_time: exactTime, 
-                        weeks: weeks
-                    });
-                } else skipped.push(subjectName);
-            }
-
-            if (formattedData.length === 0) {
-                showAlert("Không tìm thấy dữ liệu TKB nào hợp lệ trong file.", "Lỗi dữ liệu");
-                /** @type {HTMLInputElement} */ (e.target).value = '';
-                return;
-            }
-
-            // ĐỒNG BỘ GIỮ NGUYÊN ID (thay cho "xoá hết rồi tạo lại"): buổi nào trong file khớp với buổi cũ thì
-            // GIỮ dòng cũ (chỉ cập nhật nếu phòng/GV/tuần... đổi) nên ghi chú, bài tập, thùng rác gắn vào id đó
-            // KHÔNG hề bị đụng tới — nhập lại đúng TKB cũ là không thêm/xoá dòng nào. Thứ tự an toàn:
-            // (1) chèn buổi mới, (2) cập nhật buổi giữ lại, (3) chỉ với buổi cũ KHÔNG còn trong file mới:
-            // chuyển ghi chú sang buổi cùng môn nếu có, rồi mới xoá; còn ghi chú mà không chuyển được thì GIỮ LẠI.
-            const SUBJECT_COLS = 'id, name, course_code, group_id, day, time_slot, room, lecturer, exact_time, weeks';
-            const { data: oldRows, error: fetchOldErr } = await sbClient.from('subjects').select(SUBJECT_COLS).eq('user_id', currentUser.id);
-            if (fetchOldErr) throw new Error("Không đọc được TKB cũ để chuẩn bị đồng bộ: " + fetchOldErr.message);
-
-            const plan = planSubjectSync(oldRows || [], formattedData);
-
-            // Môn không còn trong file mới sẽ bị xoá VĨNH VIỄN cùng ghi chú/bài tập -> hỏi trước khi ghi bất cứ gì.
-            const stillThere = buildSubjectIdRemap(plan.unmatchedOld, formattedData.map((r, i) => ({ ...r, id: i })));
-            const droppedNames = [...new Set(plan.unmatchedOld.filter(r => !stillThere.has(r.id)).map(r => baseSubjectLabel(r.name)))];
-            const skippedNote = skipped.length
-                ? `\n\n${skipped.length} dòng trong file không đọc được thứ/tiết nên bị bỏ qua: ${[...new Set(skipped)].join(', ')}.`
-                : '';
-            // Có dòng bị bỏ qua mà lại sắp xoá buổi cũ -> có thể xoá nhầm buổi vẫn còn học
-            if (droppedNames.length || (skipped.length && plan.unmatchedOld.length)) {
-                const gone = droppedNames.length
-                    ? `Các môn sau không có trong file mới và sẽ bị XOÁ VĨNH VIỄN cùng toàn bộ ghi chú/bài tập:\n\n• ${droppedNames.join('\n• ')}`
-                    : `${plan.unmatchedOld.length} buổi học cũ không khớp với file mới và sẽ bị xoá.`;
-                const ok = await showConfirm(`${gone}${skippedNote}\n\nTiếp tục?`, 'Xác nhận thay TKB');
-                if (!ok) return;
-            }
-
-            let insertedRows = [];
-            if (plan.toInsert.length) {
-                const ins = await sbClient.from('subjects').insert(plan.toInsert).select('id, name, course_code, group_id, day, time_slot');
-                if (ins.error) throw new Error("Supabase từ chối lưu buổi học mới (TKB cũ vẫn còn nguyên, chưa mất gì): " + ins.error.message);
-                insertedRows = ins.data || [];
-            }
-
-            // Buổi giữ lại: chỉ gửi UPDATE cho dòng thật sự có thay đổi. Lỗi ở đây KHÔNG gây mất dữ liệu (dòng cũ còn nguyên).
-            const SYNC_FIELDS = ['name', 'course_code', 'group_id', 'day', 'time_slot', 'room', 'lecturer', 'exact_time', 'weeks'];
-            const same = (a, b) => String(a == null ? '' : a) === String(b == null ? '' : b);
-            let updatedCount = 0, updateFailed = 0;
-            await Promise.all(plan.matches.map(async ({ oldRow, newRow }) => {
-                const patch = {};
-                SYNC_FIELDS.forEach((f) => { if (!same(oldRow[f], newRow[f])) patch[f] = newRow[f]; });
-                if (!Object.keys(patch).length) return;
-                const { error: upErr } = await sbClient.from('subjects').update(patch).eq('id', oldRow.id).eq('user_id', currentUser.id);
-                if (upErr) { updateFailed++; console.warn('[Import] Không cập nhật được buổi', oldRow.id, upErr.message); }
-                else updatedCount++;
-            }));
-
-            // Buổi cũ không còn trong file mới: môn vẫn còn (chỉ đổi lịch) -> chuyển ghi chú sang buổi mới;
-            // môn không còn -> xoá luôn ghi chú/bài tập. Bước nào lỗi thì giữ buổi đó để nhập lại là dọn được.
-            const finalRows = plan.matches.map(({ oldRow, newRow }) => ({ ...newRow, id: oldRow.id })).concat(insertedRows);
-            const goneIds = plan.unmatchedOld.map(r => r.id);
-            const keepOldIds = new Set();
-            if (goneIds.length) {
-                const remap = buildSubjectIdRemap(plan.unmatchedOld, finalRows);
-                await Promise.all(goneIds.filter(id => remap.has(id)).map(async (oldId) => {
-                    const { error: moveErr } = await sbClient.from('subject_details')
-                        .update({ subject_id: remap.get(oldId) }).eq('subject_id', oldId).eq('user_id', currentUser.id);
-                    if (moveErr) { keepOldIds.add(oldId); console.warn('[Import] Không chuyển được ghi chú của môn', oldId, moveErr.message); }
-                }));
-                const dropIds = goneIds.filter(id => !remap.has(id));
-                if (dropIds.length) {
-                    const { error: detailErr } = await sbClient.from('subject_details')
-                        .delete().in('subject_id', dropIds).eq('user_id', currentUser.id);
-                    if (detailErr) { dropIds.forEach(id => keepOldIds.add(id)); console.warn('[Import] Không xoá được ghi chú môn cũ:', detailErr.message); }
-                }
-            }
-
-            const idsToDelete = goneIds.filter(id => !keepOldIds.has(id));
-            if (idsToDelete.length) {
-                const { error: deleteErr } = await sbClient.from('subjects').delete().in('id', idsToDelete).eq('user_id', currentUser.id);
-                if (deleteErr) {
-                    idsToDelete.forEach(id => keepOldIds.add(id));
-                    console.warn('[Import] Chưa xóa được buổi cũ:', deleteErr.message);
-                }
-            }
-            const keptNote = keepOldIds.size
-                ? `\n\nLưu ý: ${keepOldIds.size} buổi học cũ chưa xoá được do lỗi máy chủ. Hãy nhập lại file để dọn.`
-                : '';
-            const summary = `\n\nGiữ nguyên ${plan.matches.length - updatedCount - updateFailed} buổi, cập nhật ${updatedCount}, thêm mới ${insertedRows.length}, bỏ ${idsToDelete.filter(id => !keepOldIds.has(id)).length}.`
-                + (updateFailed ? `\n${updateFailed} buổi chưa cập nhật được thông tin mới (dữ liệu cũ vẫn còn, nhập lại để thử lại).` : '');
-
-            // Buổi cũ được GIỮ LẠI (do xoá lỗi) có chuỗi `weeks` tính theo mốc kỳ học CŨ. Dời mốc sang kỳ mới thì phải dịch
-            // chuỗi này cùng số tuần, nếu không buổi cũ sẽ hiện lệch tuần.
-            if (pendingSemesterStart && keepOldIds.size) {
-                const offset = Math.round(calendarDayDiff(pendingSemesterStart, semesterStartDate) / 7);
-                if (offset !== 0) {
-                    await Promise.all(plan.unmatchedOld.filter(r => keepOldIds.has(r.id) && r.weeks).map(r => {
-                        let w = String(r.weeks);
-                        w = offset > 0 ? w.slice(offset) : '-'.repeat(-offset) + w;
-                        return sbClient.from('subjects').update({ weeks: w.slice(0, MAX_SEMESTER_WEEKS).padEnd(MAX_SEMESTER_WEEKS, '-') }).eq('id', r.id).eq('user_id', currentUser.id);
-                    }));
-                }
-            }
-
-            if (pendingSemesterStart) {
-                semesterStartDate = pendingSemesterStart;
-                const ymd = fmtLocalDate(semesterStartDate);
-                const { error: settingsErr } = await sbClient.from('user_settings')
-                    .upsert({ user_id: currentUser.id, semester_start_date: ymd }, { onConflict: 'user_id' });
-                if (settingsErr) console.error('[Import] Lỗi lưu mốc học kỳ mới:', settingsErr);
-            }
-
-            showAlert("Đã đồng bộ TKB thành công! Ghi chú và bài tập của các môn còn trong TKB được giữ nguyên." + summary + skippedNote + keptNote, "Hoàn tất"); 
-
-            // FIX: TKB mới là 1 lịch học hoàn toàn khác, không được giữ nguyên tuần đang xem dở của TKB cũ
-            // (vd đang ở "Tuần 20" thì nhập TKB mới vào vẫn cứ hiện tiếp "Tuần 20" vì loadTimetable() chỉ đọc
-            // lại giá trị hiện có trên #week-selector). Nên chủ động đưa selector về Tuần 1 trước khi render lại.
-            const weekSelectorEl = document.getElementById('week-selector');
-            if (weekSelectorEl) /** @type {HTMLInputElement} */ (weekSelectorEl).value = '1';
-
-            await loadTimetable(); 
-            loadExams(); 
-            
-        } catch (err) { 
-            showAlert(`Lỗi xử lý file:\n${err.message || 'Vui lòng kiểm tra lại định dạng file.'}`, "Lỗi hệ thống"); 
-            console.error("Chi tiết lỗi:", err);
-        } finally {
-            /** @type {HTMLInputElement} */ (e.target).value = '';
+    // Buổi cũ không còn trong file mới: môn vẫn còn (chỉ đổi lịch) -> chuyển ghi chú sang buổi mới;
+    // môn không còn -> xoá luôn ghi chú/bài tập. Bước nào lỗi thì giữ buổi đó để nhập lại là dọn được.
+    const finalRows = plan.matches.map(({ oldRow, newRow }) => ({ ...newRow, id: oldRow.id })).concat(insertedRows);
+    const goneIds = plan.unmatchedOld.map(r => r.id);
+    const keepOldIds = new Set();
+    if (goneIds.length) {
+        const remap = buildSubjectIdRemap(plan.unmatchedOld, finalRows);
+        await Promise.all(goneIds.filter(id => remap.has(id)).map(async (oldId) => {
+            const { error: moveErr } = await sbClient.from('subject_details')
+                .update({ subject_id: remap.get(oldId) }).eq('subject_id', oldId).eq('user_id', currentUser.id);
+            if (moveErr) { keepOldIds.add(oldId); console.warn('[Import] Không chuyển được ghi chú của môn', oldId, moveErr.message); }
+        }));
+        const dropIds = goneIds.filter(id => !remap.has(id));
+        if (dropIds.length) {
+            const { error: detailErr } = await sbClient.from('subject_details')
+                .delete().in('subject_id', dropIds).eq('user_id', currentUser.id);
+            if (detailErr) { dropIds.forEach(id => keepOldIds.add(id)); console.warn('[Import] Không xoá được ghi chú môn cũ:', detailErr.message); }
         }
-    };
-    reader.onerror = () => { showAlert('Không đọc được file này.', 'Lỗi đọc file'); /** @type {HTMLInputElement} */ (e.target).value = ''; };
-    reader.readAsArrayBuffer(file);
+    }
+
+    const idsToDelete = goneIds.filter(id => !keepOldIds.has(id));
+    if (idsToDelete.length) {
+        const { error: deleteErr } = await sbClient.from('subjects').delete().in('id', idsToDelete).eq('user_id', currentUser.id);
+        if (deleteErr) {
+            idsToDelete.forEach(id => keepOldIds.add(id));
+            console.warn('[Import] Chưa xóa được buổi cũ:', deleteErr.message);
+        }
+    }
+    const keptNote = keepOldIds.size
+        ? `\n\nLưu ý: ${keepOldIds.size} buổi học cũ chưa xoá được do lỗi máy chủ. Hãy nhập lại file để dọn.`
+        : '';
+    const summary = `\n\nGiữ nguyên ${plan.matches.length - updatedCount - updateFailed} buổi, cập nhật ${updatedCount}, thêm mới ${insertedRows.length}, bỏ ${idsToDelete.filter(id => !keepOldIds.has(id)).length}.`
+        + (updateFailed ? `\n${updateFailed} buổi chưa cập nhật được thông tin mới (dữ liệu cũ vẫn còn, nhập lại để thử lại).` : '');
+
+    // Buổi cũ được GIỮ LẠI (do xoá lỗi) có chuỗi `weeks` tính theo mốc kỳ học CŨ. Dời mốc sang kỳ mới thì phải dịch
+    // chuỗi này cùng số tuần, nếu không buổi cũ sẽ hiện lệch tuần.
+    if (pendingSemesterStart && keepOldIds.size) {
+        const offset = Math.round(calendarDayDiff(pendingSemesterStart, semesterStartDate) / 7);
+        if (offset !== 0) {
+            await Promise.all(plan.unmatchedOld.filter(r => keepOldIds.has(r.id) && r.weeks).map(r => {
+                let w = String(r.weeks);
+                w = offset > 0 ? w.slice(offset) : '-'.repeat(-offset) + w;
+                return sbClient.from('subjects').update({ weeks: w.slice(0, MAX_SEMESTER_WEEKS).padEnd(MAX_SEMESTER_WEEKS, '-') }).eq('id', r.id).eq('user_id', currentUser.id);
+            }));
+        }
+    }
+
+    if (pendingSemesterStart) {
+        semesterStartDate = pendingSemesterStart;
+        const ymd = fmtLocalDate(semesterStartDate);
+        const { error: settingsErr } = await sbClient.from('user_settings')
+            .upsert({ user_id: currentUser.id, semester_start_date: ymd }, { onConflict: 'user_id' });
+        if (settingsErr) console.error('[Import] Lỗi lưu mốc học kỳ mới:', settingsErr);
+    }
+
+    showAlert("Đã đồng bộ TKB thành công! Ghi chú và bài tập của các môn còn trong TKB được giữ nguyên." + summary + skippedNote + keptNote, "Hoàn tất"); 
+
+    // FIX: TKB mới là 1 lịch học hoàn toàn khác, không được giữ nguyên tuần đang xem dở của TKB cũ
+    // (vd đang ở "Tuần 20" thì nhập TKB mới vào vẫn cứ hiện tiếp "Tuần 20" vì loadTimetable() chỉ đọc
+    // lại giá trị hiện có trên #week-selector). Nên chủ động đưa selector về Tuần 1 trước khi render lại.
+    const weekSelectorEl = document.getElementById('week-selector');
+    if (weekSelectorEl) /** @type {HTMLInputElement} */ (weekSelectorEl).value = '1';
+
+    await loadTimetable(); 
+    loadExams();
 });
 
 window.openModalById = function(id) {

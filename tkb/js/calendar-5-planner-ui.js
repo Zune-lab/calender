@@ -3,7 +3,7 @@
 // Phần 5 của calendar.js. Nạp SAU calendar-4-planner-notify.js (dùng chung các hằng số/hàm
 // khai báo ở đó, ví dụ PLANNER_HOUR_PX, fmtLocalDate...).
 // Nội dung: dựng lưới tuần Kế Hoạch Ngày, tải và vẽ các khối việc.
-// Kéo-thả tạo/sửa khối và popup sửa việc nằm ở calendar-5a-planner-drag-editor.js.
+// Kéo-thả tạo/sửa khối và popup sửa việc nằm ở calendar-5a2-planner-editor.js.
 
 // ---- Không cho thêm/dời việc về NGÀY ĐÃ QUA (so chuỗi YYYY-MM-DD là đủ, vì cùng định dạng) ----
 // Việc đã có ở ngày cũ vẫn sửa/tick/xóa bình thường; chỉ chặn TẠO MỚI và DỜI SANG ngày cũ khác.

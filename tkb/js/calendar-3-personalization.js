@@ -431,93 +431,68 @@ function initCustomDatePicker(inputId) {
 }
 
 
-document.getElementById('excel-exam-file').addEventListener('change', async function(e) {
-    if (!currentUser) {
-        showAlert("Vui lòng đăng nhập trước khi tải lên Lịch thi!", "Yêu cầu đăng nhập");
-        /** @type {HTMLInputElement} */ (e.target).value = '';
+onExcelPicked('excel-exam-file', 'Vui lòng đăng nhập trước khi tải lên Lịch thi!', async (workbook) => {
+    const jsonArray = XLSX.utils.sheet_to_json(workbook.Sheets[workbook.SheetNames[0]], { raw: false, defval: "" });
+
+    const formattedData = [];
+    
+    for (let i = 0; i < jsonArray.length; i++) {
+        const row = jsonArray[i];
+        let courseCode = String(row['Mã MH'] || '').trim();
+        if (courseCode.endsWith('.0')) courseCode = courseCode.slice(0, -2);
+        
+        const subjectName = String(row['Tên môn học'] || '').trim();
+        let examDate = String(row['Ngày thi'] || '').trim();
+        let examTime = String(row['Giờ bắt đầu'] || '').trim();
+        const room = String(row['Phòng thi'] || '').trim();
+        
+        if (!subjectName || subjectName.toLowerCase().includes('kỳ thi')) continue; 
+        
+        if (examDate.includes('00:00:30') || examDate.includes('-')) {
+            examDate = examDate.split(' ')[0];
+            // FIX: trước đây cứ thấy dấu "-" là giả định chuỗi luôn ở dạng ISO
+            // (YYYY-MM-DD) rồi đảo ngược mù quáng thành DD/MM/YYYY — nếu Excel lỡ xuất
+            // ra dạng DD-MM-YYYY (cột định dạng Text) thì bị đảo sai. Dùng chung hàm
+            // parseVNExamDate() để tự nhận diện đúng thành phần NĂM (dựa độ dài 4 số)
+            // rồi tự build lại chuỗi DD/MM/YYYY chuẩn, không phụ thuộc vị trí.
+            const parsed = parseVNExamDate(examDate);
+            if (parsed) examDate = fmtDMY(parsed);
+        }
+
+        formattedData.push({
+            user_id: currentUser.id, 
+            subject_name: subjectName, 
+            course_code: courseCode,
+            exam_date: examDate,
+            exam_time: examTime,
+            room: room
+        });
+    }
+
+    if (formattedData.length === 0) {
+        showAlert("Không tìm thấy dữ liệu Lịch Thi hợp lệ.", "Lỗi dữ liệu");
         return;
     }
-    const file = /** @type {HTMLInputElement} */ (e.target).files[0];
-    if (!file) return;
 
-    const reader = new FileReader();
-    reader.onload = async function(event) {
-        try {
-            await loadScriptOnce(XLSX_CDN_URL, 'XLSX');
-            const data = new Uint8Array(/** @type {ArrayBuffer} */ (event.target.result));
-            const workbook = XLSX.read(data, { type: 'array' });
-            const jsonArray = XLSX.utils.sheet_to_json(workbook.Sheets[workbook.SheetNames[0]], { raw: false, defval: "" });
+    // FIX AN TOÀN DỮ LIỆU (nghiêm trọng) — cùng lỗi như bên Nhập TKB: đảo thứ tự thành
+    // CHÈN dữ liệu mới TRƯỚC, chỉ XÓA lịch thi cũ (theo đúng ID đã lưu) SAU KHI chèn mới
+    // thành công, để lỡ bước chèn thất bại giữa chừng thì lịch thi cũ vẫn còn nguyên.
+    const { data: oldExamRows, error: fetchOldErr } = await sbClient.from('exams').select('id').eq('user_id', currentUser.id);
+    if (fetchOldErr) throw new Error("Không đọc được Lịch Thi cũ để chuẩn bị thay thế: " + fetchOldErr.message);
 
-            const formattedData = [];
-            
-            for (let i = 0; i < jsonArray.length; i++) {
-                const row = jsonArray[i];
-                let courseCode = String(row['Mã MH'] || '').trim();
-                if (courseCode.endsWith('.0')) courseCode = courseCode.slice(0, -2);
-                
-                const subjectName = String(row['Tên môn học'] || '').trim();
-                let examDate = String(row['Ngày thi'] || '').trim();
-                let examTime = String(row['Giờ bắt đầu'] || '').trim();
-                const room = String(row['Phòng thi'] || '').trim();
-                
-                if (!subjectName || subjectName.toLowerCase().includes('kỳ thi')) continue; 
-                
-                if (examDate.includes('00:00:30') || examDate.includes('-')) {
-                    examDate = examDate.split(' ')[0];
-                    // FIX: trước đây cứ thấy dấu "-" là giả định chuỗi luôn ở dạng ISO
-                    // (YYYY-MM-DD) rồi đảo ngược mù quáng thành DD/MM/YYYY — nếu Excel lỡ xuất
-                    // ra dạng DD-MM-YYYY (cột định dạng Text) thì bị đảo sai. Dùng chung hàm
-                    // parseVNExamDate() để tự nhận diện đúng thành phần NĂM (dựa độ dài 4 số)
-                    // rồi tự build lại chuỗi DD/MM/YYYY chuẩn, không phụ thuộc vị trí.
-                    const parsed = parseVNExamDate(examDate);
-                    if (parsed) examDate = fmtDMY(parsed);
-                }
+    const { error: insertErr } = await sbClient.from('exams').insert(formattedData);
+    if (insertErr) throw new Error("Supabase từ chối lưu dữ liệu mới (Lịch Thi cũ vẫn còn nguyên, chưa mất gì): " + insertErr.message);
 
-                formattedData.push({
-                    user_id: currentUser.id, 
-                    subject_name: subjectName, 
-                    course_code: courseCode,
-                    exam_date: examDate,
-                    exam_time: examTime,
-                    room: room
-                });
-            }
-
-            if (formattedData.length === 0) {
-                showAlert("Không tìm thấy dữ liệu Lịch Thi hợp lệ.", "Lỗi dữ liệu");
-                /** @type {HTMLInputElement} */ (e.target).value = '';
-                return;
-            }
-
-            // FIX AN TOÀN DỮ LIỆU (nghiêm trọng) — cùng lỗi như bên Nhập TKB: đảo thứ tự thành
-            // CHÈN dữ liệu mới TRƯỚC, chỉ XÓA lịch thi cũ (theo đúng ID đã lưu) SAU KHI chèn mới
-            // thành công, để lỡ bước chèn thất bại giữa chừng thì lịch thi cũ vẫn còn nguyên.
-            const { data: oldExamRows, error: fetchOldErr } = await sbClient.from('exams').select('id').eq('user_id', currentUser.id);
-            if (fetchOldErr) throw new Error("Không đọc được Lịch Thi cũ để chuẩn bị thay thế: " + fetchOldErr.message);
-
-            const { error: insertErr } = await sbClient.from('exams').insert(formattedData);
-            if (insertErr) throw new Error("Supabase từ chối lưu dữ liệu mới (Lịch Thi cũ vẫn còn nguyên, chưa mất gì): " + insertErr.message);
-
-            const oldExamIds = (oldExamRows || []).map(r => r.id);
-            if (oldExamIds.length) {
-                const { error: deleteErr } = await sbClient.from('exams').delete().in('id', oldExamIds).eq('user_id', currentUser.id);
-                if (deleteErr) {
-                    console.warn('[Import] Đã lưu Lịch Thi mới nhưng chưa xóa được bản cũ (có thể hiện trùng, thử nhập lại lần nữa):', deleteErr.message);
-                }
-            }
-
-            showAlert("Đã đồng bộ Lịch Thi thành công!", "Hoàn tất"); 
-            loadExams();
-            
-        } catch (err) { 
-            showAlert(`Lỗi xử lý file:\n${err.message}`, "Lỗi hệ thống"); 
-            console.error(err);
-        } finally {
-            /** @type {HTMLInputElement} */ (e.target).value = ''; // chọn lại cùng file sau khi lỗi vẫn kích hoạt 'change'
+    const oldExamIds = (oldExamRows || []).map(r => r.id);
+    if (oldExamIds.length) {
+        const { error: deleteErr } = await sbClient.from('exams').delete().in('id', oldExamIds).eq('user_id', currentUser.id);
+        if (deleteErr) {
+            console.warn('[Import] Đã lưu Lịch Thi mới nhưng chưa xóa được bản cũ (có thể hiện trùng, thử nhập lại lần nữa):', deleteErr.message);
         }
-    };
-    reader.onerror = () => { showAlert('Không đọc được file này.', 'Lỗi đọc file'); /** @type {HTMLInputElement} */ (e.target).value = ''; };
-    reader.readAsArrayBuffer(file);
+    }
+
+    showAlert("Đã đồng bộ Lịch Thi thành công!", "Hoàn tất"); 
+    loadExams();
 });
 
 window.loadExams = async function() {

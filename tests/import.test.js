@@ -6,7 +6,7 @@ const { load, read } = require('./load');
 
 const core = read('tkb/js/calendar-1b-tabs-week.js');
 const handlerSource = core.slice(
-    core.indexOf("document.getElementById('excel-file').addEventListener"),
+    core.indexOf('function onExcelPicked'),
     core.indexOf('window.openModalById'),
 );
 
