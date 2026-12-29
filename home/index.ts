@@ -18,8 +18,8 @@ let heroSubjectId: any = null;
 // Khi nhiều buổi cùng môn được gộp thành 1 khối ở Hero, mỗi buổi là 1 dòng subjects riêng (id khác
 // nhau) -> widget Bài tập/Ghi chú phải lọc theo TẤT CẢ id của khối, không chỉ id đầu tiên.
 let heroSubjectIds: any[] = [];
-function setHeroSubjects(subs) {
-    heroSubjectIds = (subs || []).map(s => s.id);
+function setHeroSubjects(subs: any[]) {
+    heroSubjectIds = (subs || []).map((s: any) => s.id);
     heroSubjectId = heroSubjectIds.length ? heroSubjectIds[0] : null;
 }
 
@@ -31,7 +31,7 @@ function setHeroSubjects(subs) {
 // LƯỚI GIỜ TIẾT HỌC SGU — nằm ở shared.js (SGU_PERIOD_TIMES), dùng chung với bảng TKB + import Excel.
 // Dùng để biết CHÍNH XÁC một lớp đang diễn ra hay chưa, thay vì chỉ so "cùng ngày"
 // ==========================================
-function parsePeriodRange(sub) {
+function parsePeriodRange(sub: any) {
     const match = (sub.time_slot || '').match(/Tiết\s*(\d+)(?:\s*-\s*(\d+))?/i);
     if (!match) return null;
     const startP = parseInt(match[1], 10);
@@ -71,13 +71,13 @@ const GRID_LONG_BREAKS = GRID_GAPS.filter(g => g.long);  // nghỉ trưa (11:30�
 
 const fmtClock = fmtMinutesHM; // shared.js
 
-function baseSubjectName(sub) {
+function baseSubjectName(sub: any) {
     return baseSubjectLabel(sub.name) || 'Môn Ẩn';
 }
 // (khoá gộp môn viết thường dùng baseSubjectKey() ở shared.js — cùng quy tắc với trang TKB)
 
 // Các buổi học của 1 ngày cụ thể (tuần weekIndex 0-indexed, thứ day theo quy ước 2..8), đã sắp theo giờ
-function daySessions(week, day) {
+function daySessions(week: number, day: number) {
     return dashSubjects
         .filter(sub => {
             if (sub.day !== day) return false;
@@ -88,17 +88,17 @@ function daySessions(week, day) {
         .sort((a, b) => (a.range?.startMin ?? 0) - (b.range?.startMin ?? 0));
 }
 
-function uniqueJoin(values, sep) {
+function uniqueJoin(values: any[], sep: string) {
     const seen: any[] = [];
-    values.forEach(v => { const t = String(v || '').trim(); if (t && !seen.includes(t)) seen.push(t); });
+    values.forEach((v: unknown) => { const t = String(v || '').trim(); if (t && !seen.includes(t)) seen.push(t); });
     return seen.join(sep);
 }
 
 // Gộp các buổi CÙNG MÔN nằm liền nhau (kể cả chồng tiết, vd 1–3 rồi 3–5) thành 1 khối duy nhất.
 // Trả về [{ subs, sub, name, startMin, endMin, hoursText, breaks }]
-function buildBlocks(sessions) {
+function buildBlocks(sessions: any[]) {
     const blocks: any[] = [];
-    sessions.forEach(({ sub, range }) => {
+    sessions.forEach(({ sub, range }: { sub: any; range: any }) => {
         // Tìm khối gần nhất CÙNG MÔN (không chỉ khối cuối, phòng khi 2 môn khác nhau bị nhập chồng giờ)
         const key = baseSubjectName(sub).toLowerCase();
         const last = [...blocks].reverse().find(b => b.key === key);
@@ -112,7 +112,7 @@ function buildBlocks(sessions) {
     return blocks.map(finalizeBlock);
 }
 
-function finalizeBlock(b) {
+function finalizeBlock(b: any) {
     const merged = b.subs.length > 1;
     return {
         subs: b.subs,
@@ -124,14 +124,14 @@ function finalizeBlock(b) {
         hoursText: merged || !(b.subs[0].exact_time || b.subs[0].time_slot)
             ? `${fmtClock(b.startMin)} -> ${fmtClock(b.endMin)}`
             : (b.subs[0].exact_time || b.subs[0].time_slot),
-        room: uniqueJoin(b.subs.map(s => s.room), ' / '),
-        lecturer: uniqueJoin(b.subs.map(s => s.lecturer), ' / '),
+        room: uniqueJoin(b.subs.map((s: any) => s.room), ' / '),
+        lecturer: uniqueJoin(b.subs.map((s: any) => s.lecturer), ' / '),
         breaks: GRID_BREAKS.filter(br => br.startMin >= b.startMin && br.endMin <= b.endMin)
     };
 }
 
 // Khối (đã gộp) chứa buổi học `sub` vào tuần/ngày chỉ định; không tìm được thì trả về khối đơn
-function blockForSession(sub, week, day) {
+function blockForSession(sub: any, week: number, day: number) {
     const found = buildBlocks(daySessions(week, day)).find(b => b.subs.includes(sub));
     if (found) return found;
     const range = parsePeriodRange(sub);
@@ -147,18 +147,18 @@ function blockForSession(sub, week, day) {
 // - Nghỉ trưa: chỉ khi trong ngày CÓ buổi kết thúc đúng lúc bắt đầu nghỉ trưa (sáng học tới tiết 5, hết 11:30)
 //   VÀ có buổi bắt đầu đúng lúc hết nghỉ trưa (chiều có tiết 6, vào 13:00). Hiện ở khối buổi sáng, hoặc ở
 //   khối buổi chiều khi nó CHƯA bắt đầu (đang trong buổi sáng / đang nghỉ trưa).
-function heroBreakChips(block, dayBlocks, status) {
+function heroBreakChips(block: any, dayBlocks: any[], status: any) {
     if (status === 'future') return []; // chip ra chơi chỉ có nghĩa trong ngày hôm nay
-    const chips = block.breaks.map(b => ({ label: 'Ra chơi', icon: 'fa-mug-hot', startMin: b.startMin, endMin: b.endMin }));
+    const chips = block.breaks.map((b: any) => ({ label: 'Ra chơi', icon: 'fa-mug-hot', startMin: b.startMin, endMin: b.endMin }));
     GRID_LONG_BREAKS.forEach(lunch => {
-        const hasBefore = dayBlocks.some(x => x.endMin === lunch.startMin);
-        const hasAfter = dayBlocks.some(x => x.startMin === lunch.endMin);
+        const hasBefore = dayBlocks.some((x: any) => x.endMin === lunch.startMin);
+        const hasAfter = dayBlocks.some((x: any) => x.startMin === lunch.endMin);
         if (!hasBefore || !hasAfter) return;
         const onMorning = block.endMin === lunch.startMin;
         const onAfternoon = block.startMin === lunch.endMin && status === 'today';
         if (onMorning || onAfternoon) chips.push({ label: 'Nghỉ trưa', icon: 'fa-utensils', startMin: lunch.startMin, endMin: lunch.endMin });
     });
-    return chips.sort((a, b) => a.startMin - b.startMin);
+    return chips.sort((a: any, b: any) => a.startMin - b.startMin);
 }
 
 // Chip chỉ hiện khi SẮP tới giờ nghỉ (trong HERO_BREAK_LEAD_MIN phút trước) hoặc đang nghỉ; nghỉ xong là ẩn.
@@ -166,12 +166,12 @@ function heroBreakChips(block, dayBlocks, status) {
 const HERO_BREAK_LEAD_MIN = 30;
 let heroBreakList: any[] = [];
 
-function setHeroBreaks(chips) {
+function setHeroBreaks(chips: any[]) {
     heroBreakList = chips || [];
     paintHeroBreaks(new Date());
 }
 
-function paintHeroBreaks(d) {
+function paintHeroBreaks(d: any) {
     const box = document.getElementById('hero-breaks');
     if (!box) return;
     const cur = d.getHours() * 60 + d.getMinutes() + d.getSeconds() / 60;
@@ -198,7 +198,7 @@ function paintHeroBreaks(d) {
 
 // Tìm buổi học gần nhất trong tương lai, bắt đầu tìm SAU (afterWeek, afterDay) — dùng cho
 // cả trường hợp "hết lịch hôm nay" lẫn "lớp đang học xong thì lớp kế tiếp là gì"
-function findNearestFutureSession(afterWeek, afterDay) {
+function findNearestFutureSession(afterWeek: number, afterDay: number) {
     const candidates: any[] = [];
     dashSubjects.forEach(sub => {
         // Cùng quy tắc isSubjectActiveInWeek() (shared.js): buổi KHÔNG có chuỗi tuần = học mọi tuần

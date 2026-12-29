@@ -16,7 +16,7 @@ if (typeof window.syncCustomBackground === 'function') window.syncCustomBackgrou
 
 // Ẩn/hiện lại blob ambient NGAY khi ảnh nền tuỳ chỉnh được đổi (từ Cài Đặt TKB, Hồ Sơ, hoặc
 // từ 1 tab khác) — không cần đợi tới lần render hero kế tiếp mới cập nhật theo.
-function applyCustomBgState(active, isLightBg) {
+function applyCustomBgState(active: boolean, isLightBg: boolean) {
     const ambient = document.querySelector('.ambient-bg');
     if (ambient) (ambient as HTMLElement).style.display = active ? 'none' : '';
     const scrim = document.getElementById('bg-scrim');
@@ -35,7 +35,7 @@ window.addEventListener('customBackgroundChange', (e) => applyCustomBgState((e a
 // ==========================================
 // TÔ MÀU AMBIENT BLOB THEO ACCENT (thay cho set background-image phẳng 1 màu cũ)
 // ==========================================
-function applyAmbientTint(hexColor) {
+function applyAmbientTint(hexColor: string) {
     if (window.hasCustomBackground()) {
         // Người dùng đã đặt ảnh nền tuỳ chỉnh (ở Cài Đặt TKB/Hồ Sơ) -> ẩn blob, bật lớp kính mờ.
         // Hero có thể được render lại (đổi accent) TRƯỚC KHI bg-sync.js đo xong độ sáng ảnh lần
@@ -53,11 +53,11 @@ function applyAmbientTint(hexColor) {
 }
 
 // Tính màu bù (180°) đã giảm bão hòa + tăng sáng nhẹ -> tương phản nhưng dịu mắt
-function softComplement(hex) {
+function softComplement(hex: string) {
     return shiftHue(hex, 180, 0.55, 0.12);
 }
 
-function renderProfilePill(user, meta) {
+function renderProfilePill(user: any, meta: any) {
     const profileWrap = document.querySelector('.top-right-profile');
     if (!profileWrap) return;
 
@@ -122,7 +122,7 @@ function showMainUI() {
 }
 
 // Hiển thị lỗi thống nhất: trước đây 4 nơi tự gán chữ vào hero và bỏ quên khung widget/hồ sơ/thống kê (kẹt "Đang tải...", số 0 như thể mất dữ liệu).
-function showDashError(title, message) {
+function showDashError(title: string, message: string) {
     const loader = document.getElementById('global-loader');
     if (loader) loader.classList.add('hidden');
     showMainUI();
@@ -200,8 +200,8 @@ async function initDashboard() {
 
         dashSubjects = subjectsRes.data || [];
         const allDetails = detailsRes.data || [];
-        window.allTasks = allDetails.filter(d => d.type === 'task');
-        window.allNotes = allDetails.filter(d => d.type === 'note' || d.type === 'notification');
+        window.allTasks = allDetails.filter((d: any) => d.type === 'task');
+        window.allNotes = allDetails.filter((d: any) => d.type === 'note' || d.type === 'notification');
 
         const now = new Date();
         renderHero(now, currentWeekIndex(now), examsRes.data || []); // renderHero tự cập nhật cả ô thống kê (paintStats)

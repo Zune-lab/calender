@@ -5,7 +5,7 @@
 // ==========================================
 // LỊCH THI HÔM NAY -> ƯU TIÊN HIỆN Ở HERO DASHBOARD
 // ==========================================
-function findTodayExam(examsData, now) {
+function findTodayExam(examsData: any[], now: Date) {
     if (!examsData || !examsData.length) return null;
 
     // FIX BUG "LỊCH THI HÔM NAY KHÔNG BAO GIỜ HIỆN VỚI NGÀY DẠNG DD/MM/YY (năm 2 số)":
@@ -16,16 +16,16 @@ function findTodayExam(examsData, now) {
     // hay cảnh báo gì để nhận ra. Dùng lại đúng parseVNExamDate() dùng chung (đã xử lý đúng cả
     // DD/MM/YYYY, YYYY-MM-DD, DD-MM-YYYY, DD/MM/YY) để không còn 2 bản logic lệch nhau nữa.
     const todayStr = now.toDateString();
-    const todays = examsData.filter(exam => {
+    const todays = examsData.filter((exam: any) => {
         const d = parseVNExamDate(exam.exam_date);
         return d && d.toDateString() === todayStr;
     });
     if (!todays.length) return null;
     // NHIỀU MÔN THI CÙNG NGÀY: trước đây luôn lấy môn đầu tiên (kể cả đã thi xong). Giờ lấy môn SẮP thi gần nhất;
     // hết môn sắp thi thì lấy môn thi muộn nhất trong ngày. Môn không đọc được giờ xếp cuối.
-    const withStart = todays.map(exam => ({ exam, start: examStartDate(exam) }));
-    const timed = withStart.filter(x => x.start).sort((a, b) => a.start - b.start);
-    const upcoming = timed.find(x => x.start > now);
+    const withStart = todays.map((exam: any) => ({ exam, start: examStartDate(exam) }));
+    const timed = withStart.filter((x: any) => x.start).sort((a: any, b: any) => a.start - b.start);
+    const upcoming = timed.find((x: any) => x.start > now);
     if (upcoming) return upcoming.exam;
     if (timed.length) return timed[timed.length - 1].exam;
     return todays[0];
@@ -38,7 +38,7 @@ let heroTickTimer: any = null;
 let heroTickFn: any = null; // hàm tick hiện tại, để vẽ bù ngay khi tab hiện lại
 let heroLastArgs: any = null;
 
-function fmtHeroDuration(mins) {
+function fmtHeroDuration(mins: number) {
     mins = Math.max(0, Math.ceil(mins));
     if (mins < 60) return `${mins} phút`;
     const h = Math.floor(mins / 60), m = mins % 60;
@@ -46,7 +46,7 @@ function fmtHeroDuration(mins) {
 }
 
 // "07:00 -> 09:50" => "07:00 – 09:50" (không để mũi tên làm xuống dòng)
-function fmtHeroHours(raw) {
+function fmtHeroHours(raw: any) {
     return String(raw || '').replace(/\s*(?:->|→|=>)\s*/, ' – ').trim();
 }
 
@@ -64,7 +64,7 @@ function resetHeroTimeRow() {
 }
 
 // Dựng dòng: [NHÃN NGÀY] [GIỜ LỚN] [chip đếm ngược] — dùng textContent nên an toàn với dữ liệu từ DB
-function setHeroTime(dayLabel, hoursText, chip) {
+function setHeroTime(dayLabel: string, hoursText: string, chip: any) {
     const p = document.getElementById('mini-tkb-time');
     if (!p) return;
     p.textContent = '';
@@ -89,7 +89,7 @@ function setHeroTime(dayLabel, hoursText, chip) {
 }
 
 // buildChip(now) -> {text, kind} | null. Khi trả null (tới mốc) => render lại hero để chuyển trạng thái.
-function startHeroTick(buildChip) {
+function startHeroTick(buildChip: any) {
     stopHeroTick();
     const tick = () => {
         paintHeroBreaks(new Date());
@@ -114,7 +114,7 @@ function startHeroTick(buildChip) {
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden && heroTickFn) heroTickFn(); });
 
-function classCountdownChip(status, range, d) {
+function classCountdownChip(status: any, range: any, d: any) {
     const cur = d.getHours() * 60 + d.getMinutes() + d.getSeconds() / 60;
     if (status === 'ongoing') {
         const left = range.endMin - cur;
@@ -129,7 +129,7 @@ function classCountdownChip(status, range, d) {
 }
 
 // Nhãn ngày: HÔM NAY / NGÀY MAI / THỨ X (· TUẦN N nếu không phải tuần này)
-function heroDayLabel(sessionDay, curDay, status, sessionWeek, weekIndex) {
+function heroDayLabel(sessionDay: number, curDay: number, status: any, sessionWeek: number, weekIndex: number) {
     if (status === 'ongoing' || status === 'today') return 'HÔM NAY';
     const dayName = dayLabelVN(sessionDay, true);
     const sameWeek = sessionWeek === weekIndex;
@@ -139,7 +139,7 @@ function heroDayLabel(sessionDay, curDay, status, sessionWeek, weekIndex) {
     return sameWeek ? dayName : `${dayName} · TUẦN ${sessionWeek + 1}`;
 }
 
-function renderExamDayHero(exam, now) {
+function renderExamDayHero(exam: any, now: Date) {
     const rawName = (exam.subject_name || 'Môn thi').trim();
 
     // Tính còn bao nhiêu phút tới giờ thi để quyết định mức độ khẩn cấp hiển thị
@@ -150,7 +150,7 @@ function renderExamDayHero(exam, now) {
     const isPast = minutesUntilExam !== null && minutesUntilExam <= 0;
 
     byId('mini-tkb-name').innerText = rawName;
-    const examChipFor = (d) => {
+    const examChipFor = (d: any) => {
         if (!examStart) return null;
         const m = (examStart.getTime() - d.getTime()) / 60000;
         return m > 0 ? { text: `Thi sau ${fmtHeroDuration(m)}`, kind: m <= 30 ? 'soon' : '' } : null;
@@ -176,18 +176,18 @@ function renderExamDayHero(exam, now) {
 // Tuần học hiện tại (0-indexed, -1 = kỳ chưa bắt đầu) TÍNH LẠI từ `now` mỗi lần — trước đây tính 1 lần lúc khởi tạo rồi đóng băng
 // trong heroLastArgs, nên để tab mở qua nửa đêm Chủ nhật -> Thứ Hai thì hero + ô "buổi học tuần này" vẫn của tuần cũ.
 // (calcCurrentWeekNumber là 1-indexed nên trừ 1 — cùng công thức với trang TKB.)
-function currentWeekIndex(now) {
+function currentWeekIndex(now: Date) {
     return calendarDayDiff(now, semesterStartDate) >= 0 ? calcCurrentWeekNumber(now, semesterStartDate) - 1 : -1;
 }
 
-function paintStats(weekIndex, examsData) {
+function paintStats(weekIndex: number, examsData: any[]) {
     const active = weekIndex >= 0 ? dashSubjects.filter(sub => isSubjectActiveInWeek(sub, weekIndex)).length : 0;
     byId('stat-total-subs').innerText = String(new Set(dashSubjects.map(s => baseSubjectKey(s.name))).size);
     byId('stat-tkb-count').innerText = String(active);
-    byId('stat-exam-count').innerText = (examsData || []).length;
+    byId('stat-exam-count').innerText = String((examsData || []).length);
 }
 
-function renderHero(now, _ignoredWeekIndex, examsData) {
+function renderHero(now: Date, _ignoredWeekIndex: unknown, examsData: any[]) {
     const weekIndex = currentWeekIndex(now);
     paintStats(weekIndex, examsData);
     const nextLineEl = document.getElementById('tkb-next-line');
@@ -319,7 +319,7 @@ function renderHero(now, _ignoredWeekIndex, examsData) {
     byId('mini-tkb-name').innerText = rawName;
     // block có startMin/endMin/breaks -> dùng thẳng làm "range" cho chip đếm ngược (tính tới hết CẢ khối gộp)
     const classRange = block.endMin > block.startMin ? block : null;
-    const classChipFor = (d) => classRange ? classCountdownChip(status, classRange, d) : null;
+    const classChipFor = (d: any) => classRange ? classCountdownChip(status, classRange, d) : null;
     setHeroTime(
         heroDayLabel(upcoming.day, curDay, status, upcomingWeek, weekIndex),
         block.hoursText,
@@ -357,7 +357,7 @@ function renderHero(now, _ignoredWeekIndex, examsData) {
 
 window.switchWidget = function(idx, btn) {
     if(btn) {
-        btn.parentElement.querySelectorAll('button').forEach(b => b.classList.remove('active'));
+        btn.parentElement.querySelectorAll('button').forEach((b: any) => b.classList.remove('active'));
         btn.classList.add('active');
     }
     const box = document.getElementById('widget-dynamic-content');
@@ -373,7 +373,7 @@ window.switchWidget = function(idx, btn) {
         // Việc CÒN HẠN lên trước (gần nhất trước); việc TRỄ HẠN xếp sau (mới trễ trước) — trước đây sort tăng dần chung nên việc trễ
         // từ lâu chiếm hết 5 chỗ và đẩy việc sắp tới ra ngoài danh sách.
         const _today = fmtLocalDate(new Date());
-        const _days = (d) => daysBetweenDateStrings(_today, d.due_date);
+        const _days = (d: any) => daysBetweenDateStrings(_today, d.due_date);
         merged.sort((a, b) => {
             const da = _days(a), db = _days(b);
             if ((da < 0) !== (db < 0)) return da < 0 ? 1 : -1;
