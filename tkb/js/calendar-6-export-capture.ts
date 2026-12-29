@@ -126,7 +126,7 @@ window.syncCaptureButton = function () {
 // dòng, khối việc/nhãn dùng nền đặc đúng màu của việc.
 function _solidifyPlannerClone(clone: any) {
     const style = (selector: string, styles: any) => clone.querySelectorAll(selector)
-        .forEach((el: any) => Object.assign((el as HTMLElement).style, styles));
+        .forEach((el: HTMLElement) => Object.assign((el as HTMLElement).style, styles));
     const wrap = { whiteSpace: 'normal', overflow: 'visible', textOverflow: 'clip', overflowWrap: 'anywhere' };
     style('.planner-block', { background: 'var(--block-color)', boxShadow: 'none' });
     style('.planner-block-body', { justifyContent: 'flex-start', paddingLeft: '6px', paddingRight: '6px' });
@@ -350,7 +350,7 @@ window.captureFullTimetable = async function () {
             scale: renderScale, // ảnh nét nhưng có trần an toàn, xem giải thích ở trên
             useCORS: true,
             // Chỉ cần dựng lại bản sao: bỏ qua app thật và các lớp phủ để chụp nhanh, đỡ tốn RAM.
-            ignoreElements: (el: any) => ['main-app', 'auth-screen', 'global-loader'].includes(el.id),
+            ignoreElements: (el: HTMLElement) => ['main-app', 'auth-screen', 'global-loader'].includes(el.id),
             logging: false,
             // onclone được html2canvas CHỜ xong (hỗ trợ async) rồi mới vẽ -> chỗ đúng để đảm bảo
             // bản nhân bản đã có đủ CSS + font trước khi chụp.

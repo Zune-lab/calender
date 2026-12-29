@@ -114,7 +114,7 @@ function startHeroTick(buildChip: any) {
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden && heroTickFn) heroTickFn(); });
 
-function classCountdownChip(status: any, range: any, d: any) {
+function classCountdownChip(status: string, range: any, d: any) {
     const cur = d.getHours() * 60 + d.getMinutes() + d.getSeconds() / 60;
     if (status === 'ongoing') {
         const left = range.endMin - cur;
@@ -129,7 +129,7 @@ function classCountdownChip(status: any, range: any, d: any) {
 }
 
 // Nhãn ngày: HÔM NAY / NGÀY MAI / THỨ X (· TUẦN N nếu không phải tuần này)
-function heroDayLabel(sessionDay: number, curDay: number, status: any, sessionWeek: number, weekIndex: number) {
+function heroDayLabel(sessionDay: number, curDay: number, status: string, sessionWeek: number, weekIndex: number) {
     if (status === 'ongoing' || status === 'today') return 'HÔM NAY';
     const dayName = dayLabelVN(sessionDay, true);
     const sameWeek = sessionWeek === weekIndex;

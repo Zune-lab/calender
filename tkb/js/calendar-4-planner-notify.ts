@@ -4,8 +4,8 @@
 // và supabase/planner_hide_view.sql. plannerPlansRead() dùng chain .select/.eq/.gte như đọc bảng bình thường.
 // Truyền (từ ngày, đến ngày) để DB chỉ bung việc lặp trong khoảng đó (xem supabase/planner_plans_range.sql); bỏ trống = cả cửa sổ mặc định.
 const plannerPlansRead = (/** @type {string=} */ from: any, /** @type {string=} */ to: any) => sbClient.rpc('planner_plans', from && to ? { p_from: from, p_to: to } : {});
-const plannerPlanUpdate = (id: any, patch: any) => sbClient.rpc('planner_plan_update', { p_id: id, p_patch: patch });
-const plannerPlanDelete = (id: any) => sbClient.rpc('planner_plan_delete', { p_id: id });
+const plannerPlanUpdate = (id: number | string, patch: any) => sbClient.rpc('planner_plan_update', { p_id: id, p_patch: patch });
+const plannerPlanDelete = (id: number | string) => sbClient.rpc('planner_plan_delete', { p_id: id });
 // ===== calendar-4-planner-notify.js =====
 // Phần 4/5 của calendar.js. Nạp SAU calendar-3-personalization.js.
 // Nội dung: hằng số Kế Hoạch Ngày (PLANNER_HOUR_PX, PRIORITY_LEVELS...), đăng ký thông báo
@@ -377,14 +377,14 @@ function loadIdSet(storageKey: string) {
     try { return new Set(JSON.parse(lsGet(storageKey) || '[]')); }
     catch (e) { return new Set(); }
 }
-function saveIdSet(storageKey: string, set: any, keepKey: (key: any, todayStr: string) => any) {
+function saveIdSet(storageKey: string, set: any, keepKey: (key: string, todayStr: string) => any) {
     const todayStr = fmtLocalDate(new Date());
     if (!lsSet(storageKey, JSON.stringify([...set].filter((k) => keepKey(k, todayStr))))) console.warn('[Notif] Không lưu được mốc đã báo (bộ nhớ đầy/bị chặn).');
 }
-const startsWithToday = (key: any, todayStr: string) => key.startsWith(todayStr + '_');
+const startsWithToday = (key: string, todayStr: string) => key.startsWith(todayStr + '_');
 // Mốc báo Hạn có dạng detail_<ngày hạn>_<id>_<lead|due> / plan_<ngày>_<id>_lead: giữ tới khi ngày hạn qua (trước đây key chứa NGÀY HÔM NAY
 // nên mỗi ngày trong cửa sổ báo trước lại bắn thêm 1 lần).
-const notPastDue = (key: any, todayStr: string) => { const m = key.match(/_(\d{4}-\d{2}-\d{2})_/); return !m || m[1] >= todayStr; };
+const notPastDue = (key: string, todayStr: string) => { const m = key.match(/_(\d{4}-\d{2}-\d{2})_/); return !m || m[1] >= todayStr; };
 function plannerNotifiedSet() { return loadIdSet(STORAGE_KEYS.plannerNotifiedIds); }
 function plannerSaveNotifiedSet(set: any) { saveIdSet(STORAGE_KEYS.plannerNotifiedIds, set, startsWithToday); }
 function plannerAlarmFiredSet() { return loadIdSet(STORAGE_KEYS.plannerAlarmFiredIds); }
@@ -427,7 +427,7 @@ function playPlannerAlarmSound() {
     });
 }
 
-function plannerClearNotifiedFor(dateStr: string, id: any) {
+function plannerClearNotifiedFor(dateStr: string, id: number | string) {
     const set = plannerNotifiedSet();
     if (set.delete(`${dateStr}_${id}`)) plannerSaveNotifiedSet(set);
     // Dời giờ/hoãn việc phải cho phép CHUÔNG ĐÚNG GIỜ reo lại ở giờ mới (trước đây chỉ xoá mốc "báo
@@ -462,7 +462,7 @@ async function checkUpcomingPlannerNotifications(data?: any, todayStr?: string) 
     let changed = false;
 
     // Cùng tag nên đè lên thông báo từ server: phải mang đủ nút "Hoãn" + dữ liệu như sw.js
-    const snoozeOptions = (id: any) => ({
+    const snoozeOptions = (id: number | string) => ({
         data: { snooze: { id, date: todayStr }, url: `${location.origin}${location.pathname}?snooze=${encodeURIComponent(id)}&date=${todayStr}` },
         actions: [{ action: 'snooze', title: 'Hoãn 10 phút' }],
     });

@@ -276,8 +276,8 @@ const PLANNER_WEEK_CACHE_MAX = 16;
 const _plannerWeekCache = new Map();
 let _plannerRenderedKey = '';   // tuần (thứ 2) đang được vẽ trên lưới
 
-function plannerWeekKey(weekStart: any) { return fmtLocalDate(weekStart); }
-function plannerDatesOf(weekStart: any) {
+function plannerWeekKey(weekStart: Date) { return fmtLocalDate(weekStart); }
+function plannerDatesOf(weekStart: Date) {
     return Array.from({ length: 7 }, (_, i) => new Date(weekStart.getFullYear(), weekStart.getMonth(), weekStart.getDate() + i));
 }
 function plannerEmptyWeekMaps(dates: any) {
@@ -285,7 +285,7 @@ function plannerEmptyWeekMaps(dates: any) {
     dates.forEach((d: any) => { m[fmtLocalDate(d)] = []; });
     return m;
 }
-function plannerRememberWeek(key: any, blocks: any, allDay: any) {
+function plannerRememberWeek(key: string, blocks: any, allDay: any) {
     _plannerWeekCache.delete(key); // đưa lên cuối = mới dùng gần nhất
     _plannerWeekCache.set(key, { blocks, allDay });
     while (_plannerWeekCache.size > PLANNER_WEEK_CACHE_MAX) _plannerWeekCache.delete(_plannerWeekCache.keys().next().value);
@@ -310,7 +310,7 @@ async function plannerPrefetchCurrentWeek() {
 }
 
 // Tải 1 tuần (2 truy vấn chạy song song) -> { blocks, allDay, error }
-async function plannerFetchWeek(weekStart: any) {
+async function plannerFetchWeek(weekStart: Date) {
     const dates = plannerDatesOf(weekStart);
     const startStr = fmtLocalDate(dates[0]);
     const endStr = fmtLocalDate(dates[6]);

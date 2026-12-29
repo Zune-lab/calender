@@ -2,6 +2,8 @@
 <html lang="vi">
 <head>
     <meta charset="UTF-8">
+    <!-- Chưa biết theme thì chưa tải ảnh nền (xem core/default-bg.css); script đầu <body> gỡ cờ này -->
+    <script>document.documentElement.classList.add('theme-boot')</script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>SGU - Hồ Sơ Của Bạn</title>
     <!-- Mở sẵn kết nối TLS tới Supabase song song với việc tải JS (tiết kiệm 1 vòng bắt tay mạng trước truy vấn đầu tiên) -->
@@ -29,6 +31,8 @@
     
 </head>
 <body data-page="profile">
+    <!-- Áp theme ngay khi <body> vừa mở, trước lần vẽ đầu, để nền tối không nhá lên (cùng quy tắc getIsLightForCurrentThemeSetting trong core/theme) -->
+    <script>(function(){var t=null;try{t=localStorage.getItem('theme')}catch(e){}if(t==='system'?!matchMedia('(prefers-color-scheme: dark)').matches:t!=='dark')document.body.classList.add('light-mode');document.documentElement.classList.remove('theme-boot')})()</script>
 
     <div class="profile-topbar">
         <div class="topbar-left">

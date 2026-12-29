@@ -32,7 +32,7 @@ function initPlannerPickers() {
         return `${dow}, ${two(d.getDate())}/${two(d.getMonth() + 1)}/${d.getFullYear()}`;
     }
 
-    function pick(/** @type {string} */ value: any) {
+    function pick(/** @type {string} */ value: string) {
         if (!active) return;
         active.value = value;
         active.dispatchEvent(new Event('change', { bubbles: true }));
@@ -69,7 +69,7 @@ function initPlannerPickers() {
     }
 
     // Bảng chọn nổi đè lên popup: đặt dưới nút, thiếu chỗ thì lật lên, luôn nằm trong màn hình
-    function place(/** @type {HTMLElement} */ btn: any) {
+    function place(/** @type {HTMLElement} */ btn: HTMLElement) {
         const r = btn.getBoundingClientRect(), pad = 8;
         panel.style.width = (active === dateIn ? Math.min(280, innerWidth - 2 * pad) : Math.max(active?.tagName === 'SELECT' ? 210 : 160, r.width)) + 'px';
         const w = panel.offsetWidth, h = panel.offsetHeight;

@@ -297,7 +297,7 @@ function getSelectedPriority(containerId: string) {
 
 // Chọn 1 mức ưu tiên trong bộ chọn — dùng chung cho note/task/planner (gọi qua onclick trực tiếp
 // trên từng nút, xem event delegation gắn ở initPriorityPickers() bên dưới)
-function selectPriorityBtn(container: any, btn: any) {
+function selectPriorityBtn(container: Element, btn: any) {
     container.querySelectorAll('.priority-btn').forEach((b: any) => b.classList.remove('active'));
     btn.classList.add('active');
 }

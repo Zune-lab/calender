@@ -265,7 +265,7 @@ function buildPlannerBlockEl(b: PlannerBlock, dateStr: string) {
 // LƯU Ý: bảng "daily_plans" cần có sẵn cột "is_done" (boolean, mặc định false) — nếu bảng gốc
 // chưa có cột này, cần thêm trong Supabase (SQL: alter table daily_plans add column is_done
 // boolean not null default false;) trước khi tính năng này hoạt động được.
-async function togglePlannerBlockDone(blockId: any, dateStr: string, checkBtn: any) {
+async function togglePlannerBlockDone(blockId: number | string, dateStr: string, checkBtn: any) {
     const block = (plannerBlocksByDate[dateStr] || []).find((b: PlannerBlock) => b.id === blockId);
     if (!block) return;
     const nextDone = !block.is_done;
@@ -285,7 +285,7 @@ async function togglePlannerBlockDone(blockId: any, dateStr: string, checkBtn: a
     }
 }
 
-function positionPlannerBlockEl(el: any, startMin: number, endMin: number, col = 0, totalCols = 1, span = 1) {
+function positionPlannerBlockEl(el: HTMLElement, startMin: number, endMin: number, col = 0, totalCols = 1, span = 1) {
     el.style.top = ((startMin / 60) * PLANNER_HOUR_PX) + 'px';
     el.style.height = Math.max(20, ((endMin - startMin) / 60) * PLANNER_HOUR_PX) + 'px';
     const durationMin = endMin - startMin;
@@ -301,7 +301,7 @@ function positionPlannerBlockEl(el: any, startMin: number, endMin: number, col =
 //   (lề trái của khối trước vẫn lộ ra để thấy/chạm được). Chạm/rê vào khối nào thì nó nổi lên trên cùng (CSS .is-stacked).
 const PLANNER_STACK_MIN_COLS = 3;
 const PLANNER_STACK_MIN_WIDTH_PCT = 58; // % bề rộng tối thiểu của 1 khối trong kiểu xếp chồng
-function applyPlannerBlockColumn(el: any, col: number, totalCols: number, span = 1) {
+function applyPlannerBlockColumn(el: HTMLElement, col: number, totalCols: number, span = 1) {
     const stacked = totalCols >= PLANNER_STACK_MIN_COLS;
     el.classList.toggle('is-stacked', stacked);
     if (!totalCols || totalCols <= 1) {

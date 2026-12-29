@@ -67,7 +67,7 @@ document.addEventListener('scroll', () => { if (!plannerDrag) plannerLastScrollA
 // Giữ 1 việc -> việc đó "mở khoá" vài giây: lưới đứng yên, kéo/co giãn thoải mái không cần giữ lại.
 const PLANNER_ARM_MS = 4000;
 let plannerArmedId: any = null, plannerArmTimer: any = null, plannerDisarmedAt = -1;
-function plannerArm(id: any) {
+function plannerArm(id: number | string) {
     plannerDisarm();
     plannerArmedId = id;
     document.querySelector(`.planner-block[data-id="${id}"]`)?.classList.add('is-armed');
@@ -84,7 +84,7 @@ document.addEventListener('pointerdown', (e) => {
 }, true);
 
 // onHold: giữ đủ lâu -> bắt đầu kéo. onTap(upEvent): chạm nhẹ. Vuốt (hoặc trình duyệt nhận là cuộn) -> không làm gì.
-function plannerTouchHold(e: any, onHold: () => void, onTap: (ev: any) => void) {
+function plannerTouchHold(e: any, onHold: () => void, onTap: (ev: PointerEvent) => void) {
     if (Date.now() - plannerLastScrollAt < PLANNER_SCROLL_GUARD_MS) return;
     const off = () => {
         clearTimeout(timer);
@@ -93,10 +93,10 @@ function plannerTouchHold(e: any, onHold: () => void, onTap: (ev: any) => void) 
         window.removeEventListener('pointercancel', off);
         document.removeEventListener('scroll', off, true);
     };
-    const move = (ev: any) => {
+    const move = (ev: PointerEvent) => {
         if (ev.pointerId === e.pointerId && Math.hypot(ev.clientX - e.clientX, ev.clientY - e.clientY) > PLANNER_HOLD_SLOP) off();
     };
-    const up = (ev: any) => { if (ev.pointerId === e.pointerId) { off(); onTap(ev); } };
+    const up = (ev: PointerEvent) => { if (ev.pointerId === e.pointerId) { off(); onTap(ev); } };
     const timer = setTimeout(() => {
         off();
         if (plannerDrag) return;
@@ -114,7 +114,7 @@ document.addEventListener('touchmove', (e) => { const onArmed = plannerArmedId !
 document.addEventListener('contextmenu', (e) => { if ((e.target as Element).closest('#planner-week-tracks')) e.preventDefault(); });
 
 // ---- Tạo khối mới: chuột thì kéo trên cột trống; cảm ứng thì chạm 1 lần (giữ/vuốt chỉ để di chuyển lưới) ----
-function plannerTouchTap(up: any, col: any) {
+function plannerTouchTap(up: PointerEvent, col: any) {
     const start = Math.min(1380, plannerSnap(plannerPxToMin(up.clientY - col.getBoundingClientRect().top)));
     const n = (plannerBlocksByDate[col.dataset.date] || []).length;
     openPlannerEditor({ id: null, dateStr: col.dataset.date, title: '', start_min: start, end_min: start + 60, color: PLANNER_COLORS[n % PLANNER_COLORS.length] }, up);
@@ -128,7 +128,7 @@ function onPlannerTracksPointerDown(e: any) {
     if (e.pointerType === 'touch') {
         // Đang mở form hoặc đang mở khoá 1 việc -> chạm ra ngoài không tạo việc mới (khỏi mất chữ đang gõ)
         if (plannerDisarmedAt === e.timeStamp || !byId('planner-editor').classList.contains('hidden')) return;
-        plannerTouchHold(e, () => {}, (up: any) => plannerTouchTap(up, col));
+        plannerTouchHold(e, () => {}, (up: PointerEvent) => plannerTouchTap(up, col));
         return;
     }
     e.preventDefault();
@@ -207,12 +207,12 @@ function onPlannerTracksPointerUp(e: any) {
 }
 
 // ---- Kéo dời / co giãn khối đã có (kéo dọc = đổi giờ, kéo ngang khi "move" = đổi sang ngày khác) ----
-function onPlannerBlockPointerDown(e: any, blockId: any, dateStr: string, mode: string, held?: boolean) {
+function onPlannerBlockPointerDown(e: any, blockId: number | string, dateStr: string, mode: string, held?: boolean) {
     e.stopPropagation();
     const block = (plannerBlocksByDate[dateStr] || []).find((b: PlannerBlock) => b.id === blockId);
     if (!block) return;
     if (e.pointerType === 'touch' && !held && plannerArmedId !== blockId) {
-        plannerTouchHold(e, () => onPlannerBlockPointerDown(e, blockId, dateStr, mode, true), (up: any) => openPlannerEditor({ ...block, dateStr }, up));
+        plannerTouchHold(e, () => onPlannerBlockPointerDown(e, blockId, dateStr, mode, true), (up: PointerEvent) => openPlannerEditor({ ...block, dateStr }, up));
         return;
     }
     e.preventDefault();

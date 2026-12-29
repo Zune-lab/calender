@@ -74,3 +74,6 @@ html body:not([style*="url"]) .auth-overlay .auth-panel { background: rgba(9, 30
 html body:not([style*="url"]) .auth-overlay #auth-submit-btn { background: #ffe27a; color: #12352b; border-color: transparent; font-weight: 800; text-shadow: none; }
 html body.light-mode:not([style*="url"]) .auth-overlay .auth-panel { background: #fff !important; border: 2px solid #1e293b; box-shadow: 6px 6px 0 #2477d4; }
 html body.light-mode:not([style*="url"]) .auth-overlay #auth-submit-btn { background: #2477d4 !important; color: #fff !important; }
+
+/* Trình duyệt có thể tính style cho body trước khi script theme kịp chạy -> chặn ảnh nền trong khoảng đó */
+html.theme-boot body:not(#_):not(#__) { background-image: none !important; }

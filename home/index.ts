@@ -147,7 +147,7 @@ function blockForSession(sub: Subject, week: number, day: number) {
 // - Nghỉ trưa: chỉ khi trong ngày CÓ buổi kết thúc đúng lúc bắt đầu nghỉ trưa (sáng học tới tiết 5, hết 11:30)
 //   VÀ có buổi bắt đầu đúng lúc hết nghỉ trưa (chiều có tiết 6, vào 13:00). Hiện ở khối buổi sáng, hoặc ở
 //   khối buổi chiều khi nó CHƯA bắt đầu (đang trong buổi sáng / đang nghỉ trưa).
-function heroBreakChips(block: any, dayBlocks: any[], status: any) {
+function heroBreakChips(block: any, dayBlocks: any[], status: string) {
     if (status === 'future') return []; // chip ra chơi chỉ có nghĩa trong ngày hôm nay
     const chips = block.breaks.map((b: any) => ({ label: 'Ra chơi', icon: 'fa-mug-hot', startMin: b.startMin, endMin: b.endMin }));
     GRID_LONG_BREAKS.forEach(lunch => {

@@ -7,7 +7,7 @@ const plannerExtraBoxes = () => ([...document.querySelectorAll('#planner-editor-
 
 // draft.extraLoaded: chỉ ghi khi đã đọc được (hoặc việc mới) để không xoá nhầm mốc đã lưu
 // null = đọc lỗi (khác với [] = không có mốc nào)
-async function plannerReadExtra(refId: any) {
+async function plannerReadExtra(refId: number | string) {
     const { data, error } = await sbClient.from('planner_extra_remind').select('mins').eq('user_id', currentUser.id).eq('ref_id', refId);
     return error ? null : (data?.[0]?.mins ?? []);
 }
@@ -24,7 +24,7 @@ async function plannerLoadExtra(draft: any) {
     draft.extraLoaded = true;
 }
 
-async function plannerSaveExtra(refId: any, mins: number[] | null) {
+async function plannerSaveExtra(refId: number | string, mins: number[] | null) {
     const table = sbClient.from('planner_extra_remind');
     const { error } = mins!.length
         ? await table.upsert({ user_id: currentUser.id, ref_id: refId, mins }, { onConflict: 'user_id,ref_id' })
@@ -271,7 +271,7 @@ let plannerRepeatSnapshot: any = null; // luật của chuỗi lúc mở popup (
 const _plannerSeriesInfoCache = new Map();
 
 // Luật hiện tại của chuỗi (view chỉ cho luật ở ngày bung ra, không đáng tin với ô đã sửa riêng) -> đọc thẳng plan_series.
-async function plannerLoadSeriesInfo(seriesId: any) {
+async function plannerLoadSeriesInfo(seriesId: string) {
     const hit = _plannerSeriesInfoCache.get(seriesId);
     if (hit) return hit;
     try {
@@ -381,7 +381,7 @@ async function plannerReSeries(draft: any, newDate: string, fields: any, rep: an
     checkUpcomingPlannerNotifications();
 }
 
-async function plannerInsertSeries(seriesId: any, startStr: string, rule: string, until: any, fields: any) {
+async function plannerInsertSeries(seriesId: string, startStr: string, rule: string, until: any, fields: any) {
     const res: any = await sbClient.from('plan_series').insert([{
         id: seriesId, user_id: currentUser.id, title: fields.title, start_min: fields.start, end_min: fields.end,
         color: fields.color, priority: fields.priority, notify_lead_min: fields.notify_lead_min, start_date: startStr, end_date: until, repeat_rule: rule
