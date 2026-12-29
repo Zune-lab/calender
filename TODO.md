@@ -1,0 +1,19 @@
+# Việc cần làm
+
+## Kiểm tra bằng tay (cần đăng nhập)
+- [ ] Planner: tạo, sửa, xoá việc; đặt lặp cho một việc đã có
+- [ ] Popup planner trên điện thoại: mở bàn phím, mở "Màu và nhắc việc", cuộn tới cuối
+- [ ] Chi tiết môn học: ghi chú, công việc
+- [ ] Hồ sơ: đổi ảnh, lưu, các nút đi tắt
+- [ ] Tạo ảnh màn hình khoá
+
+## Chuyển sang TypeScript
+- [x] Bật `checkJs` và `strictNullChecks`
+- [x] `core/bg-sync.ts`
+- [ ] `core/shared.js` (sửa cả `tests/load.js`), `core/supabase-config.js`
+- [ ] `profile/`, `home/`, `tkb/`
+- [ ] Bật `strict`
+
+## Dễ mở rộng và tốc độ
+- [ ] Tách `core/shared.js` và `calendar-5-planner-ui.js`
+- [ ] Đo thời gian mở trang rồi tối ưu chỗ chậm

@@ -798,3 +798,20 @@ body.light-mode #planner-wrapper .planner-sticky-head, body.light-mode #planner-
 
 /* Cột "cả ngày" phải hẹp theo cột ngày trên màn nhỏ, nếu không hàng Thứ bị kéo rộng hơn lưới (lệch cột, hụt Chủ Nhật) */
 @media (max-width: 850px) { .planner-allday-col { min-width: 100px; box-sizing: border-box; } }
+
+/* Popup 3 tầng: chỉ phần thân cuộn, hàng Xoá/Lưu đứng yên bên dưới (không còn đè lên nội dung) */
+.planner-editor-inner { display: flex; flex-direction: column; gap: 0; padding: 0; overflow: hidden; }
+.planner-editor-body { display: flex; flex-direction: column; gap: 8px; flex: 1 1 auto; min-height: 0; padding: 12px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+.planner-editor-body > * { flex-shrink: 0; }
+.planner-editor-inner > .planner-editor-actions { position: static; flex-shrink: 0; margin: 0; padding: 10px 12px; border-top: 1px solid rgba(255,255,255,0.1); }
+.planner-editor-more > summary { display: flex; justify-content: space-between; padding: 8px 2px; cursor: pointer; list-style: none; font-size: 0.8rem; font-weight: 700; color: var(--text-muted); }
+.planner-editor-more > summary::-webkit-details-marker { display: none; }
+.planner-editor-more > summary::after { content: "+"; }
+.planner-editor-more[open] > summary::after { content: "−"; }
+.planner-editor-more > :not(summary) { margin-top: 8px; width: 100%; }
+.planner-editor-more .planner-editor-colors { display: grid; grid-template-columns: repeat(9, 20px); justify-content: space-between; }
+body.light-mode .planner-editor-inner > .planner-editor-actions { border-top-color: rgba(0,0,0,0.08); }
+.planner-editor-inner { align-items: stretch; }
+.planner-editor-body > .planner-editor-input { order: -2; }
+.planner-editor-body > .planner-editor-date-input { order: -1; }
+.planner-editor-actions > :last-child { margin-left: auto; }

@@ -402,6 +402,7 @@
                 <!-- Popover đặt tên / chỉnh sửa khối việc -->
                 <div id="planner-editor" class="planner-editor hidden">
                     <div class="planner-editor-inner glass-panel-3d">
+            <div class="planner-editor-body">
                         <input type="date" id="planner-editor-date" class="planner-editor-time-input planner-editor-date-input">
                         <div class="planner-editor-time-row">
                             <input type="time" id="planner-editor-start" class="planner-editor-time-input" step="300">
@@ -416,29 +417,12 @@
                             <button type="button" data-min="120">2 giờ</button>
                         </div>
                         <input type="text" id="planner-editor-title" class="planner-editor-input" placeholder="Việc cần làm..." maxlength="60" autocomplete="off">
-                        <div class="planner-editor-colors" id="planner-editor-colors"></div>
+                        
                         <!-- MỨC ĐỘ QUAN TRỌNG: quyết định thời gian báo trước theo NGÀY (dựa trên
                              ngày của việc này) — Quan trọng: báo trước 1 tuần, Bình thường: 5 ngày,
                              Không quan trọng lắm: 3 ngày. Xem PRIORITY_LEVELS trong calendar.js. -->
-                        <select class="planner-editor-time-input" id="planner-editor-remind" aria-label="Nhắc trước">
-                            <option value="">Nhắc: theo cài đặt chung</option>
-                            <option value="0">Chỉ báo đúng giờ</option>
-                            <option value="5">Nhắc trước 5 phút</option>
-                            <option value="10">Nhắc trước 10 phút</option>
-                            <option value="15">Nhắc trước 15 phút</option>
-                            <option value="30">Nhắc trước 30 phút</option>
-                            <option value="60">Nhắc trước 1 giờ</option>
-                            <option value="120">Nhắc trước 2 giờ</option>
-                        </select>
-                        <details id="planner-editor-extra">
-                            <summary>Nhắc thêm (việc lặp: áp cho cả chuỗi)</summary>
-                            <label><input type="checkbox" value="5"> 5 phút</label>
-                            <label><input type="checkbox" value="15"> 15 phút</label>
-                            <label><input type="checkbox" value="30"> 30 phút</label>
-                            <label><input type="checkbox" value="60"> 1 giờ</label>
-                            <label><input type="checkbox" value="120"> 2 giờ</label>
-                            <label><input type="checkbox" value="1440"> 1 ngày</label>
-                        </details>
+                        
+                        
                         <div class="priority-selector" id="planner-editor-priority">
                             <button type="button" class="priority-btn" data-priority="high" style="--p-color:#ff4d4f">Quan trọng</button>
                             <button type="button" class="priority-btn active" data-priority="normal" style="--p-color:#ffb020">Bình thường</button>
@@ -482,7 +466,31 @@
                             <input type="checkbox" id="planner-apply-series">
                             <span>Áp dụng cho các lần lặp sau</span>
                         </label>
-                        <div class="planner-editor-actions">
+            <details class="planner-editor-more" id="planner-editor-more" ontoggle="plannerFitEditor()">
+                <summary>Màu và nhắc việc</summary>
+                <div class="planner-editor-colors" id="planner-editor-colors"></div>
+                <select class="planner-editor-time-input" id="planner-editor-remind" aria-label="Nhắc trước">
+                            <option value="">Nhắc: theo cài đặt chung</option>
+                            <option value="0">Chỉ báo đúng giờ</option>
+                            <option value="5">Nhắc trước 5 phút</option>
+                            <option value="10">Nhắc trước 10 phút</option>
+                            <option value="15">Nhắc trước 15 phút</option>
+                            <option value="30">Nhắc trước 30 phút</option>
+                            <option value="60">Nhắc trước 1 giờ</option>
+                            <option value="120">Nhắc trước 2 giờ</option>
+                        </select>
+                <details id="planner-editor-extra" ontoggle="plannerFitEditor()">
+                            <summary>Nhắc thêm (việc lặp: áp cho cả chuỗi)</summary>
+                            <label><input type="checkbox" value="5"> 5 phút</label>
+                            <label><input type="checkbox" value="15"> 15 phút</label>
+                            <label><input type="checkbox" value="30"> 30 phút</label>
+                            <label><input type="checkbox" value="60"> 1 giờ</label>
+                            <label><input type="checkbox" value="120"> 2 giờ</label>
+                            <label><input type="checkbox" value="1440"> 1 ngày</label>
+                        </details>
+            </details>
+            </div>
+            <div class="planner-editor-actions">
                             <button type="button" class="planner-editor-delete" id="planner-editor-delete" title="Xóa việc này">
                                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path><path d="M10 11v6M14 11v6"></path></svg>
                             </button>

@@ -115,6 +115,10 @@ function openPlannerEditor(block, e) {
     // và bị overflow:hidden cắt mất trên màn hình nhỏ.
     if (editor.parentElement !== document.body) document.body.appendChild(editor);
     editor.classList.remove('hidden');
+    // Mỗi lần mở: gọn lại và cuộn về đầu, không giữ trạng thái của việc trước
+    byId('planner-editor-more').removeAttribute('open');
+    byId('planner-editor-extra').removeAttribute('open');
+    /** @type {HTMLElement} */ (editor.querySelector('.planner-editor-body')).scrollTop = 0;
 
     // Đo kích thước THẬT của popup sau khi hiện ra (khác nhau giữa desktop 250px và mobile tới 280px),
     // thay vì đoán cứng 250x300 -> tránh popup (và hàng chọn màu bên trong) bị tràn ra ngoài màn hình.
