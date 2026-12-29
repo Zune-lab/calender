@@ -24,7 +24,7 @@ tkb/       # trang Thời khóa biểu: calendar.html, js/, css/, assets/ (ảnh
 profile/   # trang Hồ sơ
 vendor/    # thư viện + font tự host
 config/    # tsconfig*.json (npm run typecheck)
-scripts/   # build-site.js: gom + minify vào _site/, tự sinh danh sách precache cho sw.js
+scripts/   # build-site.js: gộp + minify vào _site/, tự sinh danh sách precache cho sw.js;  supabase-slim.js: nguồn của vendor/supabase.js
 tests/     # npm test
 supabase/  # SQL + Edge Functions;   mobile/  # bản Android / iOS
 ```
@@ -38,10 +38,33 @@ Chỉ cần không có code chạy ngay lúc nạp tham chiếu tới hàm/biế
 
 ## Offline & thư viện tự host
 
-- Font Inter, Font Awesome, supabase-js, xlsx, html2canvas nằm trong `vendor/` + `core/fonts.css` (không còn phụ thuộc CDN); service worker precache toàn bộ.
+- Font Inter, Font Awesome, Supabase (bản rút gọn), xlsx, html2canvas nằm trong `vendor/` + `core/fonts.css` (không còn phụ thuộc CDN); service worker precache các file cần lúc mở app (xlsx, html2canvas chỉ tải khi dùng).
 - Xem lại TKB / Lịch thi / Ghi chú / Kế hoạch khi mất mạng: mỗi truy vấn đọc thành công được lưu bản sao (`OfflineStore` trong `shared.js`, theo tài khoản); mất mạng thì dùng bản đã lưu và hiện nhãn "Đang offline" (chỉ đọc). Đăng xuất xoá bản sao.
 - Cần mở app ít nhất 1 lần có mạng (và đã đăng nhập) để có dữ liệu offline. Service worker không chạy trên `localhost` (xem `IS_LOCAL_DEV`) nên test offline trên bản deploy HTTPS.
-- Nâng phiên bản thư viện: tải lại file vào `vendor/`. Danh sách precache và số version cache của `sw.js` do `npm run build` tự sinh, không cần sửa tay.
+- Nâng phiên bản thư viện: tải lại file vào `vendor/` (riêng Supabase xem mục dưới). Danh sách precache và số version cache của `sw.js` do `npm run build` tự sinh, không cần sửa tay.
+
+## Supabase bản rút gọn
+
+`vendor/supabase.js` chỉ có `auth`, `from`, `rpc`, `functions`. **Không có Realtime và Storage**: cần dùng thì thêm vào `scripts/supabase-slim.js` rồi build lại.
+
+Đừng sửa tay `vendor/supabase.js`. Để nâng phiên bản: sửa số phiên bản của 3 gói `@supabase/*` trong `package.json` (và chuỗi `X-Client-Info` trong `supabase-slim.js`), rồi chạy:
+
+```bash
+npm install
+npm run vendor:supabase
+```
+
+## Build gộp file
+
+Mã nguồn chia nhiều file, nhưng `npm run build` gộp CSS và JS của mỗi trang thành `_site/core/<trang>.bundle.css` / `.js` (`home`, `tkb`, `profile`). Không sửa trong `_site/`.
+
+- Chỉ gộp thẻ viết đúng dạng `<script src="..."></script>` và `<link rel="stylesheet" href="...">`. Thẻ có thêm thuộc tính sẽ đứng riêng và có thể làm đảo thứ tự nạp.
+- `vendor/*.js` không gộp.
+- Lỗi trên bản deploy sẽ chỉ vào file bundle: tìm theo tên hàm trong mã nguồn.
+
+## Theme lúc mở trang
+
+Mỗi trang có 2 script nhỏ đặt thẳng trong HTML: một cái ở `<head>` gắn cờ `theme-boot` (chưa biết theme thì chưa tải ảnh nền), một cái đầu `<body>` áp sáng/tối rồi gỡ cờ. Đổi quy tắc chọn theme trong `core/theme.ts` thì phải sửa cả script đầu `<body>` ở 3 file HTML.
 
 ## Thông báo push chạy nền (không cần mở app)
 Toàn bộ thông báo (báo trước N phút cho Kế Hoạch, chuông đúng giờ, báo Hạn công việc/ghi chú) do **server** gửi mỗi phút qua Edge Function `planner-push-cron` + pg_cron; app chỉ đăng ký thiết bị. Thiết lập 1 lần: chạy `supabase/push_setup.sql`, deploy function, đặt secrets `VAPID_PUBLIC_KEY / VAPID_PRIVATE_KEY / VAPID_SUBJECT` (email THẬT — iPhone từ chối subject giả). iPhone: phải "Thêm vào Màn hình chính" và mở app từ icon, rồi vào Cài đặt bấm **Gửi thông báo thử** để kiểm tra cả chuỗi. Test logic server: `supabase/functions/planner-push-cron/test/`.
