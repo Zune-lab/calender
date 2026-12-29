@@ -14,6 +14,7 @@ html {
 }
 
 :root {
+    --ink: #1f2328;   /* chữ đậm (light mode) */
     --bg-color: #08090c;
     --text-main: #ffffff;
     --text-muted: #8b949e; /* JS tự đổi màu theo môn / giảm sáng ở light-mode */

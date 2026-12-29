@@ -309,7 +309,7 @@ body.light-mode .tkb-next-line { background: rgba(255,255,255,0.6); }
    LIGHT MODE OVERRIDES
 ========================================= */
 body.light-mode .tkb-content { text-shadow: none; }
-body.light-mode .tkb-content h1 { text-shadow: none; color: #1f2328; }
+body.light-mode .tkb-content h1 { text-shadow: none; color: var(--ink); }
 /* BUG CÓ SẴN: .tkb-content p (dòng phụ đề, vd "Còn 5 ngày nữa tới khai giảng") hardcode màu
    trắng (rgba(255,255,255,0.85)) và trước đây KHÔNG có override nào cho light-mode — nên khi
    bật light-mode mà KHÔNG có ảnh nền tuỳ chỉnh (nền chỉ là --bg-color xám nhạt #e2e8f0 phẳng),
@@ -317,7 +317,7 @@ body.light-mode .tkb-content h1 { text-shadow: none; color: #1f2328; }
 body.light-mode .tkb-content p { color: rgba(31,35,40,0.75); }
 body.light-mode .bg-text { color: var(--accent); opacity: 0.25; }
 body.light-mode .widget-box { box-shadow: 0 10px 30px rgba(0,0,0,0.05); }
-body.light-mode .badge-status { background: rgba(255,255,255,0.8); border-color: rgba(0,0,0,0.1); color: #1f2328; box-shadow: 0 4px 10px rgba(0,0,0,0.05);}
+body.light-mode .badge-status { background: rgba(255,255,255,0.8); border-color: rgba(0,0,0,0.1); color: var(--ink); box-shadow: 0 4px 10px rgba(0,0,0,0.05);}
 body.light-mode .list-item { background: rgba(0,0,0,0.03); border-color: rgba(0,0,0,0.05); }
 body.light-mode .list-item:hover { background: #fff; box-shadow: 0 4px 10px rgba(0,0,0,0.05); }
 body.light-mode .list-icon { background: rgba(0,0,0,0.05); }
@@ -352,13 +352,13 @@ body.has-custom-bg .badge-status { background: rgba(0,0,0,0.3); border-color: rg
 /* --- Ảnh được đo là SÁNG màu -> đảo lại toàn bộ sang chữ tối, có quầng sáng thay vì bóng tối
    để vẫn nổi bật trên nền ảnh (dù ảnh sáng nhưng có thể loang lổ chi tiết tối). Specificity
    cao hơn (3 class) nên luôn thắng 2 rule "mặc định tối" ở trên, không cần quan tâm thứ tự. --- */
-body.has-custom-bg.bg-photo-light .tkb-content h1 { color: #1f2328; text-shadow: 0 1px 3px rgba(255,255,255,0.6), 0 1px 8px rgba(255,255,255,0.35); }
+body.has-custom-bg.bg-photo-light .tkb-content h1 { color: var(--ink); text-shadow: 0 1px 3px rgba(255,255,255,0.6), 0 1px 8px rgba(255,255,255,0.35); }
 body.has-custom-bg.bg-photo-light .tkb-content { text-shadow: 0 1px 3px rgba(255,255,255,0.5), 0 1px 8px rgba(255,255,255,0.3); }
 body.has-custom-bg.bg-photo-light .tkb-content p { color: rgba(31,35,40,0.75); }
-body.has-custom-bg.bg-photo-light .tkb-details span { color: #1f2328; }
+body.has-custom-bg.bg-photo-light .tkb-details span { color: var(--ink); }
 body.has-custom-bg.bg-photo-light .tkb-next-line { background: rgba(255,255,255,0.6); border-color: rgba(0,0,0,0.1); color: rgba(31,35,40,0.75); }
-body.has-custom-bg.bg-photo-light .tkb-next-line b { color: #1f2328; }
-body.has-custom-bg.bg-photo-light .badge-status { background: rgba(255,255,255,0.85); border-color: rgba(0,0,0,0.1); color: #1f2328; }
+body.has-custom-bg.bg-photo-light .tkb-next-line b { color: var(--ink); }
+body.has-custom-bg.bg-photo-light .badge-status { background: rgba(255,255,255,0.85); border-color: rgba(0,0,0,0.1); color: var(--ink); }
 
 /* =========================================
    RESPONSIVE — trước đây file này chưa có @media nào,
@@ -473,7 +473,7 @@ body.light-mode .hero-countdown.soon { background: color-mix(in srgb, var(--acce
 body.has-custom-bg .hero-hours { color: #fff; }
 body.has-custom-bg .hero-countdown { color: #fff; }
 body.has-custom-bg.bg-photo-light .hero-hours,
-body.has-custom-bg.bg-photo-light .hero-countdown { color: #1f2328; }
+body.has-custom-bg.bg-photo-light .hero-countdown { color: var(--ink); }
 
 /* --- 5. Thống kê: 3 ô, số trên nhãn --- */
 .stat-body.stat-grid {
@@ -537,7 +537,7 @@ body.light-mode .icon-label { color: var(--text-muted); }
 body.light-mode .hero-break { background: rgba(0, 0, 0, 0.05); border-color: rgba(0, 0, 0, 0.12); }
 body.light-mode .hero-break.now { background: color-mix(in srgb, var(--accent) 20%, transparent); border-color: var(--accent); }
 body.has-custom-bg .hero-break { color: #fff; }
-body.has-custom-bg.bg-photo-light .hero-break { color: #1f2328; border-color: rgba(0, 0, 0, 0.2); }
+body.has-custom-bg.bg-photo-light .hero-break { color: var(--ink); border-color: rgba(0, 0, 0, 0.2); }
 
 /* Màn hình hẹp: không đủ chỗ ngang cho 2 chip cạnh badge -> hàng chip cuộn ngang (không cắt chữ, không xuống dòng) */
 @media (max-width: 600px) {
@@ -587,7 +587,7 @@ body.has-custom-bg.bg-photo-light .hero-break { color: #1f2328; border-color: rg
    ========================================================================== */
 body { --hero-ink: var(--text-main); }
 body.has-custom-bg { --hero-ink: #ffffff; }
-body.has-custom-bg.bg-photo-light { --hero-ink: #1f2328; }
+body.has-custom-bg.bg-photo-light { --hero-ink: var(--ink); }
 
 /* Chữ nền lớn: KHÔNG viền — chỉ pha màu accent về phía "mực" (trắng/đen) nên luôn lệch khỏi màu nền,
    dù accent trùng ảnh nền vẫn thấy được hình chữ số, mà không có đường viền. */
