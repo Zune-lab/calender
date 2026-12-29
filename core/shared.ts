@@ -237,7 +237,7 @@ function saveSubjectColor(subjectName, color) {
     const saved = getSavedSubjectColors();
     saved[subjectName] = color;
     try { localStorage.setItem(STORAGE_KEYS.subjectColors, JSON.stringify(saved)); }
-    catch (e) { console.warn('[SubjectColor] Không lưu được màu môn (bộ nhớ đầy?):', e.message); }
+    catch (e: any) { console.warn('[SubjectColor] Không lưu được màu môn (bộ nhớ đầy?):', e.message); }
 }
 
 // ---------------------------------------------------------
@@ -300,7 +300,7 @@ async function removePushSubscriptionFor(client) {
             await sub.unsubscribe();
         })();
         await Promise.race([work, new Promise((r) => setTimeout(r, 2500))]);
-    } catch (e) { console.warn('[Push] Không gỡ được subscription khi đăng xuất:', e.message); }
+    } catch (e: any) { console.warn('[Push] Không gỡ được subscription khi đăng xuất:', e.message); }
 }
 
 // Đăng xuất dùng chung cho Dashboard / TKB / Hồ sơ (trước đây mỗi trang tự viết 1 bản, thứ tự hơi khác nhau):
@@ -516,7 +516,7 @@ window.addEventListener('online', () => {
 // Đọc dữ liệu có dự phòng offline. queryFn trả {data, error} như supabase. Thành công -> lưu bản sao; lỗi mạng -> trả bản đã lưu.
 async function offlineRead(key, queryFn) {
     let res;
-    try { res = await queryFn(); } catch (e) { res = { data: null, error: { message: (e && e.message) || String(e) } }; }
+    try { res = await queryFn(); } catch (e: any) { res = { data: null, error: { message: (e && e.message) || String(e) } }; }
     if (!res.error) { OfflineStore.set(key, res.data); return res; }
     if (isLikelyOfflineResult(res)) {
         const hit = OfflineStore.get(key);

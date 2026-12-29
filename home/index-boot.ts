@@ -13,7 +13,7 @@ window.goToTab = function(tabName) {
 window.logout = async () => {
     try {
         await signOutAndClear(dashClient);
-    } catch (e) { console.warn('[Dashboard] Đăng xuất gặp lỗi (vẫn chuyển trang):', e && e.message); }
+    } catch (e: any) { console.warn('[Dashboard] Đăng xuất gặp lỗi (vẫn chuyển trang):', e && e.message); }
     navigateWithFade(appUrl('calendar'));
 };
 

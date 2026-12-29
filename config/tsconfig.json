@@ -3,6 +3,10 @@
     "allowJs": true,
     "checkJs": true,
     "strictNullChecks": true,
+    "strictFunctionTypes": true,
+    "strictBindCallApply": true,
+    "noImplicitThis": true,
+    "useUnknownInCatchVariables": true,
     "noEmit": true,
     "target": "es2022",
     "lib": [

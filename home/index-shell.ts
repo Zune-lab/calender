@@ -148,7 +148,7 @@ async function initDashboard() {
     }
     try {
         dashClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-    } catch (e) {
+    } catch (e: any) {
         // supabase-config.js lỗi/thiếu biến -> trước đây ném lỗi ở ngoài try/catch làm loader kẹt mãi.
         showDashError("LỖI CẤU HÌNH", "Không khởi tạo được Supabase: " + (e && e.message ? e.message : e));
         console.error('[Dashboard] createClient lỗi:', e);
@@ -216,7 +216,7 @@ async function initDashboard() {
         // nhưng loader trước đây chỉ đợi 250ms rồi ẩn -> khi mạng nhanh, loader biến mất TRƯỚC khi UI
         // hiện đủ 100% opacity, lộ ra khung hình mờ/loang trong khoảnh khắc ngắn. Tăng lên 550ms.
         window.hideGlobalLoader(550);
-    } catch (err) {
+    } catch (err: any) {
         clearTimeout(dashWatchdog);
         showDashError("LỖI KẾT NỐI", "Không tải được dữ liệu: " + (err && err.message ? err.message : "Vui lòng kiểm tra kết nối mạng rồi tải lại trang."));
         console.error('[Dashboard] initDashboard lỗi:', err);

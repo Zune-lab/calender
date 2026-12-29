@@ -116,7 +116,7 @@ window.sendTestPush = async function() {
         } else {
             say('Gửi thất bại' + (data && data.errors ? ' (mã ' + data.errors.join(',') + ')' : '') + '. Thử tắt/bật lại công tắc Thông báo.');
         }
-    } catch (e) {
+    } catch (e: any) {
         say('Lỗi: ' + (e.message || e));
     } finally {
         if (btn) (btn as HTMLInputElement).disabled = false;
@@ -159,7 +159,7 @@ async function plannerShowNotification(title, options) {
         }
     } catch (e) { /* rơi xuống nhánh dưới */ }
     try { new Notification(title, { ...options, actions: undefined }); return true; } // constructor không nhận actions
-    catch (e) { console.warn('[PlannerNotif] Không bắn được thông báo:', e.message); return false; }
+    catch (e: any) { console.warn('[PlannerNotif] Không bắn được thông báo:', e.message); return false; }
 }
 
 function plannerUrlBase64ToUint8Array(base64String) {
@@ -205,7 +205,7 @@ async function plannerSubscribePush() {
         if (error) { console.warn('[PlannerPush] Lỗi lưu subscription:', error.message); return false; }
         await plannerPullLeadFromServer();
         return true;
-    } catch (e) {
+    } catch (e: any) {
         console.warn('[PlannerPush] Không đăng ký được push:', e.message);
         return false;
     }
@@ -221,7 +221,7 @@ async function plannerUnsubscribePush() {
             await sbClient.from('push_subscriptions').delete().eq('endpoint', sub.endpoint);
             await sub.unsubscribe();
         }
-    } catch (e) { console.warn('[PlannerPush] Lỗi hủy đăng ký push:', e.message); }
+    } catch (e: any) { console.warn('[PlannerPush] Lỗi hủy đăng ký push:', e.message); }
 }
 
 // Tạo (hoặc resume) AudioContext dùng cho chuông báo — gọi trong cử chỉ bấm của người dùng thì mới phát được.
@@ -229,7 +229,7 @@ function ensurePlannerAudioCtx() {
     try {
         if (!plannerAlarmAudioCtx) plannerAlarmAudioCtx = new (window.AudioContext || window.webkitAudioContext)();
         else if (plannerAlarmAudioCtx.state === 'suspended') plannerAlarmAudioCtx.resume();
-    } catch (e) { console.warn('[PlannerAlarm] Trình duyệt không hỗ trợ Web Audio:', e.message); }
+    } catch (e: any) { console.warn('[PlannerAlarm] Trình duyệt không hỗ trợ Web Audio:', e.message); }
 }
 
 // Điều kiện để được phép bắn thông báo (trước đây chép nguyên 3 lần ở 3 hàm check*)
@@ -300,7 +300,7 @@ function initPlannerNotifications() {
                     (this as HTMLInputElement).checked = false;
                     lsSet(STORAGE_KEYS.plannerNotifEnabled, '0');
                 }
-            } catch (e) {
+            } catch (e: any) {
                 (this as HTMLInputElement).checked = false;
                 lsSet(STORAGE_KEYS.plannerNotifEnabled, '0');
                 renderPlannerNotifStatus('Không xin được quyền thông báo: ' + e.message + ' (thử mở trang ở tab trình duyệt bình thường thay vì khung xem trước nhúng)');

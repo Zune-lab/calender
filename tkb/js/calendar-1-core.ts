@@ -279,7 +279,7 @@ function handleSession(session) {
         currentUser = session.user;
         const meta = currentUser.user_metadata;
         // Cho các module tách file (vd ảnh nền màn hình khoá) tự khởi tạo lại theo NGƯỜI DÙNG MỚI
-        (window.onUserSessionStart || []).forEach((fn) => { try { fn(); } catch (e) { console.warn('[Session] hook lỗi:', e.message); } });
+        (window.onUserSessionStart || []).forEach((fn) => { try { fn(); } catch (e: any) { console.warn('[Session] hook lỗi:', e.message); } });
 
         // FIX "ĐỔI MÀU ACCENT KHÔNG HOẠT ĐỘNG": trang TKB trước giờ CHƯA BAO GIỜ set biến CSS
         // --accent theo tài khoản hay theo màu tự chọn — luôn dùng đúng 1 màu mặc định cứng khai

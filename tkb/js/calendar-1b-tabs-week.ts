@@ -206,7 +206,7 @@ function onExcelPicked(inputId, loginMessage, handle) {
                 await loadScriptOnce(XLSX_CDN_URL, 'XLSX');
                 const data = new Uint8Array((event.target?.result as ArrayBuffer));
                 await handle(XLSX.read(data, { type: 'array' }));
-            } catch (err) {
+            } catch (err: any) {
                 showAlert(`Lỗi xử lý file:\n${err.message || 'Vui lòng kiểm tra lại định dạng file.'}`, "Lỗi hệ thống");
                 console.error("Chi tiết lỗi:", err);
             } finally {
