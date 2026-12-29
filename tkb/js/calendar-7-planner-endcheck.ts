@@ -2,14 +2,14 @@
 // Hết giờ 1 việc trong Kế Hoạch Ngày -> hỏi "xong chưa?". Push do planner-push-cron gửi; file này lo hộp thoại trả lời.
 // Xong -> tick · +30 phút -> kéo giờ kết thúc (hết giờ mới sẽ hỏi lại) · Sang mai -> chép sang ngày mai · Để sau -> thôi không hỏi.
 
-const endCheckKey = (p: any) => `endcheck_${p.plan_date}_${p.id}_${p.end_min}`;
+const endCheckKey = (p: PlannerBlock & { plan_date: string }) => `endcheck_${p.plan_date}_${p.id}_${p.end_min}`;
 let endCheckOpen = false;
 const EXTEND_MIN = 30;                 // "làm thêm" bao nhiêu phút (nhãn nút trong sw.js phải khớp)
 const SNOOZE_CHOICES = [5, 10, 30];    // các mốc hoãn trong hộp thoại
 const SNOOZE_DEFAULT = 10;
 
 // Lưu câu trả lời cho 1 việc vừa hết giờ (dùng chung cho hộp thoại và nút trên thông báo)
-async function applyEndCheck(p: any, act: any) {
+async function applyEndCheck(p: PlannerBlock & { plan_date: string }, act: any) {
     let res: any = { error: null };
     if (act === 'done') res = await plannerPlanUpdate(p.id, { is_done: true });
     if (act === 'more') {
@@ -25,7 +25,7 @@ async function applyEndCheck(p: any, act: any) {
         const { data: rows, error } = await plannerPlansRead(next, next)
             .select('title, start_min, end_min').eq('user_id', currentUser.id).eq('plan_date', next);
         if (error) return false;
-        const exists = (rows || []).some((r: any) => r.title === p.title && r.start_min === p.start_min && r.end_min === p.end_min);
+        const exists = (rows || []).some((r: PlannerBlock & { plan_date: string }) => r.title === p.title && r.start_min === p.start_min && r.end_min === p.end_min);
         if (!exists) res = await sbClient.from('daily_plans').insert({
             user_id: currentUser.id, plan_date: next, title: p.title,
             start_min: p.start_min, end_min: p.end_min, color: p.color, priority: p.priority, notify_lead_min: p.notify_lead_min,
@@ -42,7 +42,7 @@ async function applyEndCheck(p: any, act: any) {
 }
 
 // Kéo thêm chỉ có nghĩa với việc hôm nay và chưa sát nửa đêm
-function canExtend(p: any) {
+function canExtend(p: PlannerBlock & { plan_date: string }) {
     const now = new Date();
     return p.plan_date === fmtLocalDate(now) && now.getHours() * 60 + now.getMinutes() < 1440 - EXTEND_MIN;
 }
@@ -67,7 +67,7 @@ async function plannerEndCheck(forced: any) {
     query = forced ? query.eq('id', forced.id) : query.gte('end_min', nowMin - 180).lte('end_min', nowMin);
     const { data, error } = await query;
     if (error || !data) return false;
-    const p = data.find((r: any) => forced || !lsGet(endCheckKey(r)));
+    const p = data.find((r: PlannerBlock & { plan_date: string }) => forced || !lsGet(endCheckKey(r)));
     if (!p) return true; // đã xong / đã xoá
 
     if (act) {
@@ -86,11 +86,11 @@ async function plannerEndCheck(forced: any) {
     return true;
 }
 
-function showEndCheck(p: any) {
+function showEndCheck(p: PlannerBlock & { plan_date: string }) {
     endCheckOpen = true;
     const box = document.createElement('div');
     box.className = 'endcheck-overlay';
-    box.dataset.id = p.id;
+    box.dataset.id = p.id as string;
     box.innerHTML = `<div class="endcheck-card" role="dialog" aria-modal="true">
         <p>Hết giờ rồi, việc này xong chưa?</p><strong></strong>
         <button type="button" data-act="done" class="primary">Xong rồi</button>
@@ -116,11 +116,11 @@ function showEndCheck(p: any) {
 }
 
 // Hoãn nhắc: có s.min (bấm nút trên thông báo) thì lưu luôn, không thì hiện hộp chọn số phút
-const plannerSnoozeSave = (s: any, min: number) => sbClient.from('planner_snooze').upsert({
+const plannerSnoozeSave = (s: SnoozeRequest, min: number) => sbClient.from('planner_snooze').upsert({
     user_id: currentUser.id, plan_id: s.id, plan_date: s.date, remind_at: new Date(Date.now() + min * 60000).toISOString(),
 }, { onConflict: 'user_id,plan_id,plan_date' });
 
-async function plannerSnooze(s: any) {
+async function plannerSnooze(s: SnoozeRequest) {
     if (s.min && !(await plannerSnoozeSave(s, s.min)).error) return;
     document.querySelector('.snooze-overlay')?.remove();
     const box = document.createElement('div');

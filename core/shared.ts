@@ -321,11 +321,11 @@ async function signOutAndClear(client: any) {
 // Trả về Map(idCũ -> idMới); dòng cũ không ghép được (môn không còn trong TKB mới) không có trong Map.
 // ---------------------------------------------------------
 function buildSubjectIdRemap(oldRows: Subject[] | null | undefined, newRows: Subject[] | null | undefined) {
-    const k1 = (r: any) => [r.course_code || '', r.group_id || '', r.day, r.time_slot || ''].join('|').toLowerCase();
-    const k2 = (r: any) => [baseSubjectKey(r.name), r.day, r.time_slot || ''].join('|');
-    const k3 = (r: any) => baseSubjectKey(r.name);
+    const k1 = (r: Subject) => [r.course_code || '', r.group_id || '', r.day, r.time_slot || ''].join('|').toLowerCase();
+    const k2 = (r: Subject) => [baseSubjectKey(r.name), r.day, r.time_slot || ''].join('|');
+    const k3 = (r: Subject) => baseSubjectKey(r.name);
     const idx = [new Map(), new Map(), new Map()];
-    (newRows || []).forEach((r: any) => {
+    (newRows || []).forEach((r: Subject) => {
         [k1(r), k2(r), k3(r)].forEach((key, i) => { if (!idx[i].has(key)) idx[i].set(key, r.id); });
     });
     const remap = new Map();
@@ -350,10 +350,10 @@ function buildSubjectIdRemap(oldRows: Subject[] | null | undefined, newRows: Sub
 function planSubjectSync(oldRows: Subject[] | null | undefined, newRows: Subject[] | null | undefined) {
     const n = (v: unknown) => String(v == null ? '' : v).trim().toLowerCase();
     const keyFns = [
-        (r: any) => [r.course_code, r.group_id, r.day, r.time_slot, r.weeks, r.room, r.lecturer, r.name].map(n).join('|'),
-        (r: any) => [r.course_code, r.group_id, r.day, r.time_slot, r.weeks].map(n).join('|'),
-        (r: any) => [r.course_code, r.group_id, r.day, r.time_slot].map(n).join('|'),
-        (r: any) => [baseSubjectKey(r.name), r.day, n(r.time_slot)].join('|'),
+        (r: Subject) => [r.course_code, r.group_id, r.day, r.time_slot, r.weeks, r.room, r.lecturer, r.name].map(n).join('|'),
+        (r: Subject) => [r.course_code, r.group_id, r.day, r.time_slot, r.weeks].map(n).join('|'),
+        (r: Subject) => [r.course_code, r.group_id, r.day, r.time_slot].map(n).join('|'),
+        (r: Subject) => [baseSubjectKey(r.name), r.day, n(r.time_slot)].join('|'),
     ];
     const olds = (oldRows || []).slice().sort((a, b) => (a.id > b.id ? 1 : a.id < b.id ? -1 : 0));
     const news = (newRows || []).slice();

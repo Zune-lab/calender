@@ -19,7 +19,7 @@ let heroSubjectId: any = null;
 // nhau) -> widget Bài tập/Ghi chú phải lọc theo TẤT CẢ id của khối, không chỉ id đầu tiên.
 let heroSubjectIds: any[] = [];
 function setHeroSubjects(subs: Subject[]) {
-    heroSubjectIds = (subs || []).map((s: any) => s.id);
+    heroSubjectIds = (subs || []).map((s: Subject) => s.id);
     heroSubjectId = heroSubjectIds.length ? heroSubjectIds[0] : null;
 }
 
@@ -78,13 +78,13 @@ function baseSubjectName(sub: Subject) {
 
 // Các buổi học của 1 ngày cụ thể (tuần weekIndex 0-indexed, thứ day theo quy ước 2..8), đã sắp theo giờ
 function daySessions(week: number, day: number) {
-    return dashSubjects
+    return (dashSubjects
         .filter(sub => {
             if (sub.day !== day) return false;
             return isSubjectActiveInWeek(sub, week); // cùng quy tắc với bảng TKB (shared.js)
         })
         .map(sub => ({ sub, range: parsePeriodRange(sub) }))
-        .filter(x => x.range)
+        .filter(x => x.range) as DaySession[])
         .sort((a, b) => (a.range?.startMin ?? 0) - (b.range?.startMin ?? 0));
 }
 
@@ -96,9 +96,9 @@ function uniqueJoin(values: any[], sep: string) {
 
 // Gộp các buổi CÙNG MÔN nằm liền nhau (kể cả chồng tiết, vd 1–3 rồi 3–5) thành 1 khối duy nhất.
 // Trả về [{ subs, sub, name, startMin, endMin, hoursText, breaks }]
-function buildBlocks(sessions: any[]) {
-    const blocks: any[] = [];
-    sessions.forEach(({ sub, range }: { sub: Subject; range: any }) => {
+function buildBlocks(sessions: DaySession[]) {
+    const blocks: BlockDraft[] = [];
+    sessions.forEach(({ sub, range }: DaySession) => {
         // Tìm khối gần nhất CÙNG MÔN (không chỉ khối cuối, phòng khi 2 môn khác nhau bị nhập chồng giờ)
         const key = baseSubjectName(sub).toLowerCase();
         const last = [...blocks].reverse().find(b => b.key === key);
@@ -112,7 +112,7 @@ function buildBlocks(sessions: any[]) {
     return blocks.map(finalizeBlock);
 }
 
-function finalizeBlock(b: any) {
+function finalizeBlock(b: BlockDraft): HeroBlock {
     const merged = b.subs.length > 1;
     return {
         subs: b.subs,
@@ -123,9 +123,9 @@ function finalizeBlock(b: any) {
         // 1 buổi đơn giữ nguyên chuỗi giờ gốc; nhiều buổi gộp thì dựng lại từ lưới giờ
         hoursText: merged || !(b.subs[0].exact_time || b.subs[0].time_slot)
             ? `${fmtClock(b.startMin)} -> ${fmtClock(b.endMin)}`
-            : (b.subs[0].exact_time || b.subs[0].time_slot),
-        room: uniqueJoin(b.subs.map((s: any) => s.room), ' / '),
-        lecturer: uniqueJoin(b.subs.map((s: any) => s.lecturer), ' / '),
+            : (b.subs[0].exact_time || b.subs[0].time_slot) as string,
+        room: uniqueJoin(b.subs.map((s: Subject) => s.room), ' / '),
+        lecturer: uniqueJoin(b.subs.map((s: Subject) => s.lecturer), ' / '),
         breaks: GRID_BREAKS.filter(br => br.startMin >= b.startMin && br.endMin <= b.endMin)
     };
 }
@@ -147,31 +147,31 @@ function blockForSession(sub: Subject, week: number, day: number) {
 // - Nghỉ trưa: chỉ khi trong ngày CÓ buổi kết thúc đúng lúc bắt đầu nghỉ trưa (sáng học tới tiết 5, hết 11:30)
 //   VÀ có buổi bắt đầu đúng lúc hết nghỉ trưa (chiều có tiết 6, vào 13:00). Hiện ở khối buổi sáng, hoặc ở
 //   khối buổi chiều khi nó CHƯA bắt đầu (đang trong buổi sáng / đang nghỉ trưa).
-function heroBreakChips(block: any, dayBlocks: any[], status: string) {
+function heroBreakChips(block: HeroBlock, dayBlocks: HeroBlock[], status: string) {
     if (status === 'future') return []; // chip ra chơi chỉ có nghĩa trong ngày hôm nay
-    const chips = block.breaks.map((b: any) => ({ label: 'Ra chơi', icon: 'fa-mug-hot', startMin: b.startMin, endMin: b.endMin }));
+    const chips = block.breaks.map((b: MinRange) => ({ label: 'Ra chơi', icon: 'fa-mug-hot', startMin: b.startMin, endMin: b.endMin }));
     GRID_LONG_BREAKS.forEach(lunch => {
-        const hasBefore = dayBlocks.some((x: any) => x.endMin === lunch.startMin);
-        const hasAfter = dayBlocks.some((x: any) => x.startMin === lunch.endMin);
+        const hasBefore = dayBlocks.some((x: HeroBlock) => x.endMin === lunch.startMin);
+        const hasAfter = dayBlocks.some((x: HeroBlock) => x.startMin === lunch.endMin);
         if (!hasBefore || !hasAfter) return;
         const onMorning = block.endMin === lunch.startMin;
         const onAfternoon = block.startMin === lunch.endMin && status === 'today';
         if (onMorning || onAfternoon) chips.push({ label: 'Nghỉ trưa', icon: 'fa-utensils', startMin: lunch.startMin, endMin: lunch.endMin });
     });
-    return chips.sort((a: any, b: any) => a.startMin - b.startMin);
+    return chips.sort((a: BreakChip, b: BreakChip) => a.startMin - b.startMin);
 }
 
 // Chip chỉ hiện khi SẮP tới giờ nghỉ (trong HERO_BREAK_LEAD_MIN phút trước) hoặc đang nghỉ; nghỉ xong là ẩn.
 // Nhờ vậy lúc mới vào học không bị chip ra chơi/nghỉ trưa chiếm chỗ khi còn rất lâu mới tới giờ.
 const HERO_BREAK_LEAD_MIN = 30;
-let heroBreakList: any[] = [];
+let heroBreakList: BreakChip[] = [];
 
-function setHeroBreaks(chips: any[]) {
+function setHeroBreaks(chips: BreakChip[]) {
     heroBreakList = chips || [];
     paintHeroBreaks(new Date());
 }
 
-function paintHeroBreaks(d: any) {
+function paintHeroBreaks(d: Date) {
     const box = document.getElementById('hero-breaks');
     if (!box) return;
     const cur = d.getHours() * 60 + d.getMinutes() + d.getSeconds() / 60;

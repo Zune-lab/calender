@@ -145,3 +145,13 @@ interface Window { webkitAudioContext?: typeof AudioContext; }
 interface Navigator { standalone?: boolean; }
 interface CSSStyleDeclaration { webkitBackdropFilter: string; }
 declare function syncCaptureButton(): void;
+
+// Trang chủ: khoảng giờ (phút từ 0h), buổi học trong ngày, khối đã gộp các buổi cùng môn
+interface MinRange { startMin: number; endMin: number; }
+interface DaySession { sub: Subject; range: MinRange; }
+interface BlockDraft extends MinRange { key?: string; subs: Subject[]; }
+interface HeroBlock extends MinRange { subs: Subject[]; sub: Subject; name: string; hoursText: string; room: string; lecturer: string; breaks: MinRange[]; }
+interface BreakChip extends MinRange { label: string; icon: string; }
+// Đủ để xếp cột; và việc được yêu cầu nhắc lại (từ thông báo)
+type LayoutItem = Pick<PlannerBlock, 'id' | 'start_min' | 'end_min'>;
+interface SnoozeRequest { id: number | string; date: string; min?: number; }

@@ -127,16 +127,16 @@ function renderPlannerNowLine() {
 const PLANNER_COL_GAP = 4;  // px hở giữa 2 cột việc trùng giờ
 const PLANNER_COL_EDGE = 5; // px lề trái/phải mặc định của khối (giữ nguyên như bản cũ)
 
-function computePlannerDayLayout(blocks: any) {
+function computePlannerDayLayout(blocks: LayoutItem[]) {
     const layout = new Map();
     if (!blocks || blocks.length === 0) return layout;
 
     // 1) Sắp theo giờ bắt đầu, rồi gom thành từng cụm việc chồng giờ liên tiếp nhau
-    const sorted = blocks.slice().sort((a: PlannerBlock, b: PlannerBlock) => a.start_min - b.start_min || a.end_min - b.end_min);
+    const sorted = blocks.slice().sort((a: LayoutItem, b: LayoutItem) => a.start_min - b.start_min || a.end_min - b.end_min);
     const groups: any[] = [];
     let group: any[] = [];
     let groupEnd = -Infinity;
-    sorted.forEach((b: PlannerBlock) => {
+    sorted.forEach((b: LayoutItem) => {
         if (group.length === 0 || b.start_min < groupEnd) {
             group.push(b);
             groupEnd = Math.max(groupEnd, b.end_min);
@@ -152,7 +152,7 @@ function computePlannerDayLayout(blocks: any) {
     //    (việc trước đó trong cột kết thúc rồi) thì dùng lại cột đó; không thì mở cột mới.
     groups.forEach(g => {
         const colEnds: any[] = []; // giờ kết thúc của việc cuối cùng đang chiếm mỗi cột
-        g.forEach((b: PlannerBlock) => {
+        g.forEach((b: LayoutItem) => {
             let colIndex = colEnds.findIndex(endMin => endMin <= b.start_min);
             if (colIndex === -1) {
                 colIndex = colEnds.length;
@@ -163,10 +163,10 @@ function computePlannerDayLayout(blocks: any) {
             layout.set(b.id, { col: colIndex, totalCols: 0, span: 1 }); // totalCols + span điền nốt bên dưới
         });
         const totalCols = colEnds.length;
-        g.forEach((b: PlannerBlock) => { layout.get(b.id).totalCols = totalCols; });
+        g.forEach((b: LayoutItem) => { layout.get(b.id).totalCols = totalCols; });
         // 3) Giãn khối sang các cột TRỐNG bên phải (không có việc nào chồng giờ ở đó) -> khối đỡ hẹp hơn mức cần thiết,
         //    giống Google Calendar: 1 việc dài nằm cạnh 2 việc ngắn sẽ chiếm phần cột còn thừa khi 2 việc kia đã hết.
-        g.forEach((b: PlannerBlock) => {
+        g.forEach((b: LayoutItem) => {
             const L = layout.get(b.id);
             let span = 1;
             for (let c = L.col + 1; c < totalCols; c++) {
@@ -184,7 +184,7 @@ function computePlannerDayLayout(blocks: any) {
 // (movingId có thể là id thật của khối đang kéo, hoặc id giả '__draft__' khi đang tạo khối mới).
 // Áp dụng vị trí mới cho các khối CÒN LẠI (khác movingId) ngay trong hàm này; trả về {col,totalCols}
 // dành riêng cho khối đang kéo/vẽ để nơi gọi tự đặt vị trí cho nó.
-function plannerReflowDayWithDraft(dateStr: string, colEl: HTMLElement, movingId: any, movingStart: number, movingEnd: number) {
+function plannerReflowDayWithDraft(dateStr: string, colEl: HTMLElement, movingId: number | string, movingStart: number, movingEnd: number) {
     const others = (plannerBlocksByDate[dateStr] || []).filter((b: PlannerBlock) => b.id !== movingId);
     const combined = others.map((b: PlannerBlock) => ({ id: b.id, start_min: b.start_min, end_min: b.end_min }));
     combined.push({ id: movingId, start_min: movingStart, end_min: movingEnd });

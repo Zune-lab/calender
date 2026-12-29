@@ -24,7 +24,7 @@ const PLANNER_SNAP_MIN = 15;      // bước làm tròn khi kéo (phút)
 const PLANNER_MIN_DURATION = 15;  // độ dài tối thiểu 1 khối việc (phút)
 const PLANNER_COLORS = ['#6C9BFF', '#4C7DFF', '#FF7A93', '#F5528C', '#3FC1A9', '#1DA88A', '#FFAE63', '#FF8A3D', '#B18AF5', '#8C5CF2', '#5FCBEB', '#2FA9D6', '#F5CC5C', '#E8A33D', '#8FE3A8', '#E86C6C', '#C9A0FF', '#7FD3C6'];
 // Tên thứ của 1 Date: dayLabelVN() (shared.js) dùng quy ước 2..8 (8 = Chủ Nhật), Date.getDay() là 0..6.
-function plannerDayName(d: any) { return dayLabelVN(d.getDay() === 0 ? 8 : d.getDay() + 1); }
+function plannerDayName(d: Date) { return dayLabelVN(d.getDay() === 0 ? 8 : d.getDay() + 1); }
 
 let plannerWeekStart = plannerGetMonday(new Date());
 let plannerBlocksByDate: Record<string, PlannerBlock[]> = {};   // { 'YYYY-MM-DD': [ {id,title,start_min,end_min,color} ] }
@@ -549,7 +549,7 @@ function plannerGetMonday(date: any) {
     return d;
 }
 const plannerFmtHM = fmtMinutesHM; // shared.js
-function plannerIsSameDate(a: any, b: any) { return fmtLocalDate(a) === fmtLocalDate(b); }
+function plannerIsSameDate(a: Date, b: Date) { return fmtLocalDate(a) === fmtLocalDate(b); }
 function plannerSnap(min: number) { return Math.round(min / PLANNER_SNAP_MIN) * PLANNER_SNAP_MIN; }
 function plannerPxToMin(px: number) { return Math.max(0, Math.min(1440, (px / PLANNER_HOUR_PX) * 60)); }
 // plannerEscapeText() đã bị xóa (dùng đúng escapeHtml() ở shared.js thay thế) — trước đây file

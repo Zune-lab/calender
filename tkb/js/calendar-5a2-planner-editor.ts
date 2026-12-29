@@ -381,7 +381,7 @@ async function plannerReSeries(draft: any, newDate: string, fields: any, rep: an
     checkUpcomingPlannerNotifications();
 }
 
-async function plannerInsertSeries(seriesId: string, startStr: string, rule: string, until: any, fields: any) {
+async function plannerInsertSeries(seriesId: string, startStr: string, rule: string, until: string | null, fields: any) {
     const res: any = await sbClient.from('plan_series').insert([{
         id: seriesId, user_id: currentUser.id, title: fields.title, start_min: fields.start, end_min: fields.end,
         color: fields.color, priority: fields.priority, notify_lead_min: fields.notify_lead_min, start_date: startStr, end_date: until, repeat_rule: rule
@@ -422,10 +422,10 @@ function closePlannerEditor() {
 
 // Tuần cần hiện sau khi tạo chuỗi lặp: nếu tuần của ngày bắt đầu chỉ có 1 lần lặp (vd bắt đầu vào Chủ nhật) thì nhảy sang
 // tuần của lần lặp kế tiếp để thấy ngay việc lặp trải ra các ngày, thay vì trông như "không có gì xảy ra".
-function plannerWeekTargetForSeries(startStr: string, dates: any) {
+function plannerWeekTargetForSeries(startStr: string, dates: string[]) {
     const wkStart = plannerGetMonday(parseLocalDateStr(startStr) || new Date());
     const wkEndStr = fmtLocalDate(new Date(wkStart.getFullYear(), wkStart.getMonth(), wkStart.getDate() + 6));
-    const inWeek = dates.filter((d: any) => d <= wkEndStr).length;
+    const inWeek = dates.filter((d: string) => d <= wkEndStr).length;
     return inWeek <= 1 && dates.length > 1 ? dates[1] : startStr;
 }
 

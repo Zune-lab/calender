@@ -200,8 +200,8 @@ async function initDashboard() {
 
         dashSubjects = subjectsRes.data || [];
         const allDetails = detailsRes.data || [];
-        window.allTasks = allDetails.filter((d: any) => d.type === 'task');
-        window.allNotes = allDetails.filter((d: any) => d.type === 'note' || d.type === 'notification');
+        window.allTasks = allDetails.filter((d: Task) => d.type === 'task');
+        window.allNotes = allDetails.filter((d: Task) => d.type === 'note' || d.type === 'notification');
 
         const now = new Date();
         renderHero(now, currentWeekIndex(now), examsRes.data || []); // renderHero tự cập nhật cả ô thống kê (paintStats)

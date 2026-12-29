@@ -228,9 +228,9 @@ function renderHero(now: Date, _ignoredWeekIndex: unknown, examsData: Exam[]) {
     const curMins = now.getHours() * 60 + now.getMinutes();
 
     let upcoming: any = null;   // buổi học đầu tiên của khối đang hiển thị
-    let block: any = null;      // khối đã gộp các buổi cùng môn liền nhau (giờ, ra chơi, phòng, GV)
+    let block: HeroBlock | null = null;      // khối đã gộp các buổi cùng môn liền nhau (giờ, ra chơi, phòng, GV)
     let status = 'future'; // 'ongoing' (đang học) | 'today' (chưa tới giờ, học hôm nay) | 'future' (ngày khác)
-    let dayBlocks: any[] = [];    // các khối của ngày đang hiển thị (để biết có nghỉ trưa không)
+    let dayBlocks: HeroBlock[] = [];    // các khối của ngày đang hiển thị (để biết có nghỉ trưa không)
     let nextAfter: any = null;  // khối học kế tiếp { block, day }, để hiển thị khi lớp hiện tại kết thúc
     let upcomingWeek = weekIndex; // tuần (0-indexed) của buổi học đang hiển thị
 
@@ -373,7 +373,7 @@ window.switchWidget = function(idx, btn) {
         // Việc CÒN HẠN lên trước (gần nhất trước); việc TRỄ HẠN xếp sau (mới trễ trước) — trước đây sort tăng dần chung nên việc trễ
         // từ lâu chiếm hết 5 chỗ và đẩy việc sắp tới ra ngoài danh sách.
         const _today = fmtLocalDate(new Date());
-        const _days = (d: any) => daysBetweenDateStrings(_today, d.due_date);
+        const _days = (d: Task) => daysBetweenDateStrings(_today, d.due_date);
         merged.sort((a, b) => {
             const da = _days(a), db = _days(b);
             if ((da < 0) !== (db < 0)) return da < 0 ? 1 : -1;

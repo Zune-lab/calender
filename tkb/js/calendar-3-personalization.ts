@@ -484,7 +484,7 @@ onExcelPicked('excel-exam-file', 'Vui lòng đăng nhập trước khi tải lê
     const { error: insertErr } = await sbClient.from('exams').insert(formattedData);
     if (insertErr) throw new Error("Supabase từ chối lưu dữ liệu mới (Lịch Thi cũ vẫn còn nguyên, chưa mất gì): " + insertErr.message);
 
-    const oldExamIds = (oldExamRows || []).map((r: any) => r.id);
+    const oldExamIds = (oldExamRows || []).map((r: Exam) => r.id);
     if (oldExamIds.length) {
         const { error: deleteErr } = await sbClient.from('exams').delete().in('id', oldExamIds).eq('user_id', currentUser.id);
         if (deleteErr) {
@@ -542,7 +542,7 @@ window.renderExamsFromCache = function() {
     if (window._examsCache) renderExamCards(window._examsCache);
 };
 
-function renderExamCards(exams: any) {
+function renderExamCards(exams: Exam[]) {
     const wrapper = document.getElementById('exams-wrapper'); 
     if (!wrapper) return;
     wrapper.innerHTML = ''; 
@@ -560,7 +560,7 @@ function renderExamCards(exams: any) {
         return;
     }
 
-    exams.sort((a: any, b: any) => {
+    exams.sort((a: Exam, b: Exam) => {
         const ta = parseVNExamDate(a.exam_date)?.getTime() ?? 0;
         const tb = parseVNExamDate(b.exam_date)?.getTime() ?? 0;
         return ta - tb;

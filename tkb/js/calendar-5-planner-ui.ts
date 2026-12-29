@@ -280,9 +280,9 @@ function plannerWeekKey(weekStart: Date) { return fmtLocalDate(weekStart); }
 function plannerDatesOf(weekStart: Date) {
     return Array.from({ length: 7 }, (_, i) => new Date(weekStart.getFullYear(), weekStart.getMonth(), weekStart.getDate() + i));
 }
-function plannerEmptyWeekMaps(dates: any) {
+function plannerEmptyWeekMaps(dates: Date[]) {
     const m: Record<string, any[]> = {};
-    dates.forEach((d: any) => { m[fmtLocalDate(d)] = []; });
+    dates.forEach((d: Date) => { m[fmtLocalDate(d)] = []; });
     return m;
 }
 function plannerRememberWeek(key: string, blocks: any, allDay: any) {

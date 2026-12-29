@@ -16,7 +16,7 @@
 // tải lại modal để các hàm bulk-action dùng `.in()` thay vì `.eq()` với 1 id duy nhất.
 let currentRelatedSubjectIds: any[] = [];
 
-async function openModal(subject: any) {
+async function openModal(subject: Subject) {
     currentSubjectId = subject.id; 
     byId('modal-subject-name').innerText = subject.name;
 
@@ -58,7 +58,7 @@ async function openModal(subject: any) {
 }
 
 // Mọi dòng subjects cùng 1 môn (mỗi buổi/thứ là 1 dòng riêng) — ghi chú/công việc được gom theo tất cả id này
-function getRelatedSubjectIds(subject: any) {
+function getRelatedSubjectIds(subject: Subject) {
     const key = baseSubjectKey(subject.name);
     return allLoadedSubjects.filter(s => baseSubjectKey(s.name) === key).map(s => s.id);
 }
@@ -254,7 +254,7 @@ window.toggleTrash = function(wrapperId, btnId) {
 }
 
 // Đổi trạng thái hàng loạt ghi chú/công việc của môn đang mở (dùng cho "xoá tất cả" và "khôi phục tất cả")
-async function bulkSetStatus(btnElement: HTMLButtonElement, type: any, { from, to, question, title, errorText, delay }: any) {
+async function bulkSetStatus(btnElement: HTMLButtonElement, type: Task['type'], { from, to, question, title, errorText, delay }: any) {
     if (btnElement.classList.contains('animating')) return;
     const typeName = type === 'note' ? 'ghi chú' : 'công việc';
     if (!(await showConfirm(question(typeName), title))) return;
