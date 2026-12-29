@@ -13,7 +13,8 @@
 - [x] `core/supabase-config.ts`
 - [ ] `core/shared.js` (sửa cả `tests/load.js`), `core/theme.js`
 - [x] `profile/`
-- [ ] `home/`, `tkb/`
+- [x] `home/` (một số biến còn kiểu `any`, siết lại khi bật `strict`)
+- [ ] `tkb/`
 - [ ] Bật `strict`
 
 ## Dễ mở rộng và tốc độ

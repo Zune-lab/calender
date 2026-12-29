@@ -18,7 +18,7 @@ if (typeof window.syncCustomBackground === 'function') window.syncCustomBackgrou
 // từ 1 tab khác) — không cần đợi tới lần render hero kế tiếp mới cập nhật theo.
 function applyCustomBgState(active, isLightBg) {
     const ambient = document.querySelector('.ambient-bg');
-    if (ambient) /** @type {HTMLElement} */ (ambient).style.display = active ? 'none' : '';
+    if (ambient) (ambient as HTMLElement).style.display = active ? 'none' : '';
     const scrim = document.getElementById('bg-scrim');
     if (scrim) scrim.classList.toggle('active', !!active);
     // FIX "CHỮ KHÓ ĐỌC TRÊN ẢNH NỀN TUỲ CHỈNH": trước đây chữ trên thẻ TKB chỉ đổi theo
@@ -30,7 +30,7 @@ function applyCustomBgState(active, isLightBg) {
     document.body.classList.toggle('has-custom-bg', !!active);
     document.body.classList.toggle('bg-photo-light', !!active && !!isLightBg);
 }
-window.addEventListener('customBackgroundChange', (e) => applyCustomBgState(/** @type {CustomEvent} */ (e).detail.active, /** @type {CustomEvent} */ (e).detail.isLightBg));
+window.addEventListener('customBackgroundChange', (e) => applyCustomBgState((e as CustomEvent).detail.active, (e as CustomEvent).detail.isLightBg));
 
 // ==========================================
 // TÔ MÀU AMBIENT BLOB THEO ACCENT (thay cho set background-image phẳng 1 màu cũ)
@@ -86,7 +86,7 @@ function renderProfilePill(user, meta) {
                 avatarDiv.innerHTML = '<i class="fas fa-user-graduate"></i>';
             }
         }
-        if (infoDiv) /** @type {HTMLElement} */ (infoDiv).style.display = 'none';
+        if (infoDiv) (infoDiv as HTMLElement).style.display = 'none';
     } else {
         // CHƯA CÓ AVT: hiển thị Icon và Email
         profileWrap.classList.remove('avatar-only');
@@ -94,16 +94,16 @@ function renderProfilePill(user, meta) {
         
         if (avatarDiv) avatarDiv.innerHTML = `<i class="fas fa-user-graduate"></i>`;
         if (infoDiv) {
-            /** @type {HTMLElement} */ (infoDiv).style.display = 'flex';
+            (infoDiv as HTMLElement).style.display = 'flex';
             const emailDisplay = infoDiv.querySelector('#user-email-display');
-            if (emailDisplay) /** @type {HTMLElement} */ (emailDisplay).innerText = nameToShow;
+            if (emailDisplay) (emailDisplay as HTMLElement).innerText = nameToShow;
         }
     }
 
     // 2. Click vào khung Avatar/Info -> nhảy sang trang Profile
-    /** @type {HTMLElement} */ (profileWrap).style.cursor = 'pointer';
-    /** @type {HTMLElement} */ (profileWrap).title = "Sửa Hồ Sơ Của Bạn";
-    /** @type {HTMLElement} */ (profileWrap).onclick = () => {
+    (profileWrap as HTMLElement).style.cursor = 'pointer';
+    (profileWrap as HTMLElement).title = "Sửa Hồ Sơ Của Bạn";
+    (profileWrap as HTMLElement).onclick = () => {
         lsSet(STORAGE_KEYS.profileReturnTo, appUrl('dashboard'));
         navigateWithFade(appUrl('profile'));
     };

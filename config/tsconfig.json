@@ -18,9 +18,9 @@
     "../core/shared.js",
     "../core/theme.js",
     "../core/bg-sync.ts",
-    "../home/index.js",
-    "../home/index-shell.js",
-    "../home/index-hero.js",
-    "../home/index-boot.js"
+    "../home/index.ts",
+    "../home/index-shell.ts",
+    "../home/index-hero.ts",
+    "../home/index-boot.ts"
   ]
 }

@@ -34,9 +34,9 @@ function findTodayExam(examsData, now) {
 // ==========================================
 // HERO: GIỜ HỌC LỚN + ĐẾM NGƯỢC (cập nhật mỗi 30s, tự render lại khi tới mốc)
 // ==========================================
-let heroTickTimer = null;
-let heroTickFn = null; // hàm tick hiện tại, để vẽ bù ngay khi tab hiện lại
-let heroLastArgs = null;
+let heroTickTimer: any = null;
+let heroTickFn: any = null; // hàm tick hiện tại, để vẽ bù ngay khi tab hiện lại
+let heroLastArgs: any = null;
 
 function fmtHeroDuration(mins) {
     mins = Math.max(0, Math.ceil(mins));
@@ -227,11 +227,11 @@ function renderHero(now, _ignoredWeekIndex, examsData) {
     const curDay = now.getDay() === 0 ? 8 : now.getDay() + 1;
     const curMins = now.getHours() * 60 + now.getMinutes();
 
-    let upcoming = null;   // buổi học đầu tiên của khối đang hiển thị
-    let block = null;      // khối đã gộp các buổi cùng môn liền nhau (giờ, ra chơi, phòng, GV)
+    let upcoming: any = null;   // buổi học đầu tiên của khối đang hiển thị
+    let block: any = null;      // khối đã gộp các buổi cùng môn liền nhau (giờ, ra chơi, phòng, GV)
     let status = 'future'; // 'ongoing' (đang học) | 'today' (chưa tới giờ, học hôm nay) | 'future' (ngày khác)
-    let dayBlocks = [];    // các khối của ngày đang hiển thị (để biết có nghỉ trưa không)
-    let nextAfter = null;  // khối học kế tiếp { block, day }, để hiển thị khi lớp hiện tại kết thúc
+    let dayBlocks: any[] = [];    // các khối của ngày đang hiển thị (để biết có nghỉ trưa không)
+    let nextAfter: any = null;  // khối học kế tiếp { block, day }, để hiển thị khi lớp hiện tại kết thúc
     let upcomingWeek = weekIndex; // tuần (0-indexed) của buổi học đang hiển thị
 
     // Khối học kế tiếp ở ngày/tuần khác (đã gộp), hoặc null
