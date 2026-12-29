@@ -10,8 +10,10 @@
 ## Chuyển sang TypeScript
 - [x] Bật `checkJs` và `strictNullChecks`
 - [x] `core/bg-sync.ts`
-- [ ] `core/shared.js` (sửa cả `tests/load.js`), `core/supabase-config.js`
-- [ ] `profile/`, `home/`, `tkb/`
+- [x] `core/supabase-config.ts`
+- [ ] `core/shared.js` (sửa cả `tests/load.js`), `core/theme.js`
+- [x] `profile/`
+- [ ] `home/`, `tkb/`
 - [ ] Bật `strict`
 
 ## Dễ mở rộng và tốc độ

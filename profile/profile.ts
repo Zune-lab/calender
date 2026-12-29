@@ -2,7 +2,7 @@
 // SUPABASE_URL / SUPABASE_KEY giờ nằm ở supabase-config.js (load trước file này trong
 // profile.html), không khai báo riêng ở đây nữa — sửa 1 chỗ là mọi trang đổi theo.
 
-let base64Image = null;
+let base64Image: string | null = null;
 
 // ==========================================
 // LỐI TẮT CHUYỂN TRANG NHANH (Dashboard / TKB / Lịch Thi / Cài Đặt)
@@ -28,7 +28,7 @@ window.goBackFromProfile = function() {
 // ==========================================
 // ACCENT_POOL, hashStringToIndex(), getSavedAccentColor(), resolveAccentForUser()...
 // giờ nằm ở shared.js (load trước file này trong profile.html)
-let currentAccentBase = null;
+let currentAccentBase: string | null = null;
 
 function applyAccentColor(hex) {
     currentAccentBase = hex;
@@ -194,10 +194,10 @@ async function bootProfile() {
             byId('remove-avatar-btn').style.display = 'inline-flex';
         }
         if (meta.full_name) {
-            /** @type {HTMLInputElement} */ (document.getElementById('display-name')).value = meta.full_name;
+            (document.getElementById('display-name') as HTMLInputElement).value = meta.full_name;
         }
         updateIdentityPreview();
-        /** @type {HTMLInputElement} */ (document.getElementById('hide-email-toggle')).checked = !!meta.hide_email;
+        (document.getElementById('hide-email-toggle') as HTMLInputElement).checked = !!meta.hide_email;
     } catch (err) {
         showFatalError("Lỗi khi hiển thị dữ liệu hồ sơ: " + err.message);
     }
@@ -221,9 +221,9 @@ function markProfileDirty() {
 function updateIdentityPreview() {
     const nameEl = document.getElementById('avatar-name-preview');
     const mailEl = document.getElementById('avatar-email-preview');
-    const typed = /** @type {HTMLInputElement} */ (document.getElementById('display-name')).value.trim();
+    const typed = (document.getElementById('display-name') as HTMLInputElement).value.trim();
     const email = (document.getElementById('user-email-2') || {}).innerText || '';
-    const hidden = /** @type {HTMLInputElement} */ (document.getElementById('hide-email-toggle')).checked;
+    const hidden = (document.getElementById('hide-email-toggle') as HTMLInputElement).checked;
     if (nameEl) nameEl.textContent = typed || 'Chưa đặt tên';
     if (mailEl) mailEl.textContent = hidden ? 'Email đang được ẩn với người khác' : (email === '—' ? '' : email);
 }
@@ -242,7 +242,7 @@ window.addEventListener('beforeunload', (e) => {
 });
 
 byId('file-input').addEventListener('change', function(e) {
-    const file = /** @type {HTMLInputElement} */ (e.target).files?.[0];
+    const file = (e.target as HTMLInputElement).files?.[0];
     if (!file) return;
 
     const reader = new FileReader();
@@ -263,7 +263,7 @@ byId('file-input').addEventListener('change', function(e) {
             markProfileDirty();
         };
         img.onerror = function() { showFatalError('Không đọc được ảnh này. Hãy chọn file JPG/PNG/WebP khác.'); };
-        img.src = /** @type {string} */ (event.target?.result);
+        img.src = (event.target?.result as string);
     };
     reader.readAsDataURL(file);
 });
@@ -272,7 +272,7 @@ window.removeAvatar = function() {
     base64Image = null;
     byId('avatar-container').innerHTML = `<i class="fas fa-user-astronaut"></i>`;
     byId('remove-avatar-btn').style.display = 'none';
-    /** @type {HTMLInputElement} */ (document.getElementById('file-input')).value = '';
+    (document.getElementById('file-input') as HTMLInputElement).value = '';
     markProfileDirty();
 };
 
@@ -282,8 +282,8 @@ window.removeAvatar = function() {
 window.saveProfile = async function() {
     const btn = byId('save-btn');
     const statusEl = byId('save-status');
-    const newName = /** @type {HTMLInputElement} */ (document.getElementById('display-name')).value.trim();
-    const hideEmail = /** @type {HTMLInputElement} */ (document.getElementById('hide-email-toggle')).checked;
+    const newName = (document.getElementById('display-name') as HTMLInputElement).value.trim();
+    const hideEmail = (document.getElementById('hide-email-toggle') as HTMLInputElement).checked;
 
     if (!window._sbClient) {
         statusEl.textContent = "Chưa kết nối được Supabase, không thể lưu.";
@@ -291,7 +291,7 @@ window.saveProfile = async function() {
         return;
     }
 
-    /** @type {HTMLInputElement} */ (btn).disabled = true;
+    (btn as HTMLInputElement).disabled = true;
     btn.innerText = "ĐANG ĐỒNG BỘ...";
     statusEl.textContent = '';
     statusEl.className = 'save-status';
@@ -313,7 +313,7 @@ window.saveProfile = async function() {
         profileDirty = false;
     }
 
-    /** @type {HTMLInputElement} */ (btn).disabled = false;
+    (btn as HTMLInputElement).disabled = false;
     btn.innerText = "LƯU THAY ĐỔI";
 };
 
