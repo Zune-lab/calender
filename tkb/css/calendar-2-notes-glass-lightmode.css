@@ -46,7 +46,7 @@
 .hidden-trash { display: none !important; }
 #notes-trash li, #tasks-trash li { opacity: 0.5; border-color: rgba(255,88,88,0.2); background: rgba(255,88,88,0.02);}
 
-.send-btn { width: 28px; height: 28px; border-radius: 50%; border: none; background: #0A84FF; color: white; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: background 0.2s cubic-bezier(0.25, 1, 0.5, 1), transform 0.2s cubic-bezier(0.25, 1, 0.5, 1), box-shadow 0.2s cubic-bezier(0.25, 1, 0.5, 1); flex-shrink: 0; padding-right: 2px; box-shadow: 0 2px 8px rgba(10, 132, 255, 0.4); }
+.send-btn { width: 28px; height: 28px; border-radius: 50%; border: none; background: var(--blue); color: white; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: background 0.2s cubic-bezier(0.25, 1, 0.5, 1), transform 0.2s cubic-bezier(0.25, 1, 0.5, 1), box-shadow 0.2s cubic-bezier(0.25, 1, 0.5, 1); flex-shrink: 0; padding-right: 2px; box-shadow: 0 2px 8px rgba(10, 132, 255, 0.4); }
 .send-btn:hover { background: #0070DF; transform: scale(1.1); box-shadow: 0 4px 12px rgba(10, 132, 255, 0.6); }
 .send-btn:active { transform: scale(0.9); }
 
@@ -110,7 +110,7 @@ body.light-mode .btn-danger-soft:hover { color: #e04b4b; }
     background: rgba(0, 0, 0, 0.2);
     margin-left: 8px; flex-shrink: 0;
 }
-.mac-checkbox:checked { background-color: #0A84FF; border-color: #0A84FF; }
+.mac-checkbox:checked { background-color: var(--blue); border-color: var(--blue); }
 .mac-checkbox:checked::after {
     content: ''; position: absolute; top: 2px; left: 6px; width: 4px; height: 9px;
     border: solid white; border-width: 0 2px 2px 0; transform: rotate(45deg); animation: popIn 0.3s forwards;
@@ -133,8 +133,8 @@ body.light-mode {
         radial-gradient(circle at 10% 10%, rgba(94, 23, 235, 0.03), transparent 40%),
         radial-gradient(circle at 90% 30%, rgba(20, 169, 232, 0.04), transparent 45%),
         radial-gradient(circle at 50% 90%, rgba(252, 60, 100, 0.02), transparent 45%); 
-    color: #1e293b; 
-    --text-main: #1e293b;
+    color: var(--ink-2); 
+    --text-main: var(--ink-2);
     /* FIX v2: đổi sang slate-600 (#475569) vẫn còn nhạt — theo phản hồi thực tế vẫn khó thấy.
        Đổi hẳn sang slate-700 (#334155), đậm gần bằng --text-main luôn, ưu tiên ĐỌC ĐƯỢC RÕ hơn
        là giữ đúng tôn ti "chữ phụ phải nhạt hơn chữ chính" — vì trên nền kính mờ trong suốt của
@@ -175,7 +175,7 @@ body.light-mode .center-title span {
     text-shadow: 0 1px 3px rgba(255, 255, 255, 0.5);
 }
 /* Đồng bộ Dark: dark dùng chữ gần như trắng tuyệt đối (0.95) + weight 700 -> light dùng slate đậm cùng độ tương phản, weight kế thừa 700 */
-body.light-mode .timetable-table td.grid-time { color: #1e293b; }
+body.light-mode .timetable-table td.grid-time { color: var(--ink-2); }
 
 /* Thanh Header Kính mờ lúc cuộn */
 /* (Đã bỏ rule transition riêng của light mode: nó đè mất transition --t0..--t9 + border-bottom-color mượt
@@ -201,13 +201,13 @@ body.light-mode .subject-card-td {
 }
 
 /* Đậm chữ hơn cho dễ đọc */
-body.light-mode .subject-card-td h4 { color: #0f172a; text-shadow: none; font-weight: 800; }
+body.light-mode .subject-card-td h4 { color: var(--ink); text-shadow: none; font-weight: 800; }
 /* FIX BUG "MÃ HỌC PHẦN GẦN NHƯ VÔ HÌNH Ở CHẾ ĐỘ SÁNG": 2 dòng h4/info-text bên cạnh đều có đổi
    "color" tối cho light-mode, riêng dòng course-code chỉ đổi text-shadow mà QUÊN đổi color -> vẫn
    giữ nguyên màu trắng gốc (rgba(255,255,255,0.92) từ .subject-card-td .course-code) - chữ trắng
    trên nền thẻ sáng gần như vô hình. Phát hiện khi tự test tính năng "Chụp TKB" ở light-mode
    (ảnh chụp lộ rõ y hệt, không phải lỗi riêng của tính năng chụp). Thêm color tối cùng tông h4. */
-body.light-mode .subject-card-td .course-code { color: #0f172a; text-shadow: none; }
+body.light-mode .subject-card-td .course-code { color: var(--ink); text-shadow: none; }
 body.light-mode .subject-card-td .info-text { color: #334155; text-shadow: none; font-weight: 600; }
 body.light-mode .subject-card-td .time-text { 
     background: rgba(0, 0, 0, 0.06); 
@@ -219,23 +219,23 @@ body.light-mode .subject-card-td .time-text {
 }
 /* Modal & Badges (Màn hình chi tiết) */
 body.light-mode .meta-badge { background: rgba(0, 0, 0, 0.03); border: 1px solid rgba(0, 0, 0, 0.05); color: #475569; }
-body.light-mode .meta-badge strong, body.light-mode .meta-badge svg { color: #0f172a; }
+body.light-mode .meta-badge strong, body.light-mode .meta-badge svg { color: var(--ink); }
 
 /* Các nút bấm, Menu và Input */
-body.light-mode .nav-links li:hover { background: rgba(0, 0, 0, 0.04); color: #0f172a; }
-body.light-mode .nav-links li.active { background: rgba(255, 255, 255, 0.9); color: #0f172a; box-shadow: 0 2px 8px rgba(0,0,0,0.04); }
+body.light-mode .nav-links li:hover { background: rgba(0, 0, 0, 0.04); color: var(--ink); }
+body.light-mode .nav-links li.active { background: rgba(255, 255, 255, 0.9); color: var(--ink); box-shadow: 0 2px 8px rgba(0,0,0,0.04); }
 body.light-mode .input-mac-style { background: rgba(255, 255, 255, 0.6); border: 1px solid rgba(0,0,0,0.08); }
-body.light-mode .input-mac-style input { color: #1e293b; }
+body.light-mode .input-mac-style input { color: var(--ink-2); }
 body.light-mode .input-mac-style input::placeholder { color: rgba(30, 41, 59, 0.58); }
 body.light-mode .settings-wrapper .setting-group { background: rgba(255, 255, 255, 0.7); border: 1px solid rgba(0,0,0,0.06); box-shadow: 0 4px 15px rgba(0,0,0,0.03); }
-body.light-mode #subject-color-select { color: #1e293b !important; }
-body.light-mode #subject-color-select option { color: #1e293b; }
-body.light-mode .glass-btn { color: #1e293b; background: rgba(255, 255, 255, 0.8); border: 1px solid rgba(255,255,255,1); box-shadow: 0 4px 10px rgba(0,0,0,0.03); text-shadow: none;}
-body.light-mode .glass-list li { background: rgba(255, 255, 255, 0.65); border: 1px solid rgba(255, 255, 255, 1); color: #1e293b; }
+body.light-mode #subject-color-select { color: var(--ink-2) !important; }
+body.light-mode #subject-color-select option { color: var(--ink-2); }
+body.light-mode .glass-btn { color: var(--ink-2); background: rgba(255, 255, 255, 0.8); border: 1px solid rgba(255,255,255,1); box-shadow: 0 4px 10px rgba(0,0,0,0.03); text-shadow: none;}
+body.light-mode .glass-list li { background: rgba(255, 255, 255, 0.65); border: 1px solid rgba(255, 255, 255, 1); color: var(--ink-2); }
 body.light-mode .mac-checkbox { border-color: rgba(30, 41, 59, 0.3); background: rgba(255,255,255,0.8); }
-body.light-mode .mac-checkbox:checked { background-color: #0A84FF; border-color: #0A84FF; }
+body.light-mode .mac-checkbox:checked { background-color: var(--blue); border-color: var(--blue); }
 body.light-mode .action-btn { color: #64748b; }
-body.light-mode .action-btn:hover { background: rgba(0,0,0,0.05); color: #0f172a; }
+body.light-mode .action-btn:hover { background: rgba(0,0,0,0.05); color: var(--ink); }
 /* =========================================
    11. MAC COLOR PICKER & NEON BUTTONS
 ========================================= */
@@ -552,17 +552,17 @@ body.light-mode .planner-repeat-weeks, body.light-mode .planner-series-apply, bo
 
 body.light-mode .day-selector-wrapper { background: rgba(0,0,0,0.05); }
 body.light-mode .day-nav-btn { color: #64748b; }
-body.light-mode .day-nav-btn:hover { background: rgba(0,0,0,0.08); color: #0f172a; }
-body.light-mode .day-selector-display { color: #0f172a; }
+body.light-mode .day-nav-btn:hover { background: rgba(0,0,0,0.08); color: var(--ink); }
+body.light-mode .day-selector-display { color: var(--ink); }
 body.light-mode .planner-day-col { background-color: rgba(0,0,0,0.03); }
 body.light-mode .planner-day-col { background-image:
         repeating-linear-gradient(to bottom, rgba(0,0,0,0.09) 0px, rgba(0,0,0,0.09) 1px, transparent 1px, transparent var(--planner-hour-px, 64px)),
         repeating-linear-gradient(to bottom, rgba(0,0,0,0.035) 0px, rgba(0,0,0,0.035) 1px, transparent 1px, transparent calc(var(--planner-hour-px, 64px) / 2)); }
 body.light-mode .planner-day-col.is-today-col { background-color: rgba(255, 70, 85, 0.06); }
-body.light-mode .planner-editor-input { background: rgba(255,255,255,0.7); border-color: rgba(0,0,0,0.08); color: #1e293b; }
+body.light-mode .planner-editor-input { background: rgba(255,255,255,0.7); border-color: rgba(0,0,0,0.08); color: var(--ink-2); }
 body.light-mode .planner-editor-dur-row button { background: rgba(0,0,0,0.04); border-color: rgba(0,0,0,0.08); color: #475569; }
 body.light-mode .planner-editor-dur-row button.active { background: var(--accent); border-color: var(--accent); color: #fff; }
-body.light-mode .planner-editor-time-input { background: rgba(255,255,255,0.7); border-color: rgba(0,0,0,0.08); color: #1e293b; color-scheme: light; }
+body.light-mode .planner-editor-time-input { background: rgba(255,255,255,0.7); border-color: rgba(0,0,0,0.08); color: var(--ink-2); color-scheme: light; }
 body.light-mode .planner-empty-hint { color: #64748b; }
 
 @media (max-width: 850px) {
@@ -706,20 +706,20 @@ body.light-mode #notes-trash-wrapper, body.light-mode #tasks-trash-wrapper { bor
 /* ĐĂNG NHẬP / ĐĂNG KÝ - LIGHT MODE: nền sáng đi với chữ tối (trước đó chữ trắng trên kính sáng, không đọc được) */
 body.light-mode .auth-overlay { background: #e8edf5; }
 body.light-mode .auth-overlay .auth-panel { background: #fff !important; border: 1px solid #dbe2ec; }
-body.light-mode .auth-overlay .logo-area h3 { background: none !important; -webkit-text-fill-color: #1e293b !important; }
+body.light-mode .auth-overlay .logo-area h3 { background: none !important; -webkit-text-fill-color: var(--ink-2) !important; }
 body.light-mode .auth-overlay #auth-greeting { color: #475569 !important; }
 body.light-mode .auth-overlay .auth-avatar-wrapper { background: var(--accent); }
 body.light-mode .auth-overlay .auth-tabs { background: #e9eef5; }
 body.light-mode .auth-overlay .tab-slider { background: #fff; box-shadow: 0 1px 4px rgba(15,23,42,0.18); }
 body.light-mode .auth-overlay .auth-tabs button { color: #475569; }
-body.light-mode .auth-overlay .auth-tabs button.active { color: #0f172a; }
+body.light-mode .auth-overlay .auth-tabs button.active { color: var(--ink); }
 body.light-mode .auth-overlay .auth-input { background: #f6f8fb; border: 1px solid #cbd5e1; }
 body.light-mode .auth-overlay .auth-input:focus-within { outline-color: #334155; }
 body.light-mode .auth-overlay .auth-input svg { color: #64748b !important; }
-body.light-mode .auth-overlay .auth-input input { color: #0f172a; }
+body.light-mode .auth-overlay .auth-input input { color: var(--ink); }
 body.light-mode .auth-overlay .auth-input input::placeholder { color: #64748b; }
 body.light-mode .auth-overlay .auth-eye { color: #334155; }
-body.light-mode .auth-overlay #auth-submit-btn { background: #1e293b !important; color: #fff !important; border-color: transparent; }
+body.light-mode .auth-overlay #auth-submit-btn { background: var(--ink-2) !important; color: #fff !important; border-color: transparent; }
 body.light-mode .auth-overlay .auth-error-msg { color: #c81e1e; }
 
 /* HỎI "XONG CHƯA?" KHI HẾT GIỜ */
@@ -729,7 +729,7 @@ body.light-mode .auth-overlay .auth-error-msg { color: #c81e1e; }
 .endcheck-card small { color: #ff8080; }
 .endcheck-card button { min-height: 44px; border-radius: 12px; border: 1px solid rgba(128,140,160,0.35); background: transparent; color: inherit; font-weight: 700; cursor: pointer; }
 .endcheck-card button.primary { background: var(--accent); border-color: transparent; color: #fff; }
-body.light-mode .endcheck-card { background: #fff; color: #1e293b; }
+body.light-mode .endcheck-card { background: #fff; color: var(--ink-2); }
 body.light-mode .endcheck-card small { color: #b91c1c; }
 
 /* Cảm ứng: cho vuốt để cuộn; kéo việc cần nhấn giữ (xem plannerTouchHold) */

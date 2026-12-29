@@ -26,6 +26,11 @@ html {
 }
 
 :root {
+    /* Màu dùng lặp lại ở các file CSS của trang TKB */
+    --blue: #0A84FF;
+    --ink: #0f172a;   /* chữ đậm (light mode) */
+    --ink-2: #1e293b;
+
     --text-main: #f5f5f7;
     --text-muted: rgba(255, 255, 255, 0.45); 
 
@@ -380,7 +385,7 @@ body.light-mode .timetable-table th.current-day-th .date-sub { color: color-mix(
 }
 body.light-mode .timetable-controls { background: rgba(255, 255, 255, 0.65); border-color: rgba(255,255,255,1); }
 body.light-mode .date-sub { color: rgba(15, 23, 42, 0.5); }
-body.light-mode #week-selector { color: #1e293b; }
+body.light-mode #week-selector { color: var(--ink-2); }
 /* Ô Trống */
 .empty-td { pointer-events: none;
 }

@@ -212,10 +212,8 @@ function plannerApplyViewHint() {
         : 'Kéo trên lưới để tạo việc — kéo dời (kể cả sang ngày khác) hoặc co giãn để chỉnh giờ';
 }
 
-window.setPlannerViewMode = function (mode) {
-    plannerViewMode = mode === 'overview' ? 'overview' : 'grid';
-    lsSet(STORAGE_KEYS.plannerViewMode, plannerViewMode);
-
+// Ẩn/hiện lưới và tổng quan, tô nút đang chọn theo plannerViewMode
+function applyPlannerViewMode() {
     const wrapper = document.getElementById('planner-wrapper');
     const overview = document.getElementById('planner-overview');
     if (wrapper) wrapper.style.display = plannerViewMode === 'overview' ? 'none' : '';
@@ -224,6 +222,13 @@ window.setPlannerViewMode = function (mode) {
         b.classList.toggle('active', /** @type {HTMLElement} */ (b).dataset.mode === plannerViewMode);
     });
     plannerApplyViewHint();
+}
+
+window.setPlannerViewMode = function (mode) {
+    plannerViewMode = mode === 'overview' ? 'overview' : 'grid';
+    lsSet(STORAGE_KEYS.plannerViewMode, plannerViewMode);
+
+    applyPlannerViewMode();
 
     bindPlannerOverviewEvents();
     updatePlannerWeekHeader();
@@ -234,12 +239,5 @@ window.setPlannerViewMode = function (mode) {
 // Gọi khi vào tab Kế Hoạch để khôi phục chế độ xem đã lưu
 function initPlannerViewMode() {
     bindPlannerOverviewEvents();
-    const wrapper = document.getElementById('planner-wrapper');
-    const overview = document.getElementById('planner-overview');
-    if (wrapper) wrapper.style.display = plannerViewMode === 'overview' ? 'none' : '';
-    if (overview) overview.style.display = plannerViewMode === 'overview' ? 'flex' : 'none';
-    document.querySelectorAll('.planner-view-btn').forEach(b => {
-        b.classList.toggle('active', /** @type {HTMLElement} */ (b).dataset.mode === plannerViewMode);
-    });
-    plannerApplyViewHint();
+    applyPlannerViewMode();
 }

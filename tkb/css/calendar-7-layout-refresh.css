@@ -283,14 +283,14 @@ html:has(body.light-mode) { background-color: #eef0f5; }
 .timetable-table th { font-weight: 600; letter-spacing: 0.6px; font-size: clamp(0.68rem, 1.4cqw, 0.9rem); }
 .timetable-table th .date-sub { font-weight: 600; color: rgba(255, 255, 255, 0.92); }
 /* Đồng bộ với Dark: cùng font-weight 600 + cùng độ đậm date-sub (0.92), chỉ đảo màu trắng -> slate để đọc được trên nền sáng */
-body.light-mode .timetable-table th { color: #0f172a; }
+body.light-mode .timetable-table th { color: var(--ink); }
 body.light-mode .timetable-table th .date-sub { color: rgba(15, 23, 42, 0.92); }
 
 @media (max-width: 1180px) {
     .timetable-table td:first-child { background: rgba(18, 20, 26, 0.3); border-radius: 14px; }
     .timetable-table td:first-child::before { border-radius: inherit; }
     .timetable-table td.grid-time { color: #fff; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.55); }
-    body.light-mode .timetable-table td.grid-time { color: #1e293b; text-shadow: none; }
+    body.light-mode .timetable-table td.grid-time { color: var(--ink-2); text-shadow: none; }
     .timetable-table td.grid-time .tiet-n { font-weight: 800; }
     .timetable-table td.grid-time .tiet-time { font-weight: 600; opacity: 0.92; }
 }

@@ -253,37 +253,11 @@ window.toggleTrash = function(wrapperId, btnId) {
     if (btnId) document.getElementById(btnId).classList.toggle('hidden-trash');
 }
 
-window.clearAllActiveItems = async function(btnElement, type) {
-    if (btnElement.classList.contains('animating')) return; 
-
-    const typeName = type === 'note' ? 'ghi chú' : 'công việc';
-    const isConfirmed = await showConfirm(`Bạn có muốn chuyển TẤT CẢ ${typeName} đang hiển thị vào thùng rác không?`, 'Xác nhận xóa');
-    if (!isConfirmed) return;
-
-    btnElement.classList.add('animating');
-    const targetIds = [...currentRelatedSubjectIds]; // xem chú thích ở emptyTrashBin
-
-    setTimeout(async () => {
-        const { error } = await sbClient
-            .from('subject_details')
-            .update({ status: 'deleted' }) 
-            .in('subject_id', targetIds)
-            .eq('user_id', currentUser.id)
-            .eq('type', type)
-            .eq('status', 'upcoming');
-        
-        if (error) showAlert("Lỗi khi dọn dẹp: " + error.message, "Lỗi kết nối");
-        btnElement.classList.remove('animating'); 
-        reloadCurrentModal(); 
-    }, 1200);
-}
-
-window.restoreAllTrashItems = async function(btnElement, type) {
+// Đổi trạng thái hàng loạt ghi chú/công việc của môn đang mở (dùng cho "xoá tất cả" và "khôi phục tất cả")
+async function bulkSetStatus(btnElement, type, { from, to, question, title, errorText, delay }) {
     if (btnElement.classList.contains('animating')) return;
-
     const typeName = type === 'note' ? 'ghi chú' : 'công việc';
-    const isConfirmed = await showConfirm(`Bạn có muốn khôi phục TẤT CẢ ${typeName} từ thùng rác không?`, 'Khôi phục hàng loạt');
-    if (!isConfirmed) return;
+    if (!(await showConfirm(question(typeName), title))) return;
 
     btnElement.classList.add('animating');
     const targetIds = [...currentRelatedSubjectIds]; // xem chú thích ở emptyTrashBin
@@ -291,17 +265,27 @@ window.restoreAllTrashItems = async function(btnElement, type) {
     setTimeout(async () => {
         const { error } = await sbClient
             .from('subject_details')
-            .update({ status: 'upcoming' }) 
+            .update({ status: to })
             .in('subject_id', targetIds)
             .eq('user_id', currentUser.id)
             .eq('type', type)
-            .eq('status', 'deleted'); 
-        
-        if (error) showAlert("Lỗi khi khôi phục: " + error.message, "Lỗi kết nối");
-        btnElement.classList.remove('animating'); 
-        reloadCurrentModal(); 
-    }, 600);
+            .eq('status', from);
+
+        if (error) showAlert(errorText + error.message, "Lỗi kết nối");
+        btnElement.classList.remove('animating');
+        reloadCurrentModal();
+    }, delay);
 }
+
+window.clearAllActiveItems = (btnElement, type) => bulkSetStatus(btnElement, type, {
+    from: 'upcoming', to: 'deleted', delay: 1200, title: 'Xác nhận xóa', errorText: 'Lỗi khi dọn dẹp: ',
+    question: (name) => `Bạn có muốn chuyển TẤT CẢ ${name} đang hiển thị vào thùng rác không?`,
+});
+
+window.restoreAllTrashItems = (btnElement, type) => bulkSetStatus(btnElement, type, {
+    from: 'deleted', to: 'upcoming', delay: 600, title: 'Khôi phục hàng loạt', errorText: 'Lỗi khi khôi phục: ',
+    question: (name) => `Bạn có muốn khôi phục TẤT CẢ ${name} từ thùng rác không?`,
+});
 
 // Đọc mức ưu tiên đang được chọn (nút .active) trong 1 bộ .priority-selector theo id container
 function getSelectedPriority(containerId) {

@@ -12,6 +12,8 @@
 // (vd GitHub Pages: https://user.github.io/ten-repo/...).
 // Số version cache cũng do build-site.js tự đặt theo hash nội dung (đổi file nào là cache cũ tự bị dọn).
 const CACHE_NAME = 'sgu-workspace-v20';
+const SNOOZE_MIN = 10;  // nút "Hoãn" trên thông báo
+const EXTEND_MIN = 30;  // nút "+phút" (khớp EXTEND_MIN trong calendar-7-planner-endcheck.js)
 const CLICK_CACHE = 'sgu-click'; // lưu thông báo vừa bấm: iOS hay làm mất ?query và postMessage
 const CALENDAR_PAGE = 'tkb/calendar.html'; // trang mở khi bấm thông báo (trước đây gõ lặp ở 3 chỗ)
 // Danh sách file precache do scripts/build-site.js TỰ ĐIỀN lúc build (mọi file trong _site trừ sw.js, LICENSE và
@@ -136,9 +138,9 @@ self.addEventListener('push', (event) => {
         },
         // iPhone không hiện các nút này (chạm vào thông báo để trả lời trong app)
         // Đủ 4 lựa chọn như trong app; máy chỉ hiện được Notification.maxActions nút đầu (thường là 2)
-        actions: payload.check ? [{ action: 'done', title: '✓ Xong rồi' }, { action: 'more', title: '+30 phút' },
+        actions: payload.check ? [{ action: 'done', title: '✓ Xong rồi' }, { action: 'more', title: `+${EXTEND_MIN} phút` },
             { action: 'tomorrow', title: 'Dời sang mai' }, { action: 'skip', title: 'Để sau' }]
-            : payload.snooze ? [{ action: 'snooze', title: 'Hoãn 10 phút' }] : [],
+            : payload.snooze ? [{ action: 'snooze', title: `Hoãn ${SNOOZE_MIN} phút` }] : [],
         vibrate: [100, 50, 100],
         requireInteraction: !!payload.check, // câu hỏi cần trả lời thì nằm lại (Android/máy tính)
     };
@@ -151,7 +153,7 @@ self.addEventListener('notificationclick', (event) => {
     event.notification.close();
     let targetUrl = (event.notification.data && event.notification.data.url) || scopedUrl(CALENDAR_PAGE);
     // Bấm nút "Hoãn" -> app tự lưu 10 phút; bấm vào thân thông báo -> app hỏi số phút
-    const min = event.action === 'snooze' ? 10 : 0;
+    const min = event.action === 'snooze' ? SNOOZE_MIN : 0;
     const snooze = event.notification.data && event.notification.data.snooze;
     if (min && snooze) targetUrl += `&min=${min}`;
     const check = event.notification.data && event.notification.data.check;

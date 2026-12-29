@@ -130,10 +130,10 @@ body.light-mode .due-date-input { background: rgba(255,255,255,0.6); border-colo
     cursor: pointer; transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease; white-space: nowrap;
 }
 .custom-date-trigger:hover { border-color: rgba(255, 255, 255, 0.2); color: var(--text-main); }
-.custom-date-trigger.has-value { color: var(--text-main); border-color: color-mix(in srgb, var(--accent, #0A84FF) 45%, transparent); }
+.custom-date-trigger.has-value { color: var(--text-main); border-color: color-mix(in srgb, var(--accent, var(--blue)) 45%, transparent); }
 .custom-date-trigger svg { flex-shrink: 0; opacity: 0.8; }
 body.light-mode .custom-date-trigger { background: rgba(255,255,255,0.6); border-color: rgba(0,0,0,0.08); color: #64748b; }
-body.light-mode .custom-date-trigger.has-value { color: #0f172a; }
+body.light-mode .custom-date-trigger.has-value { color: var(--ink); }
 
 .custom-date-panel {
     /* FIX: trigger "Hạn..." luôn bị đẩy sát mép phải cột nhờ .detail-meta-row
@@ -163,7 +163,7 @@ body.light-mode .custom-date-panel {
 
 .cdp-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
 .cdp-month-label { font-size: 0.85rem; font-weight: 700; color: var(--text-main); }
-body.light-mode .cdp-month-label { color: #0f172a; }
+body.light-mode .cdp-month-label { color: var(--ink); }
 .cdp-nav {
     width: 26px; height: 26px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
     background: transparent; border: none; color: rgba(255,255,255,0.7); font-size: 1rem; cursor: pointer;
@@ -171,7 +171,7 @@ body.light-mode .cdp-month-label { color: #0f172a; }
 }
 .cdp-nav:hover { background: rgba(255, 255, 255, 0.15); color: #fff; }
 body.light-mode .cdp-nav { color: #64748b; }
-body.light-mode .cdp-nav:hover { background: rgba(0,0,0,0.06); color: #0f172a; }
+body.light-mode .cdp-nav:hover { background: rgba(0,0,0,0.06); color: var(--ink); }
 
 .cdp-weekdays, .cdp-days { display: grid; grid-template-columns: repeat(7, 1fr); }
 .cdp-weekdays span {
@@ -186,8 +186,8 @@ body.light-mode .cdp-nav:hover { background: rgba(0,0,0,0.06); color: #0f172a; }
     transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
 }
 .cdp-day:not(.cdp-empty):not(.cdp-past):hover { background: rgba(255, 255, 255, 0.12); }
-.cdp-day.cdp-today { border-color: color-mix(in srgb, var(--accent, #0A84FF) 60%, transparent); color: var(--accent, #0A84FF); }
-.cdp-day.cdp-selected { background: var(--accent, #0A84FF); color: #fff; box-shadow: 0 4px 12px color-mix(in srgb, var(--accent, #0A84FF) 45%, transparent); }
+.cdp-day.cdp-today { border-color: color-mix(in srgb, var(--accent, var(--blue)) 60%, transparent); color: var(--accent, var(--blue)); }
+.cdp-day.cdp-selected { background: var(--accent, var(--blue)); color: #fff; box-shadow: 0 4px 12px color-mix(in srgb, var(--accent, var(--blue)) 45%, transparent); }
 .cdp-day.cdp-past { color: rgba(255, 255, 255, 0.2); cursor: not-allowed; }
 .cdp-day.cdp-empty { cursor: default; }
 body.light-mode .cdp-day { color: #334155; }
@@ -203,8 +203,8 @@ body.light-mode .cdp-footer { border-top-color: rgba(0,0,0,0.08); }
     cursor: pointer; padding: 4px 8px; border-radius: 8px; transition: background 0.15s ease, color 0.15s ease;
 }
 .cdp-footer-btn:hover { background: rgba(255, 255, 255, 0.1); color: var(--text-main); }
-.cdp-footer-btn.cdp-footer-today { color: var(--accent, #0A84FF); }
-body.light-mode .cdp-footer-btn:hover { background: rgba(0,0,0,0.06); color: #0f172a; }
+.cdp-footer-btn.cdp-footer-today { color: var(--accent, var(--blue)); }
+body.light-mode .cdp-footer-btn:hover { background: rgba(0,0,0,0.06); color: var(--ink); }
 
 /* Chấm màu + nhãn ưu tiên hiển thị trên mỗi dòng ghi chú/công việc đã thêm (xem loadSubjectDetails) */
 .priority-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; flex-shrink: 0; vertical-align: middle; }
@@ -226,7 +226,7 @@ body.light-mode .notif-lead-select-container { background: rgba(255,255,255,0.7)
     min-width: 0; height: auto; padding: 0 24px 0 0; justify-content: flex-start;
     font-size: 0.9rem; font-weight: 600; color: var(--text-main);
 }
-body.light-mode .notif-lead-select-container .custom-select-display.notif-lead-display { color: #0f172a; }
+body.light-mode .notif-lead-select-container .custom-select-display.notif-lead-display { color: var(--ink); }
 .notif-lead-select-container .select-arrow { right: 0; color: rgba(255,255,255,0.5); }
 body.light-mode .notif-lead-select-container .select-arrow { color: #94a3b8; }
 .notif-lead-select-container.open .select-arrow { color: var(--text-main); }

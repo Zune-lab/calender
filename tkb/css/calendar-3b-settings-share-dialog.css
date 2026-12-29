@@ -389,7 +389,7 @@ body.light-mode .share-menu li a { color: rgba(44, 62, 80, 0.6); }
 #custom-dialog-cancel:hover { background: rgba(255,255,255,0.12) !important; }
 
 #custom-dialog-ok { 
-    background: var(--accent, #0A84FF) !important; color: #fff !important; 
+    background: var(--accent, var(--blue)) !important; color: #fff !important; 
     border-color: rgba(255,255,255,0.15) !important; 
     box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3), inset 0 1px 1px rgba(255, 255, 255, 0.2) !important;
 }
@@ -403,11 +403,11 @@ body.light-mode .custom-dialog-box {
 }
 body.light-mode .dialog-icon {
     background: linear-gradient(135deg, #ffffff, #f0f0f0);
-    color: var(--accent, #0A84FF); border: 1px solid rgba(0, 0, 0, 0.05);
+    color: var(--accent, var(--blue)); border: 1px solid rgba(0, 0, 0, 0.05);
     box-shadow: 0 10px 20px rgba(0,0,0,0.06), inset 0 2px 4px rgba(255,255,255,1);
 }
 body.light-mode .dialog-icon svg { filter: none; }
-body.light-mode .dialog-content h3 { color: #0f172a; }
+body.light-mode .dialog-content h3 { color: var(--ink); }
 body.light-mode .dialog-content p { color: #64748b; }
 body.light-mode #custom-dialog-cancel { 
     color: #475569 !important; background: rgba(0,0,0,0.05) !important; border-color: rgba(0,0,0,0.05) !important; 

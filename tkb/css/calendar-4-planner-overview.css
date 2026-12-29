@@ -17,7 +17,7 @@
 }
 .planner-view-btn:hover { color: var(--text-main); }
 .planner-view-btn.active { background: rgba(255, 255, 255, 0.12); color: var(--text-main); }
-body.light-mode .planner-view-btn.active { background: rgba(255, 255, 255, 0.9); color: #1e293b; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06); }
+body.light-mode .planner-view-btn.active { background: rgba(255, 255, 255, 0.9); color: var(--ink-2); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06); }
 @media (max-width: 560px) { .planner-view-btn span { display: none; } .planner-view-btn { padding: 7px 11px; } }
 
 /* ---------- Khung tổng quan ---------- */
@@ -51,7 +51,7 @@ body.light-mode .pov-year-card, body.light-mode .pov-grid-card {
     transition: width 0.6s var(--ease-standard, ease);
 }
 body.light-mode .pov-year-bar { background: rgba(15, 23, 42, 0.1); }
-body.light-mode .pov-year-num, body.light-mode .pov-year-pct { color: #1e293b; }
+body.light-mode .pov-year-num, body.light-mode .pov-year-pct { color: var(--ink-2); }
 .pov-year-bottom { display: flex; justify-content: space-between; font-size: 0.78rem; color: var(--text-muted); }
 
 /* ---------- Lưới 5 tuần ---------- */
@@ -78,10 +78,10 @@ body.light-mode .pov-week + .pov-week { border-top-color: rgba(15, 23, 42, 0.07)
 }
 .pov-daynum small { font-size: 0.62rem; font-weight: 500; opacity: 0.6; margin-left: 1px; }
 .pov-daynum:hover { background: rgba(255, 255, 255, 0.1); }
-body.light-mode .pov-daynum { color: #1e293b; }
+body.light-mode .pov-daynum { color: var(--ink-2); }
 body.light-mode .pov-daynum:hover { background: rgba(15, 23, 42, 0.07); }
 .pov-day.is-today .pov-daynum { background: #fff; color: #111; font-weight: 700; }
-body.light-mode .pov-day.is-today .pov-daynum { background: #1e293b; color: #fff; }
+body.light-mode .pov-day.is-today .pov-daynum { background: var(--ink-2); color: #fff; }
 
 .pov-chips { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
 .pov-chip {

@@ -4,6 +4,9 @@
 
 const endCheckKey = (p) => `endcheck_${p.plan_date}_${p.id}_${p.end_min}`;
 let endCheckOpen = false;
+const EXTEND_MIN = 30;                 // "làm thêm" bao nhiêu phút (nhãn nút trong sw.js phải khớp)
+const SNOOZE_CHOICES = [5, 10, 30];    // các mốc hoãn trong hộp thoại
+const SNOOZE_DEFAULT = 10;
 
 // Lưu câu trả lời cho 1 việc vừa hết giờ (dùng chung cho hộp thoại và nút trên thông báo)
 async function applyEndCheck(p, act) {
@@ -12,7 +15,7 @@ async function applyEndCheck(p, act) {
     if (act === 'more') {
         const now = new Date();
         const nowMin = now.getHours() * 60 + now.getMinutes();
-        res = await plannerPlanUpdate(p.id, { end_min: Math.min(1440, Math.max(p.end_min, nowMin) + 30) });
+        res = await plannerPlanUpdate(p.id, { end_min: Math.min(1440, Math.max(p.end_min, nowMin) + EXTEND_MIN) });
     }
     if (act === 'tomorrow') {
         const d = new Date();
@@ -41,7 +44,7 @@ async function applyEndCheck(p, act) {
 // Kéo thêm chỉ có nghĩa với việc hôm nay và chưa sát nửa đêm
 function canExtend(p) {
     const now = new Date();
-    return p.plan_date === fmtLocalDate(now) && now.getHours() * 60 + now.getMinutes() < 1410;
+    return p.plan_date === fmtLocalDate(now) && now.getHours() * 60 + now.getMinutes() < 1440 - EXTEND_MIN;
 }
 
 // forced = {id, date, act?} khi mở từ thông báo; không có thì tìm việc hết giờ trong 3 tiếng gần nhất chưa trả lời.
@@ -74,7 +77,7 @@ async function plannerEndCheck(forced) {
         const open = /** @type {HTMLElement} */ (document.querySelector(`.endcheck-overlay[data-id="${p.id}"]`));
         if (open) { open.remove(); endCheckOpen = false; }
         if ((act !== 'more' || canExtend(p)) && (await applyEndCheck(p, act))) {
-            const done = { done: 'Đã đánh dấu xong', more: 'Đã thêm 30 phút', tomorrow: 'Đã dời sang mai' }[act];
+            const done = { done: 'Đã đánh dấu xong', more: `Đã thêm ${EXTEND_MIN} phút`, tomorrow: 'Đã dời sang mai' }[act];
             if (done) showAlert(p.title || 'Việc chưa đặt tên', done); // "Để sau" thì im lặng
             return true;
         }
@@ -91,7 +94,7 @@ function showEndCheck(p) {
     box.innerHTML = `<div class="endcheck-card" role="dialog" aria-modal="true">
         <p>Hết giờ rồi, việc này xong chưa?</p><strong></strong>
         <button type="button" data-act="done" class="primary">Xong rồi</button>
-        <button type="button" data-act="more">Làm thêm 30 phút</button>
+        <button type="button" data-act="more">Làm thêm ${EXTEND_MIN} phút</button>
         <button type="button" data-act="tomorrow">Chưa, dời sang mai</button>
         <button type="button" data-act="skip">Để sau</button>
         <small></small></div>`;
@@ -124,9 +127,7 @@ async function plannerSnooze(s) {
     box.className = 'endcheck-overlay snooze-overlay';
     box.innerHTML = `<div class="endcheck-card" role="dialog" aria-modal="true">
         <p>Nhắc lại sau bao lâu?</p>
-        <button type="button" data-min="5">5 phút</button>
-        <button type="button" data-min="10" class="primary">10 phút</button>
-        <button type="button" data-min="30">30 phút</button>
+        ${SNOOZE_CHOICES.map((m) => `<button type="button" data-min="${m}"${m === SNOOZE_DEFAULT ? ' class="primary"' : ''}>${m} phút</button>`).join('')}
         <button type="button" data-min="0">Không cần</button>
         <small></small></div>`;
     box.addEventListener('click', async (e) => {
