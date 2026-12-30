@@ -269,3 +269,8 @@ body.light-mode .slider { background: rgba(0,0,0,0.12); }
 }
 
 body.light-mode .btn-logout { color: #b91c1c !important; }
+
+/* Language row: label on the left, dropdown on the right */
+.lang-row { margin-top: 14px; display: flex; align-items: center; justify-content: space-between; gap: 12px; color: var(--text-main); }
+.lang-select { padding: 8px 12px; border-radius: 10px; border: 1px solid rgba(128,128,128,0.35); background: transparent; color: inherit; font: inherit; cursor: pointer; }
+.lang-select option { color: #000; }

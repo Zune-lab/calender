@@ -44,11 +44,10 @@ function apply(node: Node) {
 }
 
 function start() {
-    document.querySelectorAll<HTMLElement>('[data-lang]').forEach((btn) => {
-        btn.setAttribute('aria-pressed', String(btn.dataset.lang === lang));
-        if (btn.dataset.lang === lang) btn.style.fontWeight = '800';
-        btn.addEventListener('click', () => {
-            try { localStorage.setItem(KEY, btn.dataset.lang!); } catch (e) { return; }
+    document.querySelectorAll<HTMLSelectElement>('[data-lang-select]').forEach((sel) => {
+        sel.value = lang;
+        sel.addEventListener('change', () => {
+            try { localStorage.setItem(KEY, sel.value); } catch (e) { return; }
             location.reload();
         });
     });

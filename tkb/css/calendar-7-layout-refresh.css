@@ -416,3 +416,8 @@ body.light-mode .sticky-glass-bar.scrolled ~ #timetable-table-container .timetab
     #tab-planner .day-selector-wrapper { flex: 1 1 100% !important; justify-content: space-between; }
     #tab-planner .day-selector-display { flex: 1; justify-content: center; }
 }
+
+/* Language row: label on the left, dropdown on the right */
+.lang-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; color: var(--text-main); }
+.lang-select { padding: 8px 12px; border-radius: 10px; border: 1px solid rgba(128,128,128,0.35); background: transparent; color: inherit; font: inherit; cursor: pointer; }
+.lang-select option { color: #000; }
