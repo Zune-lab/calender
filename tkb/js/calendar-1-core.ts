@@ -4,7 +4,7 @@ import { SUPABASE_URL, SUPABASE_KEY } from '../../core/supabase-config';
 import { renderNeonColorButtons, renderAccentColorPresets, initCustomDatePicker, initNotifLeadCustomSelect } from './calendar-3-personalization';
 import { initPriorityPickers } from './calendar-2b-subject-modal';
 import { getPlannerNotifLeadMin, initPlannerNotifications, checkUpcomingPlannerNotifications } from './calendar-4-planner-notify';
-import { applyTheme, setThemePreference, bodyBackgroundImageUrl, resolveAccentForUser } from '../../core/theme';
+import { applyTheme, setThemePreference, resolveAccentForUser } from '../../core/theme';
 import { applyTargetTabInstant, loadTimetable } from './calendar-1b-tabs-week';
 import { tkbState } from './calendar-0-state';
 import { plannerPrefetchCurrentWeek } from './calendar-5-planner-ui';
@@ -193,10 +193,6 @@ document.addEventListener('DOMContentLoaded', () => {
     if (window.syncCustomBackground) window.syncCustomBackground();
     else window._customBgReadyPromise = Promise.resolve();
 
-    // Đo độ sáng ảnh nền lần đầu SAU KHI bg-sync.ts đã gán xong background-image cho <body>
-    // (nếu chờ luôn thì có thể đo phải ảnh nền mặc định cũ, chưa kịp đổi sang ảnh người dùng chọn).
-    initAdaptiveHeaderContrast();
-    (window._customBgReadyPromise || Promise.resolve()).then(scheduleTopbarContrastUpdate);
 
     const shareMenu = document.getElementById("share-menu-widget");
     const shareToggleBtn = document.getElementById("share-toggle-btn");
@@ -224,46 +220,6 @@ function updateDesktopClock() {
     // Hiển thị tiếng Việt, đúng thứ tự ngày/tháng: "Thứ Hai, 12/10"
     const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
     dateEl.innerText = `${WEEKDAYS[now.getDay()]}, ${fmtDM(now)}`;
-}
-
-// =========================================
-// TỰ ĐỘNG ĐỔI MÀU CHỮ ĐỒNG HỒ + TIÊU ĐỀ HEADER THEO ĐỘ SÁNG ẢNH NỀN
-// =========================================
-// Đồng hồ (.clock-widget) và tiêu đề giữa (.center-title) trước giờ luôn cố định chữ trắng —
-// hợp với nền tối mặc định, nhưng khi người dùng đổi ảnh nền tuỳ chỉnh (sáng màu, ví dụ ảnh
-// chụp ban ngày) thì chữ trắng dễ bị mờ/khó đọc. Đoạn dưới tự lấy MẪU vùng trên cùng của ảnh
-// nền hiện tại (đúng chỗ header nằm đè lên) để đo độ sáng trung bình, rồi gắn/gỡ class
-// "bg-is-light" trên <body> — CSS (xem calendar-3-desktop-layout.css) dựa vào class
-// này để tự chuyển chữ + text-shadow sang tông tối khi ảnh nền đủ sáng, và ngược lại.
-let _bgContrastRAF: any = null;
-function scheduleTopbarContrastUpdate() {
-    if (_bgContrastRAF) return;
-    _bgContrastRAF = requestAnimationFrame(() => { _bgContrastRAF = null; updateTopbarContrast(); });
-}
-
-function updateTopbarContrast() {
-    // bodyBackgroundImageUrl() (shared.ts): lấy url() CUỐI CÙNG trong backgroundImage (có thể nhiều lớp).
-    const url = bodyBackgroundImageUrl();
-    if (!url) {
-        document.body.classList.remove('bg-is-light');
-        return;
-    }
-
-    // Dùng chung bộ đo của bg-sync.ts (chỉ lấy dải TRÊN CÙNG ~28% — đúng chỗ .dashboard-topbar nằm đè).
-    // Ảnh CORS không đọc được pixel / ảnh lỗi -> null -> giữ màu chữ mặc định.
-    if (!window.measureImageStats) return;
-    window.measureImageStats(url, 0.28).then((st) => {
-        if (st) document.body.classList.toggle('bg-is-light', (st.luminance ?? 0) > 150);
-    });
-}
-
-function initAdaptiveHeaderContrast() {
-    updateTopbarContrast();
-    // Theo dõi MỌI lần <body> đổi background-image (bg-sync.ts gán trực tiếp qua style inline,
-    // dù đổi bằng URL hay upload file) để tự đo lại độ sáng ngay khi ảnh nền thay đổi, không cần
-    // sửa gì trong bg-sync.ts.
-    const observer = new MutationObserver(scheduleTopbarContrastUpdate);
-    observer.observe(document.body, { attributes: true, attributeFilter: ['style'] });
 }
 
 // escapeHtml() và parseVNExamDate() giờ nằm ở shared.ts (load trước file này trong calendar.html)

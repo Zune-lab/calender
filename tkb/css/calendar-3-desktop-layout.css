@@ -94,28 +94,11 @@
 /* ĐỒNG HỒ + TIÊU ĐỀ GIỮA TOPBAR: cùng công thức neo 2 điểm (sàn ~500px, trần ~2200px) như
    .main-glass-dashboard/html — trần cũ (4vw/2vw thuần) chạm sớm ở ~1544px, giờ dời ra ~2200px
    để 2 chữ này tiếp tục lớn theo màn hình PC thay vì đứng yên sớm như trước. */
-.clock-widget h1 { margin: 0; font-family: Consolas, "Courier New", monospace; font-size: clamp(2.15rem, 20.9px + 1.84vw, 3.25rem); line-height: 0.95; font-weight: 700; color: var(--text-main); text-shadow: 0 4px 12px rgba(0, 0, 0, 0.25); }
+.clock-widget h1 { margin: 0; font-family: Consolas, "Courier New", monospace; font-size: clamp(2.15rem, 20.9px + 1.84vw, 3.25rem); line-height: 0.95; font-weight: 700; color: var(--text-main); }
 .clock-widget p { margin: 6px 0 0; color: var(--text-muted); font-size: 0.95rem; font-weight: 700; }
 .center-title { text-align: center; }
 .center-title span { display: block; margin-bottom: 4px; color: var(--text-muted); font-size: 0.78rem; font-weight: 800; text-transform: uppercase; }
-.center-title h2 { margin: 0; color: var(--text-main); font-size: clamp(1.45rem, 14.6px + 1.14vw, 2.1rem); line-height: 1; font-weight: 800; letter-spacing: 0; text-shadow: 0 6px 22px rgba(0, 0, 0, 0.22); }
-
-/* ==== TỰ ĐỘNG ĐỔI MÀU CHỮ ĐỒNG HỒ + TIÊU ĐỀ HEADER THEO ĐỘ SÁNG ẢNH NỀN ====
-   JS (calendar-1-core.js, hàm updateTopbarContrast) tự đo độ sáng trung bình của ảnh nền đang
-   áp cho <body> (chỉ đo dải trên cùng, đúng vùng header nằm đè lên) rồi gắn class "bg-is-light"
-   khi ảnh đủ sáng. Đặt SAU cả rule của body.light-mode (file calendar-2-notes-glass-lightmode.css,
-   nạp trước file này) để luôn thắng — dù app đang ở theme sáng hay tối, hễ ảnh nền tuỳ chỉnh đủ
-   sáng thì chữ header LUÔN chuyển tối để đọc được, không phụ thuộc theme thủ công. */
-body.bg-is-light .clock-widget h1,
-body.bg-is-light .center-title h2 {
-    color: #12141a;
-    text-shadow: 0 1px 2px rgba(255, 255, 255, 0.55), 0 2px 14px rgba(255, 255, 255, 0.35);
-}
-body.bg-is-light .clock-widget p,
-body.bg-is-light .center-title span {
-    color: rgba(18, 20, 26, 0.75);
-    text-shadow: 0 1px 2px rgba(255, 255, 255, 0.45);
-}
+.center-title h2 { margin: 0; color: var(--text-main); font-size: clamp(1.45rem, 14.6px + 1.14vw, 2.1rem); line-height: 1; font-weight: 800; letter-spacing: 0; }
 
 /* FIX BUG: icon đồng hồ nhỏ (#topbar-title-icon, chỉ hiện ở tab Kế Hoạch Ngày) rớt xuống dòng
    RIÊNG, tách khỏi chữ "Kế Hoạch Ngày" bên cạnh — vì trước đây .topbar-title-row (bọc ngoài icon
