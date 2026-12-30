@@ -44,7 +44,7 @@
 - [x] Timetable page: static HTML
 - [x] Timetable page: text set by the scripts (messages, dialogs, buttons)
 - [x] Shared text in `core/` (weekday names, priority labels, errors)
-- [ ] Push notifications and server functions (`sw.js`, `supabase/`)
+- [ ] Push notifications and server functions (`sw.js`, `supabase/`) — **deferred**: stays Vietnamese until the server knows the chosen language (store it in `push_subscriptions`, send by it from `planner-push-cron`)
 - [ ] Mobile apps (`mobile/`)
 - [ ] Build and test messages
 - [ ] Code comments
