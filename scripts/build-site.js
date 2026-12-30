@@ -122,6 +122,11 @@ for (const page of PAGES) {
         versioned.add(rel(target));
         return `${head}${ref}?v=${shortHash(target)}"`;
     });
+    // Gộp HTML thành 1 dòng: xuống dòng giữa các thẻ đổi thành 1 khoảng trắng (không đổi hiển thị);
+    // script inline được minify riêng để không bị `//` nuốt mất phần sau.
+    html = html.split(/(<script>[\s\S]*?<\/script>)/).map((part) => part.startsWith('<script>')
+        ? `<script>${esbuild.transformSync(part.slice(8, -9), { minify: true, target: 'es2022', charset: 'utf8' }).code.trim()}</script>`
+        : part.replace(/\n/g, ' ')).join('').trim();
     // CSP: chèn sau khi minify để hash khớp đúng nội dung script inline được deploy.
     const hashes = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)]
         .map(([, code]) => `'sha256-${crypto.createHash('sha256').update(code).digest('base64')}'`);
@@ -137,7 +142,7 @@ for (const page of PAGES) {
         "base-uri 'self'",
         "form-action 'self'",
     ].join('; ');
-    html = html.replace(/<meta charset="UTF-8">/i, (m) => `${m}\n<meta http-equiv="Content-Security-Policy" content="${csp}">`);
+    html = html.replace(/<meta charset="UTF-8">/i, (m) => `${m}<meta http-equiv="Content-Security-Policy" content="${csp}">`);
     fs.writeFileSync(file, html);
     htmlBefore += Buffer.byteLength(src);
     htmlAfter += Buffer.byteLength(html);
