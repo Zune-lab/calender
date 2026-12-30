@@ -48,13 +48,13 @@ export async function loadPlannerBlocks() {
     let timer = 0;
     const res: any = await Promise.race([
         plannerFetchWeek(weekStart),
-        new Promise((resolve) => { timer = window.setTimeout(() => resolve({ error: { message: 'Quá thời gian chờ máy chủ' } }), 10000); }),
+        new Promise((resolve) => { timer = window.setTimeout(() => resolve({ error: { message: 'Server request timed out' } }), 10000); }),
     ]);
     clearTimeout(timer);
     if (loadSeq !== _plannerLoadSeq) return; // đã có lần tải mới hơn (đổi tuần tiếp) -> bỏ kết quả cũ
 
     if (res.error) {
-        console.error('[Planner] Lỗi tải kế hoạch tuần:', res.error.message);
+        console.error('[Planner] Failed to load the weekly plan:', res.error.message);
         if (waitingSwap) { // khối cũ đang hiện là của tuần KHÁC -> thay bằng lưới trống của tuần này
             tkbState.plannerBlocksByDate = plannerEmptyWeekMaps(plannerDatesOf(weekStart));
             tkbState.plannerAllDayByDate = plannerEmptyWeekMaps(plannerDatesOf(weekStart));
@@ -63,10 +63,10 @@ export async function loadPlannerBlocks() {
         }
         plannerSetWeekLoading(false);
         renderPlannerBlocks(false); // bỏ trạng thái "đang tải" (hiện gợi ý trống nếu thật sự không có gì)
-        if (!hadData && typeof showAlert === 'function') showAlert('Không tải được Kế Hoạch Ngày. Vui lòng kiểm tra mạng rồi đổi tuần/tải lại.', 'Lỗi kết nối');
+        if (!hadData && typeof showAlert === 'function') showAlert('Could not load the daily planner. Check your connection, then switch weeks or reload.', 'Connection error');
         return;
     }
-    if (res.dueErr) console.error('[Planner] Lỗi tải Ghi chú/Công việc sắp tới Hạn:', res.dueErr.message);
+    if (res.dueErr) console.error('[Planner] Failed to load due notes and tasks:', res.dueErr.message);
 
     // Chỉ vẽ lại khi dữ liệu server KHÁC cái đang hiện (tránh nháy khi đổi tuần đã có sẵn trong bộ nhớ).
     const sameAsShown = !waitingSwap && plannerWeekSignature(res.blocks, res.allDay) === plannerWeekSignature(tkbState.plannerBlocksByDate, tkbState.plannerAllDayByDate);
@@ -100,9 +100,9 @@ export function renderPlannerAllDay() {
         if (items.length) hasAny = true;
         col.innerHTML = items.map((item: any) => {
             const info = getPriorityInfo(item.priority);
-            const label = item.type === 'task' ? 'Công việc' : 'Ghi chú';
-            const safeContent = escapeHtml(item.content || '(không có nội dung)');
-            return `<button type="button" class="planner-allday-chip" style="--chip-color:${info.color}" data-id="${item.id}" title="${label}: ${safeContent} — bấm để đánh dấu Hoàn thành">` +
+            const label = item.type === 'task' ? 'Task' : 'Note';
+            const safeContent = escapeHtml(item.content || '(no content)');
+            return `<button type="button" class="planner-allday-chip" style="--chip-color:${info.color}" data-id="${item.id}" title="${label}: ${safeContent} — click to mark as done">` +
                 `<span class="allday-chip-dot"></span><span class="allday-chip-text">${safeContent}</span></button>`;
         }).join('');
     });
@@ -247,12 +247,12 @@ function buildPlannerBlockEl(b: PlannerBlock, dateStr: string) {
     el.style.setProperty('--block-color', b.color);
     el.innerHTML = `
         <div class="planner-block-handle top" data-handle="top"></div>
-        <button type="button" class="planner-block-check${b.is_done ? ' checked' : ''}" title="${b.is_done ? 'Đánh dấu chưa xong' : 'Đánh dấu đã xong'}">
+        <button type="button" class="planner-block-check${b.is_done ? ' checked' : ''}" title="${b.is_done ? 'Mark as not done' : 'Mark as done'}">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
         </button>
         <div class="planner-block-body">
             <span class="planner-block-time">${plannerFmtHM(b.start_min)} - ${plannerFmtHM(b.end_min)}</span>
-            <span class="planner-block-title"><span class="priority-dot" style="background:${getPriorityInfo(b.priority).color}" title="${getPriorityInfo(b.priority).label}"></span>${escapeHtml(b.title) || 'Việc chưa đặt tên'}${b.series_id ? '<span class="planner-block-repeat" title="Việc lặp lại">↻</span>' : ''}</span>
+            <span class="planner-block-title"><span class="priority-dot" style="background:${getPriorityInfo(b.priority).color}" title="${getPriorityInfo(b.priority).label}"></span>${escapeHtml(b.title) || 'Untitled task'}${b.series_id ? '<span class="planner-block-repeat" title="Repeating task">↻</span>' : ''}</span>
         </div>
         <div class="planner-block-handle bottom" data-handle="bottom"></div>
     `;
@@ -281,15 +281,15 @@ async function togglePlannerBlockDone(blockId: number | string, dateStr: string,
     const blockEl = checkBtn.closest('.planner-block');
     blockEl.classList.toggle('is-done', nextDone);
     checkBtn.classList.toggle('checked', nextDone);
-    checkBtn.title = nextDone ? 'Đánh dấu chưa xong' : 'Đánh dấu đã xong';
+    checkBtn.title = nextDone ? 'Mark as not done' : 'Mark as done';
 
     const { error } = await plannerPlanUpdate(blockId, { is_done: nextDone });
     if (error) {
-        console.error('[Planner] Lỗi lưu trạng thái đã xong:', error.message);
+        console.error('[Planner] Failed to save done state:', error.message);
         block.is_done = !nextDone;
         blockEl.classList.toggle('is-done', block.is_done);
         checkBtn.classList.toggle('checked', block.is_done);
-        checkBtn.title = block.is_done ? 'Đánh dấu chưa xong' : 'Đánh dấu đã xong';
+        checkBtn.title = block.is_done ? 'Mark as not done' : 'Mark as done';
     }
 }
 

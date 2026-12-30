@@ -50,7 +50,7 @@ function wallpaperRender() {
     if (!box) return;
     if (!wallpaperToken) {
         box.innerHTML = `
-            <button type="button" class="glass-btn" id="wallpaper-create-btn" style="margin-top: 14px;">Tạo link ảnh nền</button>`;
+            <button type="button" class="glass-btn" id="wallpaper-create-btn" style="margin-top: 14px;">Create wallpaper link</button>`;
         byId('wallpaper-create-btn').onclick = () => wallpaperSaveToken(false);
         return;
     }
@@ -59,31 +59,31 @@ function wallpaperRender() {
     box.innerHTML = `
         <div class="wallpaper-layout">
             <div class="wallpaper-phone"><div class="wallpaper-phone-screen">
-                <img id="wallpaper-preview" alt="Xem trước ảnh nền màn hình khoá">
-                <div class="wallpaper-preview-msg" id="wallpaper-preview-msg">Đang vẽ ảnh…</div>
+                <img id="wallpaper-preview" alt="Lock screen wallpaper preview">
+                <div class="wallpaper-preview-msg" id="wallpaper-preview-msg">Drawing image…</div>
             </div></div>
             <div class="wallpaper-controls">
-                <label class="wallpaper-label" for="wallpaper-size">Kích thước màn hình</label>
+                <label class="wallpaper-label" for="wallpaper-size">Screen size</label>
                 <select id="wallpaper-size" class="wallpaper-input">${sizeOpts}</select>
-                <label class="wallpaper-label" for="wallpaper-url">Link ảnh (giữ bí mật — ai có link xem được lịch của bạn)</label>
+                <label class="wallpaper-label" for="wallpaper-url">Image link (keep it private: anyone with it can see your schedule)</label>
                 <input id="wallpaper-url" class="wallpaper-input" type="text" readonly>
                 <div class="wallpaper-actions">
-                    <button type="button" class="glass-btn" id="wallpaper-copy">Sao chép link</button>
-                    <button type="button" class="glass-btn" id="wallpaper-download">Tải ảnh PNG</button>
-                    <button type="button" class="glass-btn" id="wallpaper-refresh">Làm mới</button>
+                    <button type="button" class="glass-btn" id="wallpaper-copy">Copy link</button>
+                    <button type="button" class="glass-btn" id="wallpaper-download">Download PNG</button>
+                    <button type="button" class="glass-btn" id="wallpaper-refresh">Refresh</button>
                 </div>
                 <div class="wallpaper-actions">
-                    <button type="button" class="glass-btn" id="wallpaper-regen">Tạo lại link (thu hồi link cũ)</button>
-                    <button type="button" class="glass-btn" id="wallpaper-delete">Tắt tính năng</button>
+                    <button type="button" class="glass-btn" id="wallpaper-regen">New link (revoke the old one)</button>
+                    <button type="button" class="glass-btn" id="wallpaper-delete">Turn off</button>
                 </div>
                 <details class="wallpaper-help">
-                    <summary>Cách tự cập nhật hằng ngày trên iPhone</summary>
+                    <summary>How to update daily on iPhone</summary>
                     <ol>
-                        <li>Mở ứng dụng <b>Phím tắt</b> → tab <b>Tự động hóa</b> → tạo mới <b>Thời gian trong ngày</b> (vd 06:00, lặp lại hằng ngày, chọn “Chạy ngay”).</li>
-                        <li>Thêm hành động <b>Lấy nội dung của URL</b> và dán link ở trên.</li>
-                        <li>Thêm hành động <b>Đặt hình nền</b> (Set Wallpaper), chọn Màn hình khóa và tắt “Hiện bản xem trước”.</li>
+                        <li>Open the <b>Shortcuts</b> app → <b>Automation</b> tab → create a new <b>Time of Day</b> automation (e.g. 06:00, daily, choose “Run Immediately”).</li>
+                        <li>Add the <b>Get Contents of URL</b> action and paste the link above.</li>
+                        <li>Add the <b>Set Wallpaper</b> action, choose Lock Screen and turn off “Show Preview”.</li>
                     </ol>
-                    Android: dùng Tasker/MacroDroid với hành động tải URL rồi đặt hình nền khoá.
+                    Android: use Tasker/MacroDroid to download the URL, then set it as the lock screen wallpaper.
                 </details>
             </div>
         </div>`;
@@ -98,10 +98,10 @@ function wallpaperRender() {
     byId('wallpaper-copy').onclick = wallpaperCopy;
     byId('wallpaper-download').onclick = wallpaperDownload;
     byId('wallpaper-regen').onclick = async () => {
-        if (await showConfirm('Link cũ sẽ ngừng hoạt động ngay. Bạn cần dán link mới vào Phím tắt/Tasker. Tiếp tục?', 'Tạo lại link')) wallpaperSaveToken(true);
+        if (await showConfirm('The old link will stop working immediately. You will need to paste the new one into Shortcuts/Tasker. Continue?', 'New link')) wallpaperSaveToken(true);
     };
     byId('wallpaper-delete').onclick = async () => {
-        if (await showConfirm('Tắt tính năng sẽ xoá link hiện tại; ảnh nền đã đặt trên điện thoại không bị ảnh hưởng. Tiếp tục?', 'Tắt ảnh nền tự động')) wallpaperDeleteToken();
+        if (await showConfirm('Turning this off deletes the current link. The wallpaper already set on your phone is not affected. Continue?', 'Turn off auto wallpaper')) wallpaperDeleteToken();
     };
 }
 
@@ -109,22 +109,22 @@ function wallpaperLoadPreview() {
     const img = document.getElementById('wallpaper-preview');
     const msg = document.getElementById('wallpaper-preview-msg');
     if (!img || !msg) return;
-    msg.style.display = 'flex'; msg.textContent = 'Đang vẽ ảnh…'; img.style.opacity = '0';
+    msg.style.display = 'flex'; msg.textContent = 'Drawing image…'; img.style.opacity = '0';
     img.onload = () => { msg.style.display = 'none'; img.style.opacity = '1'; };
     img.onerror = () => {
         msg.style.display = 'flex';
-        msg.textContent = 'Chưa xem được ảnh. Hãy chắc chắn đã deploy Edge Function “wallpaper” (xem supabase/wallpaper_setup.sql).';
+        msg.textContent = 'Preview unavailable. Make sure the “wallpaper” Edge Function is deployed (see supabase/wallpaper_setup.sql).';
     };
     (img as HTMLScriptElement).src = wallpaperUrl(true);
 }
 
 async function wallpaperCopy() {
     const url = wallpaperUrl(false);
-    try { await navigator.clipboard.writeText(url); showAlert('Đã sao chép link ảnh nền.', 'Hoàn tất'); }
+    try { await navigator.clipboard.writeText(url); showAlert('Wallpaper link copied.', 'Done'); }
     catch (e) {
         const input = document.getElementById('wallpaper-url');
         if (input) { input.focus(); (input as HTMLInputElement).select(); }
-        showAlert('Không tự sao chép được — link đã được bôi đen, hãy nhấn giữ để sao chép.', 'Sao chép thủ công');
+        showAlert('Automatic copy failed. The link is selected: press and hold to copy it.', 'Copy manually');
     }
 }
 
@@ -140,7 +140,7 @@ async function wallpaperDownload() {
         document.body.appendChild(a); a.click(); a.remove();
         setTimeout(() => URL.revokeObjectURL(blobUrl), 4000);
     } catch (e) {
-        showAlert('Không tải được ảnh. Kiểm tra mạng và việc đã deploy Edge Function “wallpaper”.', 'Lỗi tải ảnh');
+        showAlert('Could not download the image. Check your connection and that the “wallpaper” Edge Function is deployed.', 'Download error');
     } finally { if (btn) (btn as HTMLInputElement).disabled = false; }
 }
 
@@ -152,16 +152,16 @@ async function wallpaperSaveToken(isRegen?: boolean) {
         .upsert({ user_id: currentUser.id, token }, { onConflict: 'user_id' });
     wallpaperBusy = false;
     if (error) {
-        console.error('[Wallpaper] Lỗi lưu token:', error);
+        console.error('[Wallpaper] Failed to save token:', error);
         const missing = error.code === '42P01' || /wallpaper_tokens/.test(error.message || '');
         showAlert(missing
-            ? 'Chưa có bảng wallpaper_tokens trong Supabase. Hãy chạy file supabase/wallpaper_setup.sql trước.'
-            : 'Không tạo được link: ' + error.message, 'Lỗi');
+            ? 'The wallpaper_tokens table is missing in Supabase. Run supabase/wallpaper_setup.sql first.'
+            : 'Could not create the link: ' + error.message, 'Error');
         return;
     }
     wallpaperToken = token;
     wallpaperRender();
-    if (isRegen) showAlert('Đã tạo link mới. Nhớ cập nhật lại trong Phím tắt/Tasker.', 'Hoàn tất');
+    if (isRegen) showAlert('New link created. Remember to update it in Shortcuts/Tasker.', 'Done');
 }
 
 async function wallpaperDeleteToken() {
@@ -169,7 +169,7 @@ async function wallpaperDeleteToken() {
     wallpaperBusy = true;
     const { error } = await sbClient.from('wallpaper_tokens').delete().eq('user_id', currentUser.id);
     wallpaperBusy = false;
-    if (error) { showAlert('Không tắt được: ' + error.message, 'Lỗi'); return; }
+    if (error) { showAlert('Could not turn it off: ' + error.message, 'Error'); return; }
     wallpaperToken = null;
     wallpaperRender();
 }

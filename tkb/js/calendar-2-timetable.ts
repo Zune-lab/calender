@@ -185,7 +185,7 @@ export function renderTimetable() {
 
     if (safeSubjects.length === 0) {
         if (stickyBarEl) stickyBarEl.style.display = 'none'; // không có bảng -> ẩn thanh mờ (không có gì để "dính" phía trên)
-        tableContainer.innerHTML = '<div class="empty-state">Chưa có TKB. Bấm Nhập Excel để đưa lịch học vào khung giữa.</div>';
+        tableContainer.innerHTML = '<div class="empty-state">No timetable yet. Click Import timetable to add your classes here.</div>';
         return;
     }
 
@@ -211,8 +211,8 @@ export function renderTimetable() {
                 <div style="width: 100px; height: 100px; border-radius: 50%; background: linear-gradient(135deg, rgba(10, 132, 255, 0.2), rgba(0, 201, 255, 0.05)); display: flex; align-items: center; justify-content: center; margin-bottom: 25px; border: 1px solid rgba(10, 132, 255, 0.3); box-shadow: 0 0 30px rgba(10, 132, 255, 0.15);">
                     <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#0A84FF" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path><path d="M9 12l2 2 4-4"></path></svg>
                 </div>
-                <h4 style="font-size: 1.65rem; font-weight: 700; color: var(--text-main); margin-bottom: 12px; letter-spacing: -0.5px;">Hoàn thành chương trình học!</h4>
-                <p style="font-size: 1.05rem; color: var(--text-muted); max-width: 450px; line-height: 1.6;">Lịch học chính thức của bạn đã kết thúc. Hãy theo dõi mục <strong style="color: var(--accent);">Lịch Thi</strong> và dành thời gian ôn tập thật tốt nhé!</p>
+                <h4 style="font-size: 1.65rem; font-weight: 700; color: var(--text-main); margin-bottom: 12px; letter-spacing: -0.5px;">All classes completed!</h4>
+                <p style="font-size: 1.05rem; color: var(--text-muted); max-width: 450px; line-height: 1.6;">Your official classes have ended. Check the <strong style="color: var(--accent);">Exams</strong> tab and take time to revise well!</p>
             </div>
         `;
         return; 
@@ -247,7 +247,7 @@ export function renderTimetable() {
             // lên ô 'start' của buổi trước -> số ô mỗi hàng lệch, cả bảng vỡ. Bỏ buổi đến sau thay vì vỡ bảng.
             let overlaps = false;
             for (let t = startTiet; t <= endTiet; t++) { if (matrix[t][sub.day].status !== 'empty') { overlaps = true; break; } }
-            if (overlaps) { console.warn('[TKB] Bỏ qua buổi học trùng tiết:', sub.name, sub.day, sub.time_slot); return; }
+            if (overlaps) { console.warn('[TKB] Skipped an overlapping class:', sub.name, sub.day, sub.time_slot); return; }
             renderedCards.add(uniqueKey);
 
             const duration = endTiet - startTiet + 1;
@@ -267,7 +267,7 @@ export function renderTimetable() {
     realToday.setHours(0, 0, 0, 0);
 
     let tableHtml = `<table class="timetable-table"><thead><tr>`;
-    tableHtml += `<th>Tiết</th>`;
+    tableHtml += `<th>Period</th>`;
     let todayCol = -1; // cột (2..8) của hôm nay trong tuần đang xem, -1 nếu tuần này không chứa hôm nay
     
     for(let d = 2; d <= 8; d++) {
@@ -288,7 +288,7 @@ export function renderTimetable() {
     const savedSubjectColors = getSavedSubjectColors();
 
     for (let t = 1; t <= SGU_PERIOD_COUNT; t++) {
-        tableHtml += `<tr><td class="grid-time" data-period="${t}"><span class="tiet-n">Tiết ${t}</span><span class="tiet-time">${sguPeriodStartText(t)}</span></td>`;
+        tableHtml += `<tr><td class="grid-time" data-period="${t}"><span class="tiet-n">Period ${t}</span><span class="tiet-time">${sguPeriodStartText(t)}</span></td>`;
 
         for (let d = 2; d <= 8; d++) {
             const slot = matrix[t][d];
@@ -313,12 +313,12 @@ export function renderTimetable() {
                         <div class="card-title-area">
                             <h4 title="${escapeHtml(rawName)}">${escapeHtml(rawName)} <br><span class="course-code">${escapeHtml(sub.course_code || 'N/A')}</span></h4>
                         </div>
-                        <p class="info-text">Nhóm: ${escapeHtml(sub.group_id || 'N/A')}</p>
-                        <p class="info-text">Phòng: ${escapeHtml(sub.room || 'N/A')}</p>
+                        <p class="info-text">Group: ${escapeHtml(sub.group_id || 'N/A')}</p>
+                        <p class="info-text">Room: ${escapeHtml(sub.room || 'N/A')}</p>
                         <p class="info-text">GV: ${escapeHtml(sub.lecturer || 'N/A')}</p>
                         <p class="info-text time-text">
                             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
-                            ${escapeHtml((sub.exact_time ? sub.exact_time : `Tiết ${t}-${t + slot.duration - 1}`).replace(/\s*->\s*/, ' – '))}
+                            ${escapeHtml((sub.exact_time ? sub.exact_time : `Period ${t}-${t + slot.duration - 1}`).replace(/\s*->\s*/, ' – '))}
                         </p>
                     </td>
                 `;
@@ -403,7 +403,7 @@ export function renderTimetable() {
     const uniqueSubjects = [...new Set(safeSubjects.map(s => baseSubjectKey(s.name)))];
     const selectEl = document.getElementById('subject-color-select');
     if(selectEl) {
-        let optionsHtml = '<option value="" style="color:#000;">-- Chọn môn học --</option>';
+        let optionsHtml = '<option value="" style="color:#000;">-- Select a subject --</option>';
         uniqueSubjects.forEach(sub => {
             const displayName = sub.charAt(0).toUpperCase() + sub.slice(1);
             // FIX BẢO MẬT (XSS): sub/displayName lấy trực tiếp từ subject.name (dữ liệu import từ
