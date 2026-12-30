@@ -1,4 +1,5 @@
 // @ts-check
+import { showSettingsSection } from './calendar-3e-profile';
 import { byId, lsSet, STORAGE_KEYS, signOutAndClear, lsGet, lsRemove, appUrl, MAX_SEMESTER_WEEKS, calcCurrentWeekNumber, fmtDM, loadScriptOnce, parseVNExamDate, sguPeriodStartText, sguPeriodEndText, calendarDayDiff, SGU_PERIOD_COUNT, planSubjectSync, buildSubjectIdRemap, baseSubjectLabel, fmtLocalDate, offlineRead, withRetry } from '../../core/shared';
 import { sbClient, currentUser, XLSX_CDN_URL } from './calendar-1-core';
 import { initDayPlanner } from './calendar-5-planner-ui';
@@ -125,20 +126,14 @@ export function applyTargetTabInstant() {
 // navigateWithFade() giờ nằm ở bg-sync.ts (dùng chung với index.ts, tránh lặp code)
 
 // =========================================
-// 1.6b. VÀO PROFILE TỪ TKB — nhớ điểm quay về
+// 1.6b. HỒ SƠ / GIAO DIỆN — 2 mục trong tab Cài Đặt
 // =========================================
-window.goToProfileFromTkb = function() {
-    lsSet(STORAGE_KEYS.profileReturnTo, appUrl('calendar'));
-
-    // Ghi nhớ luôn tab đang đứng (Thời Khóa Biểu/Lịch Thi/Cài Đặt) để applyTargetTabInstant()
-    // tự khôi phục đúng tab đó khi quay lại, không chỉ mặc định về Thời Khóa Biểu
-    const activePane = document.querySelector('.tab-pane.active');
-    if (activePane && activePane.id) {
-        lsSet(STORAGE_KEYS.targetTab, activePane.id.replace('tab-', ''));
-    }
-
-    navigateWithFade(appUrl('profile'));
-};
+function openSettingsAt(section: string) {
+    applyTabState('settings');
+    showSettingsSection(section);
+}
+window.openProfile = () => openSettingsAt('profile');
+window.openAppearance = () => openSettingsAt('appearance');
 
 // =========================================
 // 2. RENDER LƯỚI TKB & IMPORT EXCEL

@@ -109,8 +109,7 @@ function renderProfilePill(user: any, meta: any) {
     (profileWrap as HTMLElement).style.cursor = 'pointer';
     (profileWrap as HTMLElement).title = "Edit your profile";
     (profileWrap as HTMLElement).onclick = () => {
-        lsSet(STORAGE_KEYS.profileReturnTo, appUrl('dashboard'));
-        navigateWithFade(appUrl('profile'));
+        navigateWithFade(appUrl('calendar') + '#profile');
     };
 }
 

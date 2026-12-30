@@ -22,6 +22,7 @@
     <link rel="stylesheet" href="css/calendar-3-desktop-layout.css">
     <link rel="stylesheet" href="css/calendar-3a-responsive-layout.css">
     <link rel="stylesheet" href="css/calendar-3b-settings-share-dialog.css">
+    <link rel="stylesheet" href="css/calendar-3e-profile.css">
     <link rel="stylesheet" href="css/calendar-3c-capture-weekselect-exams.css">
     <link rel="stylesheet" href="css/calendar-4-planner-overview.css">
     <link rel="stylesheet" href="css/calendar-7-layout-refresh.css">
@@ -198,11 +199,11 @@
     
     <!-- Dropdown Menu Kính Mờ -->
     <ul class="custom-dropdown-list hidden-dropdown" id="profile-dropdown-list" style="top: calc(100% + 15px); right: 0; left: auto; transform: translateY(0); width: 220px;">
-        <li data-on-click="goToProfileFromTkb" style="display: flex; align-items: center; justify-content: flex-start; gap: 10px;">
+        <li data-on-click="openProfile" style="display: flex; align-items: center; justify-content: flex-start; gap: 10px;">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg> 
             Your profile
         </li>
-        <li data-on-click="openSettings" style="display: flex; align-items: center; justify-content: flex-start; gap: 10px;">
+        <li data-on-click="openAppearance" style="display: flex; align-items: center; justify-content: flex-start; gap: 10px;">
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg> 
     Appearance settings
 </li>
@@ -506,9 +507,46 @@
 
             <section id="tab-settings" class="tab-pane">
                 <div class="settings-wrapper glass-panel-3d" style="padding: 30px; height: 100%; overflow-y: auto;">
-                    <h3 style="font-weight: 500; margin-bottom: 30px;">Personalization</h3>
+                    <div class="settings-nav" role="group">
+                        <button type="button" class="glass-btn small" data-settings-go="profile"><i class="fas fa-user-astronaut"></i> Profile</button>
+                        <button type="button" class="glass-btn small active" data-settings-go="appearance"><i class="fas fa-cog"></i> Appearance</button>
+                        <button type="button" class="glass-btn small" data-settings-go="notifications"><i class="fas fa-tasks"></i> Notifications</button>
+                    </div>
 
-                    <div class="setting-group">
+                    <div data-settings-section="profile" id="settings-profile" hidden>
+                        <div class="setting-group profile-head">
+                            <div class="avatar-preview" id="avatar-container"><i class="fas fa-user-astronaut"></i></div>
+                            <div>
+                                <h4 id="avatar-name-preview">—</h4>
+                                <p class="hint" id="avatar-email-preview"></p>
+                                <input type="file" id="file-input" accept="image/png, image/jpeg, image/webp" hidden>
+                                <label class="glass-btn small" for="file-input">Change photo</label>
+                                <button type="button" class="glass-btn small btn-danger-soft" id="remove-avatar-btn" style="display:none;">Remove photo</button>
+                            </div>
+                        </div>
+                        <div class="setting-group">
+                            <label class="field-label" for="display-name">Display name</label>
+                            <input type="text" id="display-name" placeholder="Example: Nguyen Van A" autocomplete="off">
+                            <p class="field-label">Login email</p>
+                            <p><span id="profile-email">—</span></p>
+                            <p class="field-label">Joined</p>
+                            <p id="user-joined">—</p>
+                        </div>
+                        <div class="setting-group profile-row">
+                            <div>
+                                <h4>Hide email from others</h4>
+                                <p class="hint">When on, "SGU User" is shown instead of your email.</p>
+                            </div>
+                            <input type="checkbox" id="hide-email-toggle">
+                        </div>
+                        <div class="profile-row">
+                            <button type="button" class="glass-btn" id="profile-save-btn">SAVE CHANGES</button>
+                            <span id="save-status" class="save-status"></span>
+                        </div>
+                        <button type="button" class="glass-btn btn-danger-soft" id="profile-logout-btn">Log out</button>
+                    </div>
+
+                    <div data-settings-section="appearance" class="setting-group">
                         <h4>Theme (light/dark)</h4>
                         <div style="margin-top: 15px; display: flex; align-items: center; gap: 20px; flex-wrap: wrap;">
                             <input type="checkbox" id="theme-toggle" class="switch">
@@ -522,7 +560,7 @@
                         </div>
                     </div>
 
-                    <div class="setting-group" style="margin-top: 30px;">
+                    <div data-settings-section="notifications" class="setting-group" style="margin-top: 30px;">
                         <h4>Browser notifications</h4>
                         <p style="color: var(--text-muted); font-size: 0.85rem; margin-top: 6px; max-width: 480px;">
                             Turn on once for <b>both</b>: reminders before a task in the
@@ -542,7 +580,7 @@
                     </div>
 
                     <!-- ẢNH NỀN MÀN HÌNH KHOÁ TỰ CẬP NHẬT (calendar-7-wallpaper.js + Edge Function `wallpaper`) -->
-                    <div class="setting-group" style="margin-top: 30px;">
+                    <div data-settings-section="appearance" class="setting-group" style="margin-top: 30px;">
                         <h4>Auto-updating lock screen wallpaper</h4>
                         <p style="color: var(--text-muted); font-size: 0.85rem; margin-top: 6px; max-width: 480px;">
                             Creates a lock screen image: a year progress card and a 5-week calendar with your tasks and due dates. Use the link below in
@@ -551,7 +589,7 @@
                         <div id="wallpaper-box"></div>
                     </div>
 
-                    <div class="setting-group" style="margin-top: 30px;">
+                    <div data-settings-section="appearance" class="setting-group" style="margin-top: 30px;">
                         <h4>Desktop background (URL or upload)</h4>
                         
                         <div class="bg-upload-row" style="display: flex; gap: 15px; margin-top: 15px; align-items: center; flex-wrap: wrap;">
@@ -577,7 +615,7 @@
                         </div>
                     </div>
 
-                    <div class="setting-group" style="margin-top: 30px;">
+                    <div data-settings-section="appearance" class="setting-group" style="margin-top: 30px;">
                         <h4>Subject card color</h4>
                         <div id="neon-color-presets" style="display: flex; gap: 10px; margin: 15px 0;"></div>
                         <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
@@ -592,14 +630,14 @@
                         </div>
                     </div>
 
-                    <div class="setting-group" style="margin-top: 30px;">
+                    <div data-settings-section="appearance" class="setting-group" style="margin-top: 30px;">
                         <label class="lang-row">
                             <h4>Language</h4>
                             <select class="lang-select" data-lang-select><option value="vi">Tiếng Việt</option><option value="en">English</option></select>
                         </label>
                     </div>
 
-                    <div class="setting-group" style="margin-top: 30px;">
+                    <div data-settings-section="appearance" class="setting-group" style="margin-top: 30px;">
                         <h4>Accent color</h4>
                         <p style="color: var(--text-muted); font-size: 0.85rem; margin-top: 6px; max-width: 480px;">
                             Each account gets a fixed default color (used on the Dashboard, Timetable and Profile pages). You can pick another or press Random below.
@@ -618,7 +656,7 @@
                          CỨNG ở 5 phút (PLANNER_NOTIF_LEAD_MIN trong calendar.js). Giờ cho người
                          dùng tự chọn, lưu vào localStorage, calendar.js đọc lại giá trị này thay vì
                          dùng số cứng. -->
-                    <div class="setting-group" style="margin-top: 30px;">
+                    <div data-settings-section="notifications" class="setting-group" style="margin-top: 30px;">
                         <h4>Reminder lead time: Daily Planner</h4>
                         <p style="color: var(--text-muted); font-size: 0.85rem; margin-top: 6px; max-width: 480px;">
                             How long before a Daily Planner task starts you get notified.
@@ -641,8 +679,7 @@
                         </div>
                     </div>
 
-                    <hr style="border-color: rgba(255,255,255,0.1); margin: 40px 0 20px 0;">
-                    <button data-on-click="resetPersonalization" class="glass-btn btn-danger-soft" style="border-color: rgba(255,88,88,0.22);">Restore default appearance</button>
+                    <button data-settings-section="appearance" data-on-click="resetPersonalization" class="glass-btn btn-danger-soft" style="border-color: rgba(255,88,88,0.22);">Restore default appearance</button>
                 </div>
             </section>
         </main>

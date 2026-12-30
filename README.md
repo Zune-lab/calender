@@ -21,7 +21,7 @@ core/      # shared by all pages: shared.ts, theme.ts, bg-sync.ts, supabase-conf
 assets/    # app icons
 home/      # Dashboard: index.css, main.ts, index*.ts (data, shell, hero, boot)
 tkb/       # Timetable: calendar.html, js/, css/, assets/, 404-error-face.html
-profile/   # Profile page
+profile/   # Redirect only; the profile lives in Settings (tkb/)
 vendor/    # self-hosted libraries and fonts
 config/    # tsconfig*.json (npm run typecheck)
 scripts/   # build-site.js builds _site/ and the sw.js precache list; supabase-slim.js is the source of vendor/supabase.js
@@ -33,7 +33,7 @@ Run locally with `npm run dev`, then open http://localhost:8000. Run it again af
 
 ## Modules
 
-The source is **ES modules** in TypeScript. Each page has one entry point (`home/main.ts`, `tkb/js/main.ts`, `profile/profile.ts`), which esbuild bundles into one script.
+The source is **ES modules** in TypeScript. Each page has one entry point (`home/main.ts`, `tkb/js/main.ts`), which esbuild bundles into one script.
 
 - `import` what you need from other files; there is no shared global scope.
 - Imported variables cannot be reassigned, so shared state lives in objects (`dash` in `home/index.ts`, `tkbState` in `tkb/js/calendar-0-state.ts`).

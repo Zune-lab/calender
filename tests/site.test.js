@@ -45,7 +45,7 @@ test('bản deploy: JS/CSS của app được minify nhưng giữ tên hàm toà
             for (const [, n] of h.matchAll(/(?<![.\w$])([A-Za-z_$][\w$]*)\s*\(/g)) names.add(n);
         }
     }
-    const all = [...jsFiles('home'), ...jsFiles('core'), ...jsFiles('profile'), ...jsFiles('tkb/js')]
+    const all = [...jsFiles('home'), ...jsFiles('core'), ...jsFiles('tkb/js')]
         .map((f) => fs.readFileSync(path.join(site, f), 'utf8')).join('\n');
     const builtin = new Set(['if', 'alert', 'confirm', 'return', 'function']);
     const missing = [...names].filter((n) => !builtin.has(n) && !new RegExp(`(function\\s+${n}\\b|\\b${n}\\s*=|window\\.${n}\\b)`).test(all));

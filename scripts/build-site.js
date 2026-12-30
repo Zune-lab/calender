@@ -29,9 +29,6 @@ for (const entry of ENTRIES) {
 }
 
 // 0a) Mã nguồn là ES module: gói mỗi trang (kèm core/) thành 1 script thường, rồi bỏ các file nguồn khỏi bản deploy.
-// profile/: gói thành profile/profile.js.
-esbuild.buildSync({ entryPoints: [path.join(root, 'profile/profile.ts')], bundle: true, format: 'iife', target: 'es2022', charset: 'utf8', outfile: path.join(out, 'profile/profile.js') });
-fs.rmSync(path.join(out, 'profile/profile.ts'));
 // home/: gói từ main.ts thành home/main.js.
 esbuild.buildSync({ entryPoints: [path.join(root, 'home/main.ts')], bundle: true, format: 'iife', target: 'es2022', charset: 'utf8', outfile: path.join(out, 'home/main.js') });
 // tkb/: gói từ main.ts thành tkb/js/main.js.
@@ -50,7 +47,7 @@ for (const file of walk(out)) {
 //     File gộp đặt trong core/ vì shared.js suy ra gốc app từ vị trí của chính nó; url() trong CSS được tính lại theo core/.
 {
     const merged = new Set();
-    for (const [page, name] of [['index.html', 'home'], ['tkb/calendar.html', 'tkb'], ['profile/profile.html', 'profile']]) {
+    for (const [page, name] of [['index.html', 'home'], ['tkb/calendar.html', 'tkb']]) {
         const file = path.join(out, page);
         const dir = path.posix.dirname(page);
         let html = fs.readFileSync(file, 'utf8').replace(/<!--[\s\S]*?-->/g, '');

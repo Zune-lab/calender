@@ -18,7 +18,7 @@ const withEvent = (...names: string[]) => Object.fromEntries(names.map((n) => [n
 const withButton = (...names: string[]) => Object.fromEntries(names.map((n) => [n, call(n, (el) => [el, arg(el)])]));
 
 const actions: Record<string, Action> = {
-    ...plain('logout', 'captureFullTimetable', 'goToProfileFromTkb', 'openPlannerQuickAdd', 'goToPlannerNow',
+    ...plain('logout', 'captureFullTimetable', 'openProfile', 'openAppearance', 'openPlannerQuickAdd', 'goToPlannerNow',
         'goToPlannerThisWeek', 'sendTestPush', 'applyCustomBG', 'resetCustomBG', 'applySubjectColor',
         'resetSubjectColors', 'applyCustomAccentColor', 'randomizeAccentColor', 'resetAccentColor',
         'resetPersonalization', '_cancelCapturePreview'),
@@ -33,8 +33,6 @@ const actions: Record<string, Action> = {
     toggleTrash: call('toggleTrash', (el) => [arg(el), el.dataset.arg2]),
     handleEnter: call('handleEnter', (el, e) => [e, arg(el)]),
     savePlannerNotifLead: call('savePlannerNotifLead', (el) => [(el as HTMLInputElement).value]),
-    openSettings: () => w.switchTab('settings', document.querySelector(`.nav-links li[title='Workspace Settings']`)
-        || document.querySelector(`.nav-links li[title='Settings']`), 'Workspace Settings'),
     togglePassword: (el) => {
         const input = byId('auth-password') as HTMLInputElement;
         const show = input.type === 'password';

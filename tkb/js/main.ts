@@ -8,6 +8,7 @@ import './calendar-1b-tabs-week';
 import './calendar-2-timetable';
 import './calendar-2b-subject-modal';
 import './calendar-3-personalization';
+import './calendar-3e-profile';
 import './calendar-4-planner-notify';
 import './calendar-5-planner-ui';
 import './calendar-5-planner-blocks';

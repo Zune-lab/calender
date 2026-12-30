@@ -391,7 +391,6 @@ export const STORAGE_KEYS = {
     customAccent: 'customAccent',
     subjectColors: 'subjectCustomColors',
     targetTab: 'targetTab',
-    profileReturnTo: 'profileReturnTo',
     // Các khoá trước đây viết chuỗi cứng rải rác ở calendar-4/5/5b/7:
     plannerViewMode: 'plannerViewMode',
     wallpaperSize: 'wallpaperSize',

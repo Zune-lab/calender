@@ -268,6 +268,39 @@ function initAdaptiveHeaderContrast() {
 
 // escapeHtml() và parseVNExamDate() giờ nằm ở shared.ts (load trước file này trong calendar.html)
 
+export function renderHeaderProfile(user: any) {
+    const meta = user.user_metadata;
+    const emailSpan = document.getElementById('user-email-display');
+    const profilePill = document.querySelector('.profile-pill');
+    const displayArea = document.getElementById('profile-display-area');
+
+    if (emailSpan && profilePill && displayArea) {
+        const oldImg = displayArea.querySelector('.custom-avatar-img');
+        if (oldImg) oldImg.remove();
+
+        if (meta && meta.avatar && isSafeImageSrc(meta.avatar)) {
+            // Vẫn gắn title = tên đã resolve (tôn trọng hide_email) lên avatar, để hover
+            // vào là biết đang đăng nhập bằng ai — trước đây nhánh này bỏ qua hoàn toàn
+            // resolveDisplayName(), khiến toggle "Ẩn Email công khai" vô nghĩa với tài
+            // khoản đã có avatar.
+            const img = document.createElement('img');
+            img.src = meta.avatar;
+            img.className = 'custom-avatar-img';
+            img.style.cssText = 'object-fit:cover;';
+            img.title = resolveDisplayName(user, meta);
+
+            displayArea.insertBefore(img, emailSpan);
+            emailSpan.style.display = 'none'; 
+            profilePill.classList.add('avatar-mode'); 
+        } else {
+            const nameToShow = resolveDisplayName(user, meta);
+            emailSpan.innerText = nameToShow;
+            emailSpan.style.display = 'inline-block';
+            profilePill.classList.remove('avatar-mode'); 
+        }
+    }
+}
+
 function handleSession(session: AuthSession) {
     const loader = document.getElementById('global-loader');
     
@@ -296,37 +329,13 @@ function handleSession(session: AuthSession) {
         if (typeof resolveAccentForUser === 'function') {
             document.documentElement.style.setProperty('--accent', resolveAccentForUser(currentUser.id));
         }
-        const emailSpan = document.getElementById('user-email-display');
-        const profilePill = document.querySelector('.profile-pill');
-        const displayArea = document.getElementById('profile-display-area');
-
-        if (emailSpan && profilePill && displayArea) {
-            const oldImg = displayArea.querySelector('.custom-avatar-img');
-            if (oldImg) oldImg.remove();
-
-            if (meta && meta.avatar && isSafeImageSrc(meta.avatar)) {
-                // Vẫn gắn title = tên đã resolve (tôn trọng hide_email) lên avatar, để hover
-                // vào là biết đang đăng nhập bằng ai — trước đây nhánh này bỏ qua hoàn toàn
-                // resolveDisplayName(), khiến toggle "Ẩn Email công khai" vô nghĩa với tài
-                // khoản đã có avatar.
-                const img = document.createElement('img');
-                img.src = meta.avatar;
-                img.className = 'custom-avatar-img';
-                img.style.cssText = 'object-fit:cover;';
-                img.title = resolveDisplayName(currentUser, meta);
-
-                displayArea.insertBefore(img, emailSpan);
-                emailSpan.style.display = 'none'; 
-                profilePill.classList.add('avatar-mode'); 
-            } else {
-                const nameToShow = resolveDisplayName(currentUser, meta);
-                emailSpan.innerText = nameToShow;
-                emailSpan.style.display = 'inline-block';
-                profilePill.classList.remove('avatar-mode'); 
-            }
-        }
+        renderHeaderProfile(currentUser);
         
         applyTargetTabInstant();
+        if (location.hash === '#profile') {
+            history.replaceState(null, '', location.pathname + location.search);
+            window.openProfile();
+        }
         byId('auth-screen').classList.add('hidden');
         byId('main-app').style.opacity = '1';
         byId('main-app').style.pointerEvents = 'auto';
