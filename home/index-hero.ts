@@ -396,7 +396,7 @@ window.switchWidget = function(idx, btn) {
             const typeLabel = item.type === 'task' ? 'Bài tập' : 'Ghi chú';
             const dotColor = getPriorityInfo(item.priority).color;
             return `
-            <div class="list-item" onclick="window.goToTab('timetable')">
+            <div class="list-item" data-tab="timetable">
                 <div class="list-icon" style="color:${dotColor};"><i class="fas fa-circle" style="font-size:8px;"></i></div>
                 <div class="list-text"><h4>${item.content ? escapeHtml(item.content) : "Trống"}</h4><p>${typeLabel} · ${dueLabel}</p></div>
             </div>`;
@@ -421,7 +421,7 @@ window.switchWidget = function(idx, btn) {
     }
 
     box.innerHTML = data.slice(0, 3).map(item => `
-        <div class="list-item" onclick="window.goToTab('timetable')">
+        <div class="list-item" data-tab="timetable">
             <div class="list-icon" style="color: var(--accent);"><i class="fas ${icon}"></i></div>
             <div class="list-text"><h4>${item.content ? escapeHtml(item.content) : "Trống"}</h4><p>Click mở Workspace</p></div>
         </div>

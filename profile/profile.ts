@@ -323,3 +323,12 @@ window.saveProfile = async function() {
 bootProfile();
 
 window.addEventListener('load', registerAppServiceWorker);
+
+// Gắn sự kiện thay cho onclick="..." trong profile.html.
+for (const el of document.querySelectorAll<HTMLElement>('[data-href]')) {
+    el.addEventListener('click', () => window.navigateFromProfile(el.dataset.href!, el.dataset.tab));
+}
+document.querySelector('[data-action="back"]')?.addEventListener('click', () => window.goBackFromProfile());
+document.querySelector('[data-action="logout"]')?.addEventListener('click', () => window.logoutFromProfile());
+document.getElementById('remove-avatar-btn')?.addEventListener('click', () => window.removeAvatar());
+document.getElementById('save-btn')?.addEventListener('click', () => window.saveProfile());

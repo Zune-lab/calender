@@ -36,7 +36,7 @@
 
     <div class="profile-topbar">
         <div class="topbar-left">
-            <button class="back-btn" onclick="goBackFromProfile()" title="Quay lại">
+            <button class="back-btn" data-action="back" title="Quay lại">
                 <i class="fas fa-arrow-left"></i>
             </button>
             <div class="topbar-titles">
@@ -45,19 +45,19 @@
             </div>
         </div>
         <div class="topbar-shortcuts">
-            <button class="shortcut-btn" onclick="navigateFromProfile('../index.html')" title="Về Dashboard" aria-label="Về Dashboard">
+            <button class="shortcut-btn" data-href="../index.html" title="Về Dashboard" aria-label="Về Dashboard">
                 <i class="fas fa-home"></i>
             </button>
-            <button class="shortcut-btn" onclick="navigateFromProfile('../tkb/calendar.html', 'timetable')" title="Thời Khóa Biểu" aria-label="Thời Khóa Biểu">
+            <button class="shortcut-btn" data-href="../tkb/calendar.html" data-tab="timetable" title="Thời Khóa Biểu" aria-label="Thời Khóa Biểu">
                 <i class="fas fa-calendar-alt"></i>
             </button>
-            <button class="shortcut-btn" onclick="navigateFromProfile('../tkb/calendar.html', 'exams')" title="Lịch Thi" aria-label="Lịch Thi">
+            <button class="shortcut-btn" data-href="../tkb/calendar.html" data-tab="exams" title="Lịch Thi" aria-label="Lịch Thi">
                 <i class="fas fa-file-signature"></i>
             </button>
-            <button class="shortcut-btn" onclick="navigateFromProfile('../tkb/calendar.html', 'planner')" title="Kế Hoạch Ngày" aria-label="Kế Hoạch Ngày">
+            <button class="shortcut-btn" data-href="../tkb/calendar.html" data-tab="planner" title="Kế Hoạch Ngày" aria-label="Kế Hoạch Ngày">
                 <i class="fas fa-tasks"></i>
             </button>
-            <button class="shortcut-btn" onclick="navigateFromProfile('../tkb/calendar.html', 'settings')" title="Cài Đặt" aria-label="Cài Đặt">
+            <button class="shortcut-btn" data-href="../tkb/calendar.html" data-tab="settings" title="Cài Đặt" aria-label="Cài Đặt">
                 <i class="fas fa-cog"></i>
             </button>
         </div>
@@ -77,12 +77,12 @@
                 <div class="avatar-btn-row">
                     <input type="file" id="file-input" accept="image/png, image/jpeg, image/webp" hidden>
                     <label class="btn-pill" for="file-input"><i class="fas fa-camera"></i> Đổi ảnh</label>
-                    <button class="btn-pill danger" id="remove-avatar-btn" style="display:none;" onclick="removeAvatar()"><i class="fas fa-trash"></i> Xóa ảnh</button>
+                    <button class="btn-pill danger" id="remove-avatar-btn" style="display:none;"><i class="fas fa-trash"></i> Xóa ảnh</button>
                 </div>
             </div>
             <!-- Đăng xuất: dồn xuống đáy thẻ (margin-top:auto) nên luôn thẳng hàng với hàng "Lưu" bên phải -->
             <div class="account-actions">
-                <button class="btn-pill danger btn-logout" onclick="logoutFromProfile()"><i class="fas fa-power-off"></i> Đăng xuất</button>
+                <button class="btn-pill danger btn-logout" data-action="logout"><i class="fas fa-power-off"></i> Đăng xuất</button>
             </div>
         </div>
 
@@ -130,7 +130,7 @@
                  và xếp lại thứ tự: info-fields -> info-save-row (xem media query). -->
             <div class="info-save-row">
                 <span class="save-status" id="save-status"></span>
-                <button class="save-btn" id="save-btn" onclick="saveProfile()">LƯU THAY ĐỔI</button>
+                <button class="save-btn" id="save-btn">LƯU THAY ĐỔI</button>
             </div>
         </div>
 

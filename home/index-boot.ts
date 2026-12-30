@@ -37,3 +37,20 @@ document.addEventListener('visibilitychange', followNotifClick);
 if ('serviceWorker' in navigator) {
     window.addEventListener('load', registerAppServiceWorker);
 }
+
+// Gắn sự kiện thay cho onclick="..." trong index.html.
+// Uỷ quyền trên document: bắt được cả các phần tử được vẽ lại (list-item).
+function handleHomeAction(target: EventTarget | null) {
+    const el = (target as Element | null)?.closest<HTMLElement>('[data-tab], [data-widget], [data-href], [data-action="logout"]');
+    if (!el) return;
+    const { tab, widget, href, action } = el.dataset;
+    if (tab) window.goToTab(tab);
+    else if (widget) window.switchWidget(Number(widget), el);
+    else if (href) window.navigateWithFade(href);
+    else if (action === 'logout') window.logout();
+}
+document.addEventListener('click', (e) => handleHomeAction(e.target));
+document.addEventListener('keydown', (e) => {
+    // Chỉ cho các nút giả (div role="button"); <button> thật đã tự phát click khi nhấn Enter.
+    if (e.key === 'Enter' && (e.target as Element).matches('[role="button"]')) handleHomeAction(e.target);
+});
