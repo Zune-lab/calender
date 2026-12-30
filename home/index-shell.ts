@@ -107,7 +107,7 @@ function renderProfilePill(user: any, meta: any) {
 
     // 2. Click vào khung Avatar/Info -> nhảy sang trang Profile
     (profileWrap as HTMLElement).style.cursor = 'pointer';
-    (profileWrap as HTMLElement).title = "Sửa Hồ Sơ Của Bạn";
+    (profileWrap as HTMLElement).title = "Edit your profile";
     (profileWrap as HTMLElement).onclick = () => {
         lsSet(STORAGE_KEYS.profileReturnTo, appUrl('dashboard'));
         navigateWithFade(appUrl('profile'));
@@ -134,9 +134,9 @@ function showDashError(title: string, message: string) {
     byId('mini-tkb-name').innerText = title;
     byId('mini-tkb-time').innerText = message;
     const box = document.getElementById('widget-dynamic-content');
-    if (box) box.innerHTML = '<div class="empty-state"><i class="fas fa-triangle-exclamation"></i> Chưa có dữ liệu để hiển thị.</div>';
+    if (box) box.innerHTML = '<div class="empty-state"><i class="fas fa-triangle-exclamation"></i> Nothing to show yet.</div>';
     const em = document.getElementById('user-email-display');
-    if (em && em.textContent?.trim() === 'Đang tải...') em.textContent = '—';
+    if (em && em.textContent?.trim() === 'Loading...') em.textContent = '—';
     ['stat-total-subs', 'stat-tkb-count', 'stat-exam-count'].forEach((id) => { const el = document.getElementById(id); if (el) el.innerText = '—'; });
 }
 
@@ -148,15 +148,15 @@ export async function initDashboard() {
     // Kiểm tra thư viện Supabase (CDN) đã load thành công chưa TRƯỚC khi tạo client — tránh
     // crash im lặng nếu mạng lỗi/CDN bị chặn (đồng bộ với cách profile.ts đang xử lý).
     if (typeof window.supabase === 'undefined' || !window.supabase.createClient) {
-        showDashError("LỖI TẢI THƯ VIỆN", "Không tải được thư viện Supabase (vendor/supabase.js). Hãy tải lại trang; nếu vẫn lỗi, xoá cache của trang rồi mở lại khi có mạng.");
+        showDashError("LIBRARY LOAD ERROR", "Could not load the Supabase library (vendor/supabase.js). Reload the page. If it still fails, clear the site cache and reopen it while online.");
         return;
     }
     try {
         dash.client = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
     } catch (e: any) {
         // supabase-config.ts lỗi/thiếu biến -> trước đây ném lỗi ở ngoài try/catch làm loader kẹt mãi.
-        showDashError("LỖI CẤU HÌNH", "Không khởi tạo được Supabase: " + (e && e.message ? e.message : e));
-        console.error('[Dashboard] createClient lỗi:', e);
+        showDashError("CONFIGURATION ERROR", "Could not start Supabase: " + (e && e.message ? e.message : e));
+        console.error('[Dashboard] createClient failed:', e);
         return;
     }
 
@@ -167,7 +167,7 @@ export async function initDashboard() {
     // không có bất kỳ thông báo nào cho người dùng biết chuyện gì đang xảy ra. Thêm watchdog (10s)
     // + bọc try/catch quanh toàn bộ phần còn lại, đồng bộ đúng tinh thần đã áp dụng ở profile.ts.
     const dashWatchdog = setTimeout(() => {
-        showDashError("TẢI QUÁ LÂU", "Kiểm tra kết nối mạng hoặc mở Console (F12) để xem lỗi chi tiết, rồi tải lại trang.");
+        showDashError("LOADING TOO LONG", "Check your connection or open the console (F12) for details, then reload.");
     }, 10000);
 
     try {
@@ -196,12 +196,12 @@ export async function initDashboard() {
 
         // Nếu truy vấn CHÍNH thất bại (sau khi đã retry) thì báo lỗi rõ ràng — trước đây data=null bị
         // coi như "chưa có TKB" và hiện nhầm "TRỐNG LỊCH HỌC", khiến người dùng tưởng mất dữ liệu.
-        if (subjectsRes.error) throw new Error('Không tải được thời khóa biểu: ' + subjectsRes.error.message);
+        if (subjectsRes.error) throw new Error('Could not load the timetable: ' + subjectsRes.error.message);
 
         // Truy vấn phụ lỗi (sau khi đã retry): không chặn cả trang nhưng phải ghi log, trước đây
         // lỗi bị nuốt và "MÔN THI" hiện 0 như thể người dùng chưa có lịch thi.
-        if (examsRes.error) console.warn('[Dashboard] Không tải được lịch thi:', examsRes.error.message);
-        if (detailsRes.error) console.warn('[Dashboard] Không tải được ghi chú/bài tập:', detailsRes.error.message);
+        if (examsRes.error) console.warn('[Dashboard] Could not load exams:', examsRes.error.message);
+        if (detailsRes.error) console.warn('[Dashboard] Could not load notes and tasks:', detailsRes.error.message);
 
         dash.subjects = subjectsRes.data || [];
         const allDetails = detailsRes.data || [];
@@ -223,7 +223,7 @@ export async function initDashboard() {
         window.hideGlobalLoader(550);
     } catch (err: any) {
         clearTimeout(dashWatchdog);
-        showDashError("LỖI KẾT NỐI", "Không tải được dữ liệu: " + (err && err.message ? err.message : "Vui lòng kiểm tra kết nối mạng rồi tải lại trang."));
-        console.error('[Dashboard] initDashboard lỗi:', err);
+        showDashError("CONNECTION ERROR", "Could not load data: " + (err && err.message ? err.message : "Check your connection and reload."));
+        console.error('[Dashboard] initDashboard failed:', err);
     }
 }

@@ -1,39 +1,45 @@
-# Việc cần làm
+# To do
 
-## Kiểm tra bằng tay (cần đăng nhập)
-- [x] Planner: tạo, sửa, xoá việc; đặt lặp cho một việc đã có
-- [x] Popup planner trên điện thoại: mở bàn phím, mở "Màu và nhắc việc", cuộn tới cuối
-- [x] Chi tiết môn học: ghi chú, công việc
-- [x] Hồ sơ: đổi ảnh, lưu, các nút đi tắt
-- [x] Tạo ảnh màn hình khoá
+## Manual checks (login required)
+- [x] Planner: create, edit, delete a task; set repeat on an existing task
+- [x] Planner popup on phone: open keyboard, open "Color and reminder", scroll to the end
+- [x] Subject details: notes, tasks
+- [x] Profile: change picture, save, shortcut buttons
+- [x] Create lock screen image
 
-## Chuyển sang TypeScript
-- [x] Bật `checkJs` và `strictNullChecks`
+## Move to TypeScript
+- [x] Enable `checkJs` and `strictNullChecks`
 - [x] `core/bg-sync.ts`
 - [x] `core/supabase-config.ts`
-- [x] `core/shared.ts`, `core/theme.ts` (một số chỗ còn `any`)
+- [x] `core/shared.ts`, `core/theme.ts` (some `any` left)
 - [x] `profile/`
-- [x] `home/` (một số biến còn kiểu `any`, siết lại khi bật `strict`)
+- [x] `home/` (some `any` left)
 - [x] `tkb/`
-- [x] Bật `strict` (bật từng cờ, gồm `noImplicitAny`; nhiều chỗ còn kiểu `any`)
+- [x] Enable `strict` flag by flag, including `noImplicitAny` (many `any` left)
 
-## Dễ mở rộng và tốc độ
-- [x] Tách `calendar-5-planner-ui.js`
-- [x] Tách phần giao diện của `core/shared.js` sang `core/theme.js`
-- [x] Đo thời gian mở trang rồi tối ưu chỗ chậm (đã gộp JS trang lịch; `supabase.js` giữ nguyên)
+## Maintainability and speed
+- [x] Split `calendar-5-planner-ui.js`
+- [x] Move the UI part of `core/shared.js` to `core/theme.js`
+- [x] Measure page load and optimize the slow parts
 
-## Chuyển sang ES module
-- [x] `core/` (gói thành `core/core.js`, export gắn tạm lên `window`)
+## Move to ES modules
+- [x] `core/`
 - [x] `profile/`
-- [x] `home/` (gói thành `home/main.js`; state dùng chung nằm trong object `dash`)
-- [x] `tkb/js/` (gói thành `tkb/js/main.js`)
-- [x] Thay `onclick="..."` trong HTML bằng `addEventListener` (trang lịch: `data-on-*` + `tkb/js/calendar-8-events.ts`)
-- [x] Bỏ cầu nối `Object.assign(window, ...)`, `core/bridge.d.ts` và bản build `core/core.js`
-- [x] Cập nhật README và comment còn nói JS là script thường, dùng chung global scope
+- [x] `home/`
+- [x] `tkb/js/`
+- [x] Replace `onclick="..."` with `addEventListener`
+- [x] Remove the `window` bridge
+- [x] Update README and outdated comments
 
-## Kiểm tra bằng tay sau khi chuyển module (cần đăng nhập)
-- [ ] Đăng nhập, đăng xuất
-- [ ] Đổi theme, ảnh nền, màu nhấn
-- [ ] Trang chủ và TKB hiện đúng dữ liệu
-- [ ] Hồ sơ: đổi ảnh, lưu, đăng xuất
-- [ ] Xem lại khi mất mạng (trên bản deploy HTTPS)
+## Manual checks after the module move (login required)
+- [ ] Log in, log out
+- [ ] Change theme, background, accent color
+- [ ] Home and timetable show the right data
+- [ ] Profile: change picture, save, log out
+- [ ] View offline (on the HTTPS deployment)
+
+## English translation
+- [x] README, TODO, profile page
+- [x] Home page
+- [ ] Timetable page
+- [ ] Code comments

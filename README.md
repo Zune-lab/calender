@@ -13,68 +13,67 @@ Please do not present this work as your own.
 
 Original repository: https://github.com/Zune-lab/calender
 
-## Cấu trúc thư mục
+## Folder structure
 
 ```
-index.html, sw.js, manifest.json   # phải nằm ở gốc: URL trang chủ + phạm vi (scope) của service worker
-core/      # dùng chung mọi trang: shared.ts, theme.ts, bg-sync.ts, supabase-config.ts, fonts.css, loader.css (loader dùng chung), globals.d.ts (kiểu, chỉ để typecheck)
-assets/    # icon ứng dụng (192/512/maskable)
-home/      # trang Dashboard: index.css + main.ts, index*.ts (chia theo mảng: dữ liệu, shell, hero, boot)
-tkb/       # trang Thời khóa biểu: calendar.html, js/, css/, assets/ (ảnh công tắc), 404-error-face.html
-profile/   # trang Hồ sơ
-vendor/    # thư viện + font tự host
+index.html, sw.js, manifest.json   # must stay at the root: home URL + service worker scope
+core/      # shared by all pages: shared.ts, theme.ts, bg-sync.ts, supabase-config.ts, CSS, globals.d.ts (types only)
+assets/    # app icons
+home/      # Dashboard: index.css, main.ts, index*.ts (data, shell, hero, boot)
+tkb/       # Timetable: calendar.html, js/, css/, assets/, 404-error-face.html
+profile/   # Profile page
+vendor/    # self-hosted libraries and fonts
 config/    # tsconfig*.json (npm run typecheck)
-scripts/   # build-site.js: gộp + minify vào _site/, tự sinh danh sách precache cho sw.js;  supabase-slim.js: nguồn của vendor/supabase.js
+scripts/   # build-site.js builds _site/ and the sw.js precache list; supabase-slim.js is the source of vendor/supabase.js
 tests/     # npm test
-supabase/  # SQL + Edge Functions;   mobile/  # bản Android / iOS
+supabase/  # SQL + Edge Functions;   mobile/  # Android / iOS
 ```
 
-Chạy thử trên máy: `npm run dev` rồi mở http://localhost:8000 (có file `.ts` nên không mở thẳng từ mã nguồn được; sửa code xong chạy lại lệnh).
+Run locally with `npm run dev`, then open http://localhost:8000. Run it again after changing code.
 
-Mã nguồn là **ES module** (`.ts`, dùng `import` / `export`). Mỗi trang có 1 điểm vào (`home/main.ts`, `tkb/js/main.ts`, `profile/profile.ts`), `npm run build` dùng esbuild gói điểm vào đó kèm những gì nó import thành 1 script.
+## Modules
 
-- Cần hàm/hằng của file khác thì `import`; không còn dùng chung global scope.
-- Biến import không gán lại được: trạng thái nhiều file cùng sửa nằm trong object (`dash` ở `home/index.ts`, `tkbState` ở `tkb/js/calendar-0-state.ts`).
-- Không viết `onclick="..."` trong HTML. Trang lịch khai báo `data-on-<sự kiện>` rồi thêm hành động vào `tkb/js/calendar-8-events.ts`; trang chủ và hồ sơ gắn bằng `addEventListener`.
-- Thêm file mới: import nó (trực tiếp hoặc qua `main.ts`) và thêm vào `config/tsconfig*.json`.
+The source is **ES modules** in TypeScript. Each page has one entry point (`home/main.ts`, `tkb/js/main.ts`, `profile/profile.ts`), which esbuild bundles into one script.
 
-## Offline & thư viện tự host
+- `import` what you need from other files; there is no shared global scope.
+- Imported variables cannot be reassigned, so shared state lives in objects (`dash` in `home/index.ts`, `tkbState` in `tkb/js/calendar-0-state.ts`).
+- Don't use `onclick="..."`. On the timetable page, add `data-on-<event>` and register the action in `tkb/js/calendar-8-events.ts`. Elsewhere, use `addEventListener`.
+- Add new files to `config/tsconfig*.json`.
 
-- Font Inter, Font Awesome, Supabase (bản rút gọn), xlsx, html2canvas nằm trong `vendor/` + `core/fonts.css` (không còn phụ thuộc CDN); service worker precache các file cần lúc mở app (xlsx, html2canvas chỉ tải khi dùng).
-- Xem lại TKB / Lịch thi / Ghi chú / Kế hoạch khi mất mạng: mỗi truy vấn đọc thành công được lưu bản sao (`OfflineStore` trong `shared.ts`, theo tài khoản); mất mạng thì dùng bản đã lưu và hiện nhãn "Đang offline" (chỉ đọc). Đăng xuất xoá bản sao.
-- Cần mở app ít nhất 1 lần có mạng (và đã đăng nhập) để có dữ liệu offline. Service worker không chạy trên `localhost` (xem `IS_LOCAL_DEV`) nên test offline trên bản deploy HTTPS.
-- Nâng phiên bản thư viện: tải lại file vào `vendor/` (riêng Supabase xem mục dưới). Danh sách precache và số version cache của `sw.js` do `npm run build` tự sinh, không cần sửa tay.
+## Offline and self-hosted libraries
 
-## Supabase bản rút gọn
+- Inter, Font Awesome, a slim Supabase build, xlsx and html2canvas are in `vendor/`. xlsx and html2canvas load only when used.
+- Timetable, exams, notes and plans can be viewed offline (read-only) from the last successful load (`OfflineStore` in `shared.ts`). Logging out deletes the copy.
+- Open the app once online and logged in first. The service worker does not run on `localhost`, so test offline on the HTTPS deployment.
+- `npm run build` generates the precache list and cache version.
 
-`vendor/supabase.js` chỉ có `auth`, `from`, `rpc`, `functions`. **Không có Realtime và Storage**: cần dùng thì thêm vào `scripts/supabase-slim.js` rồi build lại.
+## Slim Supabase build
 
-Đừng sửa tay `vendor/supabase.js`. Để nâng phiên bản: sửa số phiên bản của 3 gói `@supabase/*` trong `package.json` (và chuỗi `X-Client-Info` trong `supabase-slim.js`), rồi chạy:
+`vendor/supabase.js` only has `auth`, `from`, `rpc` and `functions`, with **no Realtime or Storage**. To add them, edit `scripts/supabase-slim.js`. To upgrade, change the `@supabase/*` versions in `package.json` and `X-Client-Info` in `supabase-slim.js`, then run:
 
 ```bash
 npm install
 npm run vendor:supabase
 ```
 
-## Build gộp file
+Don't edit `vendor/supabase.js` by hand.
 
-Mã nguồn chia nhiều file, nhưng `npm run build` gộp CSS và JS của mỗi trang thành `_site/core/<trang>.bundle.css` / `.js` (`home`, `tkb`, `profile`). Không sửa trong `_site/`.
+## Build
 
-- Chỉ gộp thẻ viết đúng dạng `<script src="..."></script>` và `<link rel="stylesheet" href="...">`. Thẻ có thêm thuộc tính sẽ đứng riêng và có thể làm đảo thứ tự nạp.
-- `vendor/*.js` không gộp.
-- Lỗi trên bản deploy sẽ chỉ vào file bundle: tìm theo tên hàm trong mã nguồn.
+`npm run build` bundles the CSS and JS of each page into `_site/core/<page>.bundle.css` / `.js`. Don't edit `_site/`.
 
-## Theme lúc mở trang
+- Only tags written exactly as `<script src="..."></script>` and `<link rel="stylesheet" href="...">` are merged. `vendor/*.js` is not.
 
-Mỗi trang có 2 script nhỏ đặt thẳng trong HTML: một cái ở `<head>` gắn cờ `theme-boot` (chưa biết theme thì chưa tải ảnh nền), một cái đầu `<body>` áp sáng/tối rồi gỡ cờ. Đổi quy tắc chọn theme trong `core/theme.ts` thì phải sửa cả script đầu `<body>` ở 3 file HTML.
+## Theme on page load
 
-## Thông báo push chạy nền (không cần mở app)
-Toàn bộ thông báo (báo trước N phút cho Kế Hoạch, chuông đúng giờ, báo Hạn công việc/ghi chú) do **server** gửi mỗi phút qua Edge Function `planner-push-cron` + pg_cron; app chỉ đăng ký thiết bị. Thiết lập 1 lần: chạy `supabase/push_setup.sql`, deploy function, đặt secrets `VAPID_PUBLIC_KEY / VAPID_PRIVATE_KEY / VAPID_SUBJECT` (email THẬT — iPhone từ chối subject giả). iPhone: phải "Thêm vào Màn hình chính" và mở app từ icon, rồi vào Cài đặt bấm **Gửi thông báo thử** để kiểm tra cả chuỗi. Test logic server: `supabase/functions/planner-push-cron/test/`.
+Each HTML page has two small inline scripts (in `<head>` and at the top of `<body>`) that set light or dark before painting. If you change the theme rules in `core/theme.ts`, update them too.
 
-## Hiệu năng (đã tối ưu)
+## Push notifications
 
-- **Service worker**: HTML network-first; JS/CSS có `?v=<hash nội dung>` (do `npm run build` gắn vào HTML) và font/ảnh phục vụ **cache-first** -> mở lại app không còn phải hỏi mạng ~30 file. Có test mô phỏng ở `tests/sw.test.js`.
-- **Font Awesome đã cắt gọn** (chỉ còn các icon app dùng, ~23 KB thay vì ~260 KB). Khi thêm icon `fa-...` mới phải chạy lại `python3 scripts/subset-fa.py --src <thư mục FA đầy đủ>` (xem hướng dẫn đầu file script), nếu không icon mới sẽ hiện ô vuông.
-- **Font Inter**: dải `latin-ext` đã loại ký tự tiếng Việt (do file `vietnamese` đã đủ) nên chữ Việt không còn tải thêm file 85 KB.
-- HTML được minify khi build; có `preconnect` tới Supabase.
-- CSS: trên màn <=1024px hoặc khi bật "giảm chuyển động", blob nền đứng yên và bỏ blur lồng nhau trên từng thẻ môn (xem cuối `calendar-7-layout-refresh.css` và `home/index.css`).
+The server sends all notifications every minute through the `planner-push-cron` Edge Function and pg_cron; the app only registers the device. One-time setup: run `supabase/push_setup.sql`, deploy the function, and set `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` and `VAPID_SUBJECT` (a real email, or iPhone rejects it). On iPhone, add the app to the Home Screen, open it from the icon, and send a test notification from Settings. Server tests: `supabase/functions/planner-push-cron/test/`.
+
+## Performance
+
+- The service worker serves HTML network-first, and versioned JS/CSS, fonts and images cache-first (tested in `tests/sw.test.js`).
+- Font Awesome is subset to the icons in use. After adding an `fa-...` icon, run `python3 scripts/subset-fa.py --src <full Font Awesome folder>`.
+- On screens up to 1024px, or with reduced motion, background blobs stay still and nested blur is removed.

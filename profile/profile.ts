@@ -135,7 +135,7 @@ function showFatalError(message: string) {
 
 // Nếu sau 8 giây vẫn chưa load xong -> báo lỗi rõ ràng, tránh im lặng khó hiểu
 let loadWatchdog = setTimeout(() => {
-    showFatalError("Tải quá lâu — kiểm tra kết nối mạng hoặc mở Console (F12) để xem lỗi chi tiết.");
+    showFatalError("Loading took too long. Check your connection or open the console (F12) for details.");
 }, 8000);
 
 // ==========================================
@@ -144,7 +144,7 @@ let loadWatchdog = setTimeout(() => {
 async function bootProfile() {
     if (typeof window.supabase === 'undefined' || !window.supabase.createClient) {
         clearTimeout(loadWatchdog);
-        showFatalError("Không tải được thư viện Supabase (CDN). Kiểm tra kết nối mạng rồi tải lại trang.");
+        showFatalError("Could not load the Supabase library. Check your connection and reload the page.");
         return;
     }
 
@@ -157,7 +157,7 @@ async function bootProfile() {
         session = result.data.session;
     } catch (err: any) {
         clearTimeout(loadWatchdog);
-        showFatalError("Lỗi kết nối Supabase: " + err.message);
+        showFatalError("Supabase connection error: " + err.message);
         return;
     }
 
@@ -202,21 +202,21 @@ async function bootProfile() {
         updateIdentityPreview();
         (document.getElementById('hide-email-toggle') as HTMLInputElement).checked = !!meta.hide_email;
     } catch (err: any) {
-        showFatalError("Lỗi khi hiển thị dữ liệu hồ sơ: " + err.message);
+        showFatalError("Could not show profile data: " + err.message);
     }
 }
 
 // ==========================================
 // 4. AVATAR UPLOAD (nén ảnh về webp 150x150)
 // ==========================================
-// Theo dõi thay đổi chưa lưu: ảnh đại diện chỉ được lưu khi bấm "LƯU THAY ĐỔI" nên phải báo rõ,
+// Theo dõi thay đổi chưa lưu: ảnh đại diện chỉ được lưu khi bấm "SAVE CHANGES" nên phải báo rõ,
 // tránh người dùng đổi ảnh xong rời trang tưởng đã áp dụng.
 let profileDirty = false;
 function markProfileDirty() {
     profileDirty = true;
     const statusEl = byId('save-status');
     if (statusEl) {
-        statusEl.textContent = 'Có thay đổi chưa lưu';
+        statusEl.textContent = 'Unsaved changes';
         statusEl.className = 'save-status dirty';
     }
 }
@@ -227,14 +227,14 @@ function updateIdentityPreview() {
     const typed = (document.getElementById('display-name') as HTMLInputElement).value.trim();
     const email = (document.getElementById('user-email-2') || {}).innerText || '';
     const hidden = (document.getElementById('hide-email-toggle') as HTMLInputElement).checked;
-    if (nameEl) nameEl.textContent = typed || 'Chưa đặt tên';
-    if (mailEl) mailEl.textContent = hidden ? 'Email đang được ẩn với người khác' : (email === '—' ? '' : email);
+    if (nameEl) nameEl.textContent = typed || 'No name set';
+    if (mailEl) mailEl.textContent = hidden ? 'Your email is hidden from others' : (email === '—' ? '' : email);
 }
 byId('display-name').addEventListener('input', () => { markProfileDirty(); updateIdentityPreview(); });
 byId('hide-email-toggle').addEventListener('change', () => { markProfileDirty(); updateIdentityPreview(); });
 
 window.logoutFromProfile = async function() {
-    const msg = profileDirty ? 'Bạn có thay đổi chưa lưu. Vẫn đăng xuất?' : 'Đăng xuất khỏi tài khoản?';
+    const msg = profileDirty ? 'You have unsaved changes. Log out anyway?' : 'Log out of your account?';
     if (!confirm(msg)) return;
     profileDirty = false; // bỏ cảnh báo beforeunload vì người dùng đã chủ động xác nhận
     try { await signOutAndClear(window._sbClient); } catch (e) {}
@@ -265,7 +265,7 @@ byId('file-input').addEventListener('change', function(e) {
             byId('remove-avatar-btn').style.display = 'inline-flex';
             markProfileDirty();
         };
-        img.onerror = function() { showFatalError('Không đọc được ảnh này. Hãy chọn file JPG/PNG/WebP khác.'); };
+        img.onerror = function() { showFatalError('Could not read this image. Choose another JPG, PNG or WebP file.'); };
         img.src = (event.target?.result as string);
     };
     reader.readAsDataURL(file);
@@ -289,13 +289,13 @@ window.saveProfile = async function() {
     const hideEmail = (document.getElementById('hide-email-toggle') as HTMLInputElement).checked;
 
     if (!window._sbClient) {
-        statusEl.textContent = "Chưa kết nối được Supabase, không thể lưu.";
+        statusEl.textContent = "Not connected to Supabase, cannot save.";
         statusEl.className = 'save-status err';
         return;
     }
 
     (btn as HTMLInputElement).disabled = true;
-    btn.innerText = "ĐANG ĐỒNG BỘ...";
+    btn.innerText = "SYNCING...";
     statusEl.textContent = '';
     statusEl.className = 'save-status';
 
@@ -308,16 +308,16 @@ window.saveProfile = async function() {
     });
 
     if (error) {
-        statusEl.textContent = "Lỗi: " + error.message;
+        statusEl.textContent = "Error: " + error.message;
         statusEl.className = 'save-status err';
     } else {
-        statusEl.textContent = "Đã lưu hồ sơ thành công!";
+        statusEl.textContent = "Profile saved!";
         statusEl.className = 'save-status ok';
         profileDirty = false;
     }
 
     (btn as HTMLInputElement).disabled = false;
-    btn.innerText = "LƯU THAY ĐỔI";
+    btn.innerText = "SAVE CHANGES";
 };
 
 bootProfile();

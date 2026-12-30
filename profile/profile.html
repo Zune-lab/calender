@@ -1,11 +1,11 @@
 <!DOCTYPE html>
-<html lang="vi">
+<html lang="en">
 <head>
     <meta charset="UTF-8">
     <!-- Chưa biết theme thì chưa tải ảnh nền (xem core/default-bg.css); script đầu <body> gỡ cờ này -->
     <script>document.documentElement.classList.add('theme-boot')</script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <title>SGU - Hồ Sơ Của Bạn</title>
+    <title>SGU - Your Profile</title>
     <!-- Mở sẵn kết nối TLS tới Supabase song song với việc tải JS (tiết kiệm 1 vòng bắt tay mạng trước truy vấn đầu tiên) -->
     <link rel="preconnect" href="https://sbefenwjwqoloeyvelmq.supabase.co" crossorigin>
     <link rel="preload" href="../vendor/fonts/inter-vietnamese-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
@@ -36,28 +36,28 @@
 
     <div class="profile-topbar">
         <div class="topbar-left">
-            <button class="back-btn" data-action="back" title="Quay lại">
+            <button class="back-btn" data-action="back" title="Back">
                 <i class="fas fa-arrow-left"></i>
             </button>
             <div class="topbar-titles">
-                <h1>Hồ Sơ Của Bạn</h1>
-                <p id="user-email">Đang kiểm tra bảo mật...</p>
+                <h1>Your Profile</h1>
+                <p id="user-email">Checking security...</p>
             </div>
         </div>
         <div class="topbar-shortcuts">
-            <button class="shortcut-btn" data-href="../index.html" title="Về Dashboard" aria-label="Về Dashboard">
+            <button class="shortcut-btn" data-href="../index.html" title="Go to Dashboard" aria-label="Go to Dashboard">
                 <i class="fas fa-home"></i>
             </button>
-            <button class="shortcut-btn" data-href="../tkb/calendar.html" data-tab="timetable" title="Thời Khóa Biểu" aria-label="Thời Khóa Biểu">
+            <button class="shortcut-btn" data-href="../tkb/calendar.html" data-tab="timetable" title="Timetable" aria-label="Timetable">
                 <i class="fas fa-calendar-alt"></i>
             </button>
-            <button class="shortcut-btn" data-href="../tkb/calendar.html" data-tab="exams" title="Lịch Thi" aria-label="Lịch Thi">
+            <button class="shortcut-btn" data-href="../tkb/calendar.html" data-tab="exams" title="Exams" aria-label="Exams">
                 <i class="fas fa-file-signature"></i>
             </button>
-            <button class="shortcut-btn" data-href="../tkb/calendar.html" data-tab="planner" title="Kế Hoạch Ngày" aria-label="Kế Hoạch Ngày">
+            <button class="shortcut-btn" data-href="../tkb/calendar.html" data-tab="planner" title="Daily Planner" aria-label="Daily Planner">
                 <i class="fas fa-tasks"></i>
             </button>
-            <button class="shortcut-btn" data-href="../tkb/calendar.html" data-tab="settings" title="Cài Đặt" aria-label="Cài Đặt">
+            <button class="shortcut-btn" data-href="../tkb/calendar.html" data-tab="settings" title="Settings" aria-label="Settings">
                 <i class="fas fa-cog"></i>
             </button>
         </div>
@@ -66,57 +66,57 @@
     <div class="profile-shell bento-grid">
 
         <div class="profile-card bento-avatar">
-            <div class="card-label"><i class="fas fa-image"></i> ẢNH ĐẠI DIỆN</div>
+            <div class="card-label"><i class="fas fa-image"></i> PROFILE PICTURE</div>
             <div class="avatar-preview" id="avatar-container">
                 <i class="fas fa-user-astronaut"></i>
             </div>
             <h2 class="avatar-name" id="avatar-name-preview">—</h2>
             <p class="avatar-sub" id="avatar-email-preview"></p>
             <div>
-                <p class="hint">Ảnh hiện ở góc Dashboard và Workspace. Nhớ bấm “Lưu thay đổi” để áp dụng.</p>
+                <p class="hint">Shown in the corner of the Dashboard and Workspace. Press “Save changes” to apply.</p>
                 <div class="avatar-btn-row">
                     <input type="file" id="file-input" accept="image/png, image/jpeg, image/webp" hidden>
-                    <label class="btn-pill" for="file-input"><i class="fas fa-camera"></i> Đổi ảnh</label>
-                    <button class="btn-pill danger" id="remove-avatar-btn" style="display:none;"><i class="fas fa-trash"></i> Xóa ảnh</button>
+                    <label class="btn-pill" for="file-input"><i class="fas fa-camera"></i> Change photo</label>
+                    <button class="btn-pill danger" id="remove-avatar-btn" style="display:none;"><i class="fas fa-trash"></i> Remove photo</button>
                 </div>
             </div>
-            <!-- Đăng xuất: dồn xuống đáy thẻ (margin-top:auto) nên luôn thẳng hàng với hàng "Lưu" bên phải -->
+            <!-- Log out: dồn xuống đáy thẻ (margin-top:auto) nên luôn thẳng hàng với hàng "Lưu" bên phải -->
             <div class="account-actions">
-                <button class="btn-pill danger btn-logout" data-action="logout"><i class="fas fa-power-off"></i> Đăng xuất</button>
+                <button class="btn-pill danger btn-logout" data-action="logout"><i class="fas fa-power-off"></i> Log out</button>
             </div>
         </div>
 
         <div class="profile-card bento-info">
             <div class="info-fields">
-            <div class="card-label"><i class="fas fa-id-card"></i> THÔNG TIN CƠ BẢN</div>
+            <div class="card-label"><i class="fas fa-id-card"></i> BASIC INFORMATION</div>
 
             <div class="form-group">
-                <label>Tên hiển thị</label>
-                <input type="text" id="display-name" placeholder="Ví dụ: Nguyễn Văn A" autocomplete="off">
+                <label>Display name</label>
+                <input type="text" id="display-name" placeholder="Example: Nguyen Van A" autocomplete="off">
             </div>
 
             <div class="form-group">
-                <label>Email đăng nhập</label>
+                <label>Login email</label>
                 <div class="readonly-field">
                     <span id="user-email-2">—</span>
-                    <span class="badge-small">Không thể đổi</span>
+                    <span class="badge-small">Cannot be changed</span>
                 </div>
             </div>
 
-            <!-- Kéo "Ngày tham gia" lên nằm đúng thứ tự tự nhiên (bỏ margin-top:auto đẩy xuống đáy cũ) -->
+            <!-- Kéo "Joined" lên nằm đúng thứ tự tự nhiên (bỏ margin-top:auto đẩy xuống đáy cũ) -->
             <div class="form-group">
-                <label>Ngày tham gia</label>
+                <label>Joined</label>
                 <div class="readonly-field">
                     <span id="user-joined">—</span>
                 </div>
             </div>
 
             <div class="form-divider"></div>
-            <div class="card-label card-label-sub"><i class="fas fa-eye-slash"></i> QUYỀN RIÊNG TƯ</div>
+            <div class="card-label card-label-sub"><i class="fas fa-eye-slash"></i> PRIVACY</div>
             <div class="toggle-inner-box">
                 <div class="toggle-copy">
-                    <h4>Ẩn Email công khai</h4>
-                    <p>Khi bật, hệ thống sẽ hiện "Người dùng SGU" thay vì Email thật.</p>
+                    <h4>Hide email from others</h4>
+                    <p>When on, "SGU User" is shown instead of your email.</p>
                 </div>
                 <label class="switch">
                     <input type="checkbox" id="hide-email-toggle">
@@ -125,12 +125,12 @@
             </div>
             </div>
 
-            <!-- Nút Lưu dời vào ngay dưới "Ngày tham gia" thay vì 1 thẻ full-width riêng ở cuối lưới.
+            <!-- Nút Lưu dời vào ngay dưới "Joined" thay vì 1 thẻ full-width riêng ở cuối lưới.
                  Bọc riêng .info-fields ở trên để trên mobile có thể tách .bento-info ra (display:contents)
                  và xếp lại thứ tự: info-fields -> info-save-row (xem media query). -->
             <div class="info-save-row">
                 <span class="save-status" id="save-status"></span>
-                <button class="save-btn" id="save-btn">LƯU THAY ĐỔI</button>
+                <button class="save-btn" id="save-btn">SAVE CHANGES</button>
             </div>
         </div>
 

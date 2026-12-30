@@ -77,7 +77,7 @@ const GRID_LONG_BREAKS = GRID_GAPS.filter(g => g.long);  // nghỉ trưa (11:30�
 const fmtClock = fmtMinutesHM; // shared.ts
 
 function baseSubjectName(sub: Subject) {
-    return baseSubjectLabel(sub.name) || 'Môn Ẩn';
+    return baseSubjectLabel(sub.name) || 'Hidden subject';
 }
 // (khoá gộp môn viết thường dùng baseSubjectKey() ở shared.ts — cùng quy tắc với trang TKB)
 
@@ -154,14 +154,14 @@ export function blockForSession(sub: Subject, week: number, day: number) {
 //   khối buổi chiều khi nó CHƯA bắt đầu (đang trong buổi sáng / đang nghỉ trưa).
 export function heroBreakChips(block: HeroBlock, dayBlocks: HeroBlock[], status: string) {
     if (status === 'future') return []; // chip ra chơi chỉ có nghĩa trong ngày hôm nay
-    const chips = block.breaks.map((b: MinRange) => ({ label: 'Ra chơi', icon: 'fa-mug-hot', startMin: b.startMin, endMin: b.endMin }));
+    const chips = block.breaks.map((b: MinRange) => ({ label: 'Break', icon: 'fa-mug-hot', startMin: b.startMin, endMin: b.endMin }));
     GRID_LONG_BREAKS.forEach(lunch => {
         const hasBefore = dayBlocks.some((x: HeroBlock) => x.endMin === lunch.startMin);
         const hasAfter = dayBlocks.some((x: HeroBlock) => x.startMin === lunch.endMin);
         if (!hasBefore || !hasAfter) return;
         const onMorning = block.endMin === lunch.startMin;
         const onAfternoon = block.startMin === lunch.endMin && status === 'today';
-        if (onMorning || onAfternoon) chips.push({ label: 'Nghỉ trưa', icon: 'fa-utensils', startMin: lunch.startMin, endMin: lunch.endMin });
+        if (onMorning || onAfternoon) chips.push({ label: 'Lunch', icon: 'fa-utensils', startMin: lunch.startMin, endMin: lunch.endMin });
     });
     return chips.sort((a: BreakChip, b: BreakChip) => a.startMin - b.startMin);
 }
@@ -191,11 +191,11 @@ export function paintHeroBreaks(d: Date) {
             icon.className = 'fas ' + (c.icon || 'fa-mug-hot');
             const name = document.createElement('span');
             name.className = 'hb-name';
-            name.textContent = now ? (c.label === 'Ra chơi' ? 'Đang ra chơi' : 'Đang nghỉ trưa') : c.label;
+            name.textContent = now ? (c.label === 'Break' ? 'On break' : 'Lunch break') : c.label;
             const time = document.createElement('b');
             time.textContent = `${fmtClock(c.startMin)} – ${fmtClock(c.endMin)}`;
             const rel = document.createElement('em');
-            rel.textContent = now ? `còn ${fmtHeroDuration(c.endMin - cur)}` : `sau ${fmtHeroDuration(c.startMin - cur)}`;
+            rel.textContent = now ? `${fmtHeroDuration(c.endMin - cur)} left` : `in ${fmtHeroDuration(c.startMin - cur)}`;
             el.append(icon, name, time, rel);
             box.appendChild(el);
         });

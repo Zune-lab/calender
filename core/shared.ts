@@ -243,7 +243,7 @@ export function saveSubjectColor(subjectName: string, color: string) {
 // ---------------------------------------------------------
 // TÊN HIỂN THỊ CỦA USER — dùng chung cho index.ts (pill Dashboard) và calendar.js (pill TKB).
 // Trước đây calendar.js tự viết lại y hệt logic này bằng tay (if/else nội tuyến) thay vì gọi
-// hàm chung, nên rất dễ lệch nếu chỉ sửa 1 nơi. Ưu tiên: full_name đã đặt > "Người dùng SGU"
+// hàm chung, nên rất dễ lệch nếu chỉ sửa 1 nơi. Ưu tiên: full_name đã đặt > "SGU User"
 // (nếu bật hide_email) > email thật.
 // ---------------------------------------------------------
 export function resolveDisplayName(user: { email?: string } | null | undefined, meta: Record<string, any> | null | undefined) {
@@ -251,7 +251,7 @@ export function resolveDisplayName(user: { email?: string } | null | undefined, 
         return String(meta.full_name).trim();
     }
     if (meta && meta.hide_email) {
-        return "Người dùng SGU";
+        return "SGU User";
     }
     return user!.email!;
 }

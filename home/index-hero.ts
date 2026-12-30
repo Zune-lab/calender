@@ -44,9 +44,9 @@ let heroLastArgs: any = null;
 
 export function fmtHeroDuration(mins: number) {
     mins = Math.max(0, Math.ceil(mins));
-    if (mins < 60) return `${mins} phút`;
+    if (mins < 60) return `${mins} min`;
     const h = Math.floor(mins / 60), m = mins % 60;
-    return m ? `${h}g ${m}p` : `${h}g`;
+    return m ? `${h}h ${m}m` : `${h}h`;
 }
 
 // "07:00 -> 09:50" => "07:00 – 09:50" (không để mũi tên làm xuống dòng)
@@ -123,28 +123,28 @@ function classCountdownChip(status: string, range: any, d: any) {
     if (status === 'ongoing') {
         const left = range.endMin - cur;
         if (left <= 0) return null;
-        return { text: `Kết thúc sau ${fmtHeroDuration(left)}`, kind: 'live' };
+        return { text: `Ends in ${fmtHeroDuration(left)}`, kind: 'live' };
     }
     if (status === 'today') {
         const until = range.startMin - cur;
-        return until > 0 ? { text: `Bắt đầu sau ${fmtHeroDuration(until)}`, kind: until <= 15 ? 'soon' : '' } : null;
+        return until > 0 ? { text: `Starts in ${fmtHeroDuration(until)}`, kind: until <= 15 ? 'soon' : '' } : null;
     }
     return null;
 }
 
 // Nhãn ngày: HÔM NAY / NGÀY MAI / THỨ X (· TUẦN N nếu không phải tuần này)
 function heroDayLabel(sessionDay: number, curDay: number, status: string, sessionWeek: number, weekIndex: number) {
-    if (status === 'ongoing' || status === 'today') return 'HÔM NAY';
+    if (status === 'ongoing' || status === 'today') return 'TODAY';
     const dayName = dayLabelVN(sessionDay, true);
     const sameWeek = sessionWeek === weekIndex;
     const tomorrow = (sameWeek && sessionDay === curDay + 1) ||
                      (sessionWeek === weekIndex + 1 && curDay === 8 && sessionDay === 2);
-    if (tomorrow) return 'NGÀY MAI';
-    return sameWeek ? dayName : `${dayName} · TUẦN ${sessionWeek + 1}`;
+    if (tomorrow) return 'TOMORROW';
+    return sameWeek ? dayName : `${dayName} · WEEK ${sessionWeek + 1}`;
 }
 
 function renderExamDayHero(exam: Exam, now: Date) {
-    const rawName = (exam.subject_name || 'Môn thi').trim();
+    const rawName = (exam.subject_name || 'Exam subject').trim();
 
     // Tính còn bao nhiêu phút tới giờ thi để quyết định mức độ khẩn cấp hiển thị
     const examStart = examStartDate(exam); // null nếu không đọc được giờ thi
@@ -159,18 +159,18 @@ function renderExamDayHero(exam: Exam, now: Date) {
         const m = (examStart.getTime() - d.getTime()) / 60000;
         return m > 0 ? { text: `Thi sau ${fmtHeroDuration(m)}`, kind: m <= 30 ? 'soon' : '' } : null;
     };
-    setHeroTime(isPast ? 'ĐÃ THI XONG' : 'HÔM NAY', exam.exam_time || '', isPast ? null : examChipFor(now));
+    setHeroTime(isPast ? 'EXAM DONE' : 'TODAY', exam.exam_time || '', isPast ? null : examChipFor(now));
     if (!isPast && examStart) startHeroTick(examChipFor);
     byId('mini-tkb-room').innerText = exam.room || "N/A";
     byId('mini-tkb-gv').innerText = exam.course_code || "—";
     byId('val-bg-text').innerText = exam.course_code || "THI";
     byId('hero-status').innerText = isUrgent
-        ? `⚠ CÒN ${Math.ceil(minutesUntilExam)} PHÚT NỮA!`
-        : (isPast ? "ĐÃ THI XONG HÔM NAY" : "LỊCH THI HÔM NAY");
+        ? `⚠ ${Math.ceil(minutesUntilExam)} MINUTES LEFT!`
+        : (isPast ? "TODAY'S EXAM IS DONE" : "EXAM TODAY");
 
     // Nhãn "Giảng viên" vốn dùng cho lớp học thường -> đổi nhãn cho đúng ngữ cảnh thi
     const gvLabel = document.getElementById('mini-tkb-gv-label');
-    if (gvLabel) gvLabel.innerText = 'Mã MH:';
+    if (gvLabel) gvLabel.innerText = 'Code:';
 
     const finalColor = isUrgent ? '#ff1744' : '#FF3366';
     document.documentElement.style.setProperty('--accent', finalColor);
@@ -202,7 +202,7 @@ export function renderHero(now: Date, _ignoredWeekIndex: unknown, examsData: Exa
 
     // Reset nhãn về mặc định "Giảng viên:" trước, tránh dính chữ "Mã MH:" từ lần render lịch thi trước đó
     const gvLabelReset = document.getElementById('mini-tkb-gv-label');
-    if (gvLabelReset) gvLabelReset.innerText = 'Giảng viên:';
+    if (gvLabelReset) gvLabelReset.innerText = 'Lecturer:';
 
     // ƯU TIÊN HÀNG ĐẦU: nếu HÔM NAY có lịch thi, hiện ngay thông tin đó ở hero,
     // bất kể lịch học bình thường còn hay đã hết (thi quan trọng hơn lớp học thường)
@@ -215,10 +215,10 @@ export function renderHero(now: Date, _ignoredWeekIndex: unknown, examsData: Exa
 
     if (!dash.subjects.length) {
         setHeroSubjects([]);
-        byId('mini-tkb-name').innerText = "TRỐNG LỊCH HỌC";
-        byId('mini-tkb-time').innerText = "Click icon TKB bên phải để tải dữ liệu";
+        byId('mini-tkb-name').innerText = "NO CLASSES";
+        byId('mini-tkb-time').innerText = "Click the Timetable icon to load your data";
         byId('val-bg-text').innerText = "SGU";
-        byId('hero-status').innerText = "CHƯA CÓ DỮ LIỆU";
+        byId('hero-status').innerText = "NO DATA YET";
         
         // Màu accent khi chưa nhập TKB — ưu tiên màu người dùng tự chọn ở Cài Đặt,
         // nếu chưa có thì rơi về hash ổn định theo tài khoản (xem shared.ts)
@@ -284,26 +284,26 @@ export function renderHero(now: Date, _ignoredWeekIndex: unknown, examsData: Exa
         setHeroSubjects([]);
         if (weekIndex < 0) {
             // weekIndex = -1 nghĩa là semesterStartDate còn nằm trong TƯƠNG LAI -> kỳ CHƯA bắt đầu,
-            // không phải đã kết thúc. Tách nhánh riêng để không hiển thị nhầm "KỲ HỌC KẾT THÚC".
+            // không phải đã kết thúc. Tách nhánh riêng để không hiển thị nhầm "SEMESTER OVER".
             // diffDays được tính riêng trong initDashboard() nên KHÔNG tồn tại ở đây -> phải tự
             // tính lại từ (now, semesterStartDate) là 2 biến sẵn có trong phạm vi renderHero.
             const diffDaysLocal = calendarDayDiff(now, dash.semesterStartDate);
             const daysLeft = Math.abs(diffDaysLocal);
-            byId('mini-tkb-name').innerText = "KỲ HỌC CHƯA BẮT ĐẦU";
-            byId('mini-tkb-time').innerText = `Còn ${daysLeft} ngày nữa tới khai giảng`;
+            byId('mini-tkb-name').innerText = "SEMESTER NOT STARTED";
+            byId('mini-tkb-time').innerText = `${daysLeft} days until the semester starts`;
             byId('mini-tkb-room').innerText = "—";
             byId('mini-tkb-gv').innerText = "—";
             byId('val-bg-text').innerText = "SOON";
-            byId('hero-status').innerText = "SẮP KHAI GIẢNG";
+            byId('hero-status').innerText = "STARTING SOON";
         } else {
             // weekIndex >= 0 nhưng vẫn không tìm được buổi học nào trong toàn bộ chuỗi weeks
-            // -> đây mới là trường hợp thực sự đã học hết lịch (KỲ HỌC KẾT THÚC).
-            byId('mini-tkb-name').innerText = "KỲ HỌC KẾT THÚC";
-            byId('mini-tkb-time').innerText = "Lịch học chính thức đã hoàn thành!";
-            byId('mini-tkb-room').innerText = "Tại Gia";
-            byId('mini-tkb-gv').innerText = "Tự Ôn Tập";
+            // -> đây mới là trường hợp thực sự đã học hết lịch (SEMESTER OVER).
+            byId('mini-tkb-name').innerText = "SEMESTER OVER";
+            byId('mini-tkb-time').innerText = "All scheduled classes are done!";
+            byId('mini-tkb-room').innerText = "At home";
+            byId('mini-tkb-gv').innerText = "Self-study";
             byId('val-bg-text').innerText = "FINISH";
-            byId('hero-status').innerText = "CHÚC BẠN THI TỐT";
+            byId('hero-status').innerText = "GOOD LUCK ON EXAMS";
         }
 
         // Màu accent khi chưa/đã hết kỳ học — ưu tiên màu người dùng tự chọn ở Cài Đặt,
@@ -335,12 +335,12 @@ export function renderHero(now: Date, _ignoredWeekIndex: unknown, examsData: Exa
     byId('mini-tkb-gv').innerText = block.lecturer || "N/A";
     byId('val-bg-text').innerText = upcoming.course_code || "SGU";
     byId('hero-status').innerText =
-        status === 'ongoing' ? "ĐANG DIỄN RA" :
-        status === 'today' ? "SẮP DIỄN RA" : "LỚP TIẾP THEO";
+        status === 'ongoing' ? "IN PROGRESS" :
+        status === 'today' ? "COMING UP" : "NEXT CLASS";
 
     // Hiển thị "lớp kế tiếp" khi lớp hiện tại đang diễn ra, để dù hết tiết sớm vẫn biết tiết sau là gì
     if (status === 'ongoing' && nextAfter && nextLineEl && nextTextEl) {
-        const dayLabel = nextAfter.day === curDay ? "hôm nay" : dayLabelVN(nextAfter.day);
+        const dayLabel = nextAfter.day === curDay ? "today" : dayLabelVN(nextAfter.day);
         nextTextEl.innerText = `${nextAfter.block.name} • ${dayLabel}, ${nextAfter.block.hoursText}`;
         nextLineEl.style.display = 'flex';
     }
@@ -385,20 +385,20 @@ window.switchWidget = function(idx, btn) {
         });
 
         if (!merged.length) {
-            box.innerHTML = `<div class="empty-state"><i class="fas fa-calendar-check"></i> Không có việc/ghi chú nào sắp tới hạn.</div>`;
+            box.innerHTML = `<div class="empty-state"><i class="fas fa-calendar-check"></i> No tasks or notes due soon.</div>`;
             return;
         }
 
         const todayStr = fmtLocalDate(new Date()); // ngày LOCAL (toISOString là UTC: 00:00–07:00 sáng ở VN còn ra "hôm qua")
         box.innerHTML = merged.slice(0, 5).map(item => {
             const daysUntil = daysBetweenDateStrings(todayStr, item.due_date);
-            const dueLabel = daysUntil < 0 ? `Trễ ${-daysUntil} ngày` : (daysUntil === 0 ? 'Hôm nay' : `Còn ${daysUntil} ngày`);
-            const typeLabel = item.type === 'task' ? 'Bài tập' : 'Ghi chú';
+            const dueLabel = daysUntil < 0 ? `${-daysUntil} days overdue` : (daysUntil === 0 ? 'Today' : `${daysUntil} days left`);
+            const typeLabel = item.type === 'task' ? 'Task' : 'Note';
             const dotColor = getPriorityInfo(item.priority).color;
             return `
             <div class="list-item" data-tab="timetable">
                 <div class="list-icon" style="color:${dotColor};"><i class="fas fa-circle" style="font-size:8px;"></i></div>
-                <div class="list-text"><h4>${item.content ? escapeHtml(item.content) : "Trống"}</h4><p>${typeLabel} · ${dueLabel}</p></div>
+                <div class="list-text"><h4>${item.content ? escapeHtml(item.content) : "Empty"}</h4><p>${typeLabel} · ${dueLabel}</p></div>
             </div>`;
         }).join('');
         return;
@@ -414,8 +414,8 @@ window.switchWidget = function(idx, btn) {
 
     if (!data.length) {
         const emptyMsg = !heroSubjectIds.length
-            ? "Không có môn học cụ thể đang hiển thị."
-            : (idx === 0 ? "Xong hết bài tập môn này!" : "Chưa có ghi chú nào cho môn này.");
+            ? "No subject is currently shown."
+            : (idx === 0 ? "All tasks for this subject are done!" : "No notes for this subject yet.");
         box.innerHTML = `<div class="empty-state"><i class="fas ${idx === 0 ? 'fa-check-circle' : 'fa-sticky-note'}"></i> ${emptyMsg}</div>`;
         return;
     }
@@ -423,7 +423,7 @@ window.switchWidget = function(idx, btn) {
     box.innerHTML = data.slice(0, 3).map(item => `
         <div class="list-item" data-tab="timetable">
             <div class="list-icon" style="color: var(--accent);"><i class="fas ${icon}"></i></div>
-            <div class="list-text"><h4>${item.content ? escapeHtml(item.content) : "Trống"}</h4><p>Click mở Workspace</p></div>
+            <div class="list-text"><h4>${item.content ? escapeHtml(item.content) : "Empty"}</h4><p>Click to open Workspace</p></div>
         </div>
     `).join('');
 };

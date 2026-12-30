@@ -16,7 +16,7 @@ window.goToTab = function(tabName) {
 window.logout = async () => {
     try {
         await signOutAndClear(dash.client);
-    } catch (e: any) { console.warn('[Dashboard] Đăng xuất gặp lỗi (vẫn chuyển trang):', e && e.message); }
+    } catch (e: any) { console.warn('[Dashboard] Logout failed (still redirecting):', e && e.message); }
     navigateWithFade(appUrl('calendar'));
 };
 

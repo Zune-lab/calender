@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="vi">
+<html lang="en">
 <head>
     <meta charset="UTF-8">
     <!-- Chưa biết theme thì chưa tải ảnh nền (xem core/default-bg.css); script đầu <body> gỡ cờ này -->
@@ -67,20 +67,20 @@
                 <div class="hero-top-row">
                     <div class="badge-status">
                         <span class="dot"></span>
-                        <span id="hero-status">ĐANG KHỞI ĐỘNG...</span>
+                        <span id="hero-status">STARTING...</span>
                     </div>
                     <!-- Chip giờ ra chơi / nghỉ trưa: nằm CÙNG HÀNG với badge trạng thái (còn thừa chỗ ngang)
                          để không làm dòng giờ bị xuống hàng và đẩy các khối bên dưới xuống. -->
                     <div class="hero-breaks" id="hero-breaks"></div>
                 </div>
-                <h1 id="mini-tkb-name">ĐANG TẢI</h1>
-                <p id="mini-tkb-time">Vui lòng đợi đồng bộ dữ liệu hệ thống</p>
+                <h1 id="mini-tkb-name">LOADING</h1>
+                <p id="mini-tkb-time">Syncing your data, please wait</p>
                 <div class="tkb-details">
-                    <span><i class="fas fa-map-marker-alt"></i> Phòng: <b id="mini-tkb-room">---</b></span>
-                    <span><i class="fas fa-user-tie"></i> <span id="mini-tkb-gv-label">Giảng viên:</span> <b id="mini-tkb-gv">---</b></span>
+                    <span><i class="fas fa-map-marker-alt"></i> Room: <b id="mini-tkb-room">---</b></span>
+                    <span><i class="fas fa-user-tie"></i> <span id="mini-tkb-gv-label">Lecturer:</span> <b id="mini-tkb-gv">---</b></span>
                 </div>
                 <div class="tkb-next-line" id="tkb-next-line" style="display:none;">
-                    <i class="fas fa-forward"></i> Tiếp theo: <b id="tkb-next-text">—</b>
+                    <i class="fas fa-forward"></i> Next: <b id="tkb-next-text">—</b>
                 </div>
             </div>
             <div class="bg-text" id="val-bg-text">SGU</div>
@@ -90,34 +90,34 @@
             <div class="widget-box">
                 <div class="widget-header">
                     <div class="widget-tabs">
-                        <button class="active" data-widget="0">BÀI TẬP</button>
-                        <button data-widget="1">GHI CHÚ</button>
-                        <button data-widget="2">SẮP TỚI HẠN</button>
+                        <button class="active" data-widget="0">TASKS</button>
+                        <button data-widget="1">NOTES</button>
+                        <button data-widget="2">DUE SOON</button>
                     </div>
                 </div>
                 <div class="widget-body" id="widget-dynamic-content">
-                    <div class="empty-state"><i class="fas fa-spinner fa-spin"></i> Đang tải dữ liệu...</div>
+                    <div class="empty-state"><i class="fas fa-spinner fa-spin"></i> Loading data...</div>
                 </div>
             </div>
 
             <div class="widget-box">
                 <div class="widget-header">
                     <div class="widget-tabs">
-                        <button class="active">THỐNG KÊ DỮ LIỆU</button>
+                        <button class="active">STATISTICS</button>
                     </div>
                 </div>
                 <div class="widget-body stat-body stat-grid">
                     <div class="stat-tile">
                         <h2 id="stat-total-subs">0</h2>
-                        <p>MÔN HỌC</p>
+                        <p>SUBJECTS</p>
                     </div>
                     <div class="stat-tile">
                         <h2 id="stat-tkb-count">0</h2>
-                        <p>BUỔI HỌC TUẦN NÀY</p>
+                        <p>CLASSES THIS WEEK</p>
                     </div>
                     <div class="stat-tile">
                         <h2 id="stat-exam-count">0</h2>
-                        <p>MÔN THI</p>
+                        <p>EXAMS</p>
                     </div>
                 </div>
             </div>
@@ -129,41 +129,41 @@
         <div class="top-right-profile">
     <div class="profile-avatar"><i class="fas fa-user-graduate"></i></div>
     <div class="profile-info">
-        <span>Đang đăng nhập:</span>
-        <b id="user-email-display">Đang tải...</b>
+        <span>Signed in as:</span>
+        <b id="user-email-display">Loading...</b>
     </div>
 </div>
 
         <div class="right-icons-container">
             <div class="icon-btn-group">
-                <div class="icon-btn" data-tab="timetable" title="Vào Thời Khóa Biểu" role="button" tabindex="0" aria-label="Vào Thời Khóa Biểu">
+                <div class="icon-btn" data-tab="timetable" title="Open Timetable" role="button" tabindex="0" aria-label="Open Timetable">
                     <i class="fas fa-calendar-alt"></i>
                 </div>
-                <span class="icon-label">Lịch</span>
+                <span class="icon-label">Timetable</span>
             </div>
             <div class="icon-btn-group">
-                <div class="icon-btn" data-tab="exams" title="Vào Lịch Thi" role="button" tabindex="0" aria-label="Vào Lịch Thi">
+                <div class="icon-btn" data-tab="exams" title="Open Exams" role="button" tabindex="0" aria-label="Open Exams">
                     <i class="fas fa-file-signature"></i>
                 </div>
-                <span class="icon-label">Lịch thi</span>
+                <span class="icon-label">Exams</span>
             </div>
             <div class="icon-btn-group">
-                <div class="icon-btn" data-tab="planner" title="Vào Kế Hoạch Ngày" role="button" tabindex="0" aria-label="Vào Kế Hoạch Ngày">
+                <div class="icon-btn" data-tab="planner" title="Open Daily Planner" role="button" tabindex="0" aria-label="Open Daily Planner">
                     <i class="fas fa-stopwatch"></i>
                 </div>
-                <span class="icon-label">Kế hoạch</span>
+                <span class="icon-label">Planner</span>
             </div>
             <div class="icon-btn-group">
-                <div class="icon-btn" data-tab="settings" title="Cài Đặt Hệ Thống" role="button" tabindex="0" aria-label="Cài Đặt Hệ Thống">
+                <div class="icon-btn" data-tab="settings" title="System Settings" role="button" tabindex="0" aria-label="System Settings">
                     <i class="fas fa-cog"></i>
                 </div>
-                <span class="icon-label">Cài đặt</span>
+                <span class="icon-label">Settings</span>
             </div>
             <div class="icon-btn-group">
-                <div class="icon-btn logout-btn" data-action="logout" title="Đăng xuất" role="button" tabindex="0" aria-label="Đăng xuất">
+                <div class="icon-btn logout-btn" data-action="logout" title="Log out" role="button" tabindex="0" aria-label="Log out">
                     <i class="fas fa-power-off"></i>
                 </div>
-                <span class="icon-label">Thoát</span>
+                <span class="icon-label">Log out</span>
             </div>
         </div>
 
