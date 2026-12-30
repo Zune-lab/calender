@@ -45,8 +45,7 @@ function apply(node: Node) {
 
 function start() {
     document.querySelectorAll<HTMLElement>('[data-lang]').forEach((btn) => {
-        if (btn.dataset.lang === 'toggle') btn.textContent = lang === 'vi' ? 'EN' : 'VI';
-        else btn.setAttribute('aria-pressed', String(btn.dataset.lang === lang));
+        if (btn.dataset.lang !== 'toggle') btn.setAttribute('aria-pressed', String(btn.dataset.lang === lang));
         if (btn.dataset.lang === lang) btn.style.fontWeight = '800';
         btn.addEventListener('click', () => {
             try { localStorage.setItem(KEY, btn.dataset.lang === 'toggle' ? (lang === 'vi' ? 'en' : 'vi') : btn.dataset.lang!); } catch (e) { return; }
