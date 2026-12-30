@@ -39,12 +39,12 @@ const PERSONALIZATION_COLOR_PRESETS = [
     { name: 'LỤC', color: '#38ef7d', soft: 'rgba(56,239,125,0.45)' }
 ];
 
-// Vẽ dãy nút preset vào 1 container; onClickFn là tên hàm global được gọi khi bấm (trước đây 2 hàm chép y hệt).
+// Vẽ dãy nút preset vào 1 container; onClickFn là tên hành động trong calendar-8-events được gọi khi bấm (trước đây 2 hàm chép y hệt).
 function renderColorPresetButtons(containerId: string, onClickFn: any) {
     const container = document.getElementById(containerId);
     if (!container) return;
     container.innerHTML = PERSONALIZATION_COLOR_PRESETS.map(p =>
-        `<button class="neon-color-btn" onclick="${onClickFn}('${p.color}', this)" title="${p.name}" style="background: ${p.color}; --btn-color: ${p.color}; --btn-soft: ${p.soft};"></button>`
+        `<button class="neon-color-btn" data-on-click="${onClickFn}" data-arg="${p.color}" title="${p.name}" style="background: ${p.color}; --btn-color: ${p.color}; --btn-soft: ${p.soft};"></button>`
     ).join('');
 }
 export function renderNeonColorButtons() { renderColorPresetButtons('neon-color-presets', 'applyPresetColor'); }

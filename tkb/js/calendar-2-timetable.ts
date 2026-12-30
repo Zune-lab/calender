@@ -309,7 +309,7 @@ export function renderTimetable() {
                 const contentLength = rawName.length + (sub.room || '').length + (sub.lecturer || '').length;
 
                 tableHtml += `
-                    <td rowspan="${slot.duration}" class="subject-card-td ${contentLength > 45 ? 'large' : 'compact'}" ${customColorStyle} onclick="window.openModalById('${escapeHtml(sub.id)}')">
+                    <td rowspan="${slot.duration}" class="subject-card-td ${contentLength > 45 ? 'large' : 'compact'}" ${customColorStyle} data-on-click="openModalById" data-arg="${escapeHtml(sub.id)}">
                         <div class="card-title-area">
                             <h4 title="${escapeHtml(rawName)}">${escapeHtml(rawName)} <br><span class="course-code">${escapeHtml(sub.course_code || 'N/A')}</span></h4>
                         </div>

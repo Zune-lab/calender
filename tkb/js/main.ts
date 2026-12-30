@@ -17,3 +17,4 @@ import './calendar-5b-planner-overview';
 import './calendar-6-export-capture';
 import './calendar-7-planner-endcheck';
 import './calendar-7-wallpaper';
+import './calendar-8-events';

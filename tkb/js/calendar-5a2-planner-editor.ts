@@ -617,5 +617,3 @@ export async function deletePlannerEditorBlock() {
         loadPlannerBlocks();
     }
 }
-// HTML gọi qua ontoggle nên cần có trên window
-window.plannerFitEditor = plannerFitEditor;

@@ -27,7 +27,7 @@
 - [x] `profile/`
 - [x] `home/` (gói thành `home/main.js`; state dùng chung nằm trong object `dash`)
 - [x] `tkb/js/` (gói thành `tkb/js/main.js`)
-- [ ] Thay `onclick="..."` trong HTML bằng `addEventListener`
+- [x] Thay `onclick="..."` trong HTML bằng `addEventListener` (trang lịch: `data-on-*` + `tkb/js/calendar-8-events.ts`)
 - [ ] Bỏ cầu nối `Object.assign(window, ...)` và `core/bridge.d.ts` khi mọi trang đã là module
 - [ ] Cập nhật README và comment còn nói JS là script thường, dùng chung global scope
 

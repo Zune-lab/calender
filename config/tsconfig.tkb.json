@@ -22,6 +22,7 @@
     "../core/bridge.d.ts",
     "../core/index.ts",
     "../tkb/js/main.ts",
+    "../tkb/js/calendar-8-events.ts",
     "../tkb/js/calendar-0-state.ts",
     "../tkb/js/calendar-1-core.ts",
     "../tkb/js/calendar-1b-tabs-week.ts",

@@ -120,9 +120,9 @@ async function loadSubjectDetails(relatedSubjectIds: any) {
 
         const isDeleted = item.status === 'deleted';
         const actionBtn = isDeleted 
-            ? `<button class="action-btn restore" onclick="restoreDetail('${item.id}')" title="Khôi phục"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 109-9 9.75 9.75 0 00-6.74 2.74L3 8"></path><path d="M3 3v5h5"></path></svg></button>
-               <button class="action-btn delete" onclick="hardDeleteDetail('${item.id}')" title="Xóa vĩnh viễn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2"></path><line x1="10" y1="11" x2="10" y2="17"></line><line x1="14" y1="11" x2="14" y2="17"></line></svg></button>`
-            : `<button class="action-btn delete" onclick="deleteDetail('${item.id}')" title="Chuyển vào thùng rác"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2"></path></svg></button>`;
+            ? `<button class="action-btn restore" data-on-click="restoreDetail" data-arg="${item.id}" title="Khôi phục"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 109-9 9.75 9.75 0 00-6.74 2.74L3 8"></path><path d="M3 3v5h5"></path></svg></button>
+               <button class="action-btn delete" data-on-click="hardDeleteDetail" data-arg="${item.id}" title="Xóa vĩnh viễn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2"></path><line x1="10" y1="11" x2="10" y2="17"></line><line x1="14" y1="11" x2="14" y2="17"></line></svg></button>`
+            : `<button class="action-btn delete" data-on-click="deleteDetail" data-arg="${item.id}" title="Chuyển vào thùng rác"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2"></path></svg></button>`;
         const innerContent = `
             <div class="item-content"><span class="text">${priorityHtml}${escapeHtml(item.content)}</span>${dueHtml}${originHtml}</div>
             <div class="item-actions">${actionBtn}</div>
@@ -143,7 +143,7 @@ async function loadSubjectDetails(relatedSubjectIds: any) {
                     <div class="item-content"><span class="text">${priorityHtml}${escapeHtml(item.content)}</span>${dueHtml}${originHtml}</div>
                     <div class="item-actions" style="opacity: 1;">
                         ${actionBtn}
-                        <input type="checkbox" class="mac-checkbox" onchange="markTaskDone('${item.id}')">
+                        <input type="checkbox" class="mac-checkbox" data-on-change="markTaskDone" data-arg="${item.id}">
                     </div>`;
                 lists.tasksUp.appendChild(li); counts.tasksActive++;
             } else {
@@ -151,7 +151,7 @@ async function loadSubjectDetails(relatedSubjectIds: any) {
                     <div class="item-content"><span class="text" style="text-decoration: line-through; opacity: 0.5;">${priorityHtml}${escapeHtml(item.content)}</span>${dueHtml}${originHtml}</div>
                     <div class="item-actions" style="opacity: 1;">
                         ${actionBtn}
-                        <input type="checkbox" class="mac-checkbox" checked onchange="unmarkTask('${item.id}')">
+                        <input type="checkbox" class="mac-checkbox" checked data-on-change="unmarkTask" data-arg="${item.id}">
                     </div>`;
                 lists.tasksDone.appendChild(li); counts.tasksActive++;
             }

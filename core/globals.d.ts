@@ -1,6 +1,5 @@
 // Khai báo kiểu cho các biến/hàm toàn cục dùng qua nhiều file (chỉ dùng khi kiểm tra kiểu).
 interface Window {
-    plannerFitEditor: () => void;
     syncCaptureButton: () => void;
     measureImageStats?: (url: string, portion?: number) => Promise<{ r: number; g: number; b: number; luminance?: number } | null>;
 }
