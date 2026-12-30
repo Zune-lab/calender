@@ -23,7 +23,7 @@ export async function openModal(subject: Subject) {
     tkbState.currentSubjectId = subject.id; 
     byId('modal-subject-name').innerText = subject.name;
 
-    let dateRangeText = 'Chưa xác định';
+    let dateRangeText = 'Not set';
     if (subject.weeks && typeof tkbState.semesterStartDate !== 'undefined') {
         let startWeekIndex = -1; let endWeekIndex = -1;
         for (let i = 0; i < subject.weeks.length; i++) {
@@ -37,20 +37,20 @@ export async function openModal(subject: Subject) {
             subjectStartDate.setDate(tkbState.semesterStartDate.getDate() + (startWeekIndex * 7) + (subject.day - 2));
             const subjectEndDate = new Date(tkbState.semesterStartDate);
             subjectEndDate.setDate(tkbState.semesterStartDate.getDate() + (endWeekIndex * 7) + (subject.day - 2));
-            dateRangeText = `${fmtDMY(subjectStartDate)} đến ${fmtDMY(subjectEndDate)}`;
+            dateRangeText = `${fmtDMY(subjectStartDate)} to ${fmtDMY(subjectEndDate)}`;
         }
     }
 
     byId('modal-subject-meta').innerHTML = `
-        <div class="meta-badge"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"></path><line x1="7" y1="7" x2="7.01" y2="7"></line></svg> <strong>Mã HP:</strong> ${escapeHtml(subject.course_code || 'N/A')}</div>
-        <div class="meta-badge"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg> <strong>Nhóm:</strong> ${escapeHtml(subject.group_id || 'N/A')}</div>
-        <div class="meta-badge"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg> <strong>GV:</strong> ${escapeHtml(subject.lecturer || 'N/A')}</div>
-        <div class="meta-badge"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg> <strong>Giờ học:</strong> ${escapeHtml(subject.exact_time || 'N/A')}</div>
-        <div class="meta-badge" style="width: 100%;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg> <strong>Thời hạn:</strong> ${escapeHtml(dateRangeText)}</div>
-        <div class="meta-badge" style="width: 100%;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg> <strong>Phòng:</strong> ${escapeHtml(subject.room || 'N/A')}</div>
+        <div class="meta-badge"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"></path><line x1="7" y1="7" x2="7.01" y2="7"></line></svg> <strong>Course code:</strong> ${escapeHtml(subject.course_code || 'N/A')}</div>
+        <div class="meta-badge"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg> <strong>Group:</strong> ${escapeHtml(subject.group_id || 'N/A')}</div>
+        <div class="meta-badge"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg> <strong>Lecturer:</strong> ${escapeHtml(subject.lecturer || 'N/A')}</div>
+        <div class="meta-badge"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg> <strong>Class time:</strong> ${escapeHtml(subject.exact_time || 'N/A')}</div>
+        <div class="meta-badge" style="width: 100%;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg> <strong>Duration:</strong> ${escapeHtml(dateRangeText)}</div>
+        <div class="meta-badge" style="width: 100%;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg> <strong>Room:</strong> ${escapeHtml(subject.room || 'N/A')}</div>
     `;
 
-    byId('notes-list').innerHTML = '<li style="opacity: 0.4; justify-content: center; font-style: italic;">Đang đồng bộ...</li>';
+    byId('notes-list').innerHTML = '<li style="opacity: 0.4; justify-content: center; font-style: italic;">Syncing...</li>';
     byId('notes-trash').innerHTML = ''; byId('tasks-upcoming').innerHTML = ''; byId('tasks-done').innerHTML = ''; byId('tasks-trash').innerHTML = '';
     
     byId('subject-modal').classList.remove('hidden');
@@ -80,7 +80,7 @@ async function loadSubjectDetails(relatedSubjectIds: any) {
     if (error) {
         console.error(error);
         const box = document.getElementById('notes-list');
-        if (box) box.innerHTML = '<li style="opacity:.6; justify-content:center;">Không tải được dữ liệu. Đóng và mở lại để thử lại.</li>';
+        if (box) box.innerHTML = '<li style="opacity:.6; justify-content:center;">Could not load the data. Close and reopen to try again.</li>';
         return;
     }
 
@@ -105,7 +105,7 @@ async function loadSubjectDetails(relatedSubjectIds: any) {
         const originSub = tkbState.allLoadedSubjects.find(s => s.id === item.subject_id);
         // FIX: trước đây in thẳng "Thứ ${originSub.day}" -> lớp học Chủ Nhật (day = 8) bị hiện sai thành "Thứ 8".
         const originDayLabel = originSub ? dayLabelVN(originSub.day) : '';
-        let originHtml = originSub ? `<span class="origin-tag"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg> Ghi tại: ${escapeHtml(originDayLabel)}, ${escapeHtml(originSub.time_slot)}</span>` : '';
+        let originHtml = originSub ? `<span class="origin-tag"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg> Added in: ${escapeHtml(originDayLabel)}, ${escapeHtml(originSub.time_slot)}</span>` : '';
 
         // MỤC 3: chấm màu + nhãn ưu tiên, và badge Hạn (đỏ nếu đã quá hạn)
         const pInfo = getPriorityInfo(item.priority);
@@ -115,14 +115,14 @@ async function loadSubjectDetails(relatedSubjectIds: any) {
             const todayStr = fmtLocalDate(new Date());
             const isOverdue = item.due_date < todayStr && item.status === 'upcoming';
             const [, m, d] = item.due_date.split('-');
-            dueHtml = `<span class="due-date-badge${isOverdue ? ' overdue' : ''}">Hạn: ${d}/${m}${isOverdue ? ' (quá hạn)' : ''}</span>`;
+            dueHtml = `<span class="due-date-badge${isOverdue ? ' overdue' : ''}">Due: ${d}/${m}${isOverdue ? ' (overdue)' : ''}</span>`;
         }
 
         const isDeleted = item.status === 'deleted';
         const actionBtn = isDeleted 
-            ? `<button class="action-btn restore" data-on-click="restoreDetail" data-arg="${item.id}" title="Khôi phục"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 109-9 9.75 9.75 0 00-6.74 2.74L3 8"></path><path d="M3 3v5h5"></path></svg></button>
-               <button class="action-btn delete" data-on-click="hardDeleteDetail" data-arg="${item.id}" title="Xóa vĩnh viễn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2"></path><line x1="10" y1="11" x2="10" y2="17"></line><line x1="14" y1="11" x2="14" y2="17"></line></svg></button>`
-            : `<button class="action-btn delete" data-on-click="deleteDetail" data-arg="${item.id}" title="Chuyển vào thùng rác"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2"></path></svg></button>`;
+            ? `<button class="action-btn restore" data-on-click="restoreDetail" data-arg="${item.id}" title="Restore"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 109-9 9.75 9.75 0 00-6.74 2.74L3 8"></path><path d="M3 3v5h5"></path></svg></button>
+               <button class="action-btn delete" data-on-click="hardDeleteDetail" data-arg="${item.id}" title="Delete permanently"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2"></path><line x1="10" y1="11" x2="10" y2="17"></line><line x1="14" y1="11" x2="14" y2="17"></line></svg></button>`
+            : `<button class="action-btn delete" data-on-click="deleteDetail" data-arg="${item.id}" title="Move to trash"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2"></path></svg></button>`;
         const innerContent = `
             <div class="item-content"><span class="text">${priorityHtml}${escapeHtml(item.content)}</span>${dueHtml}${originHtml}</div>
             <div class="item-actions">${actionBtn}</div>
@@ -214,7 +214,7 @@ window.handleEnter = function(e, type) {
 window.emptyTrashBin = async function(btnElement, type) {
     if (btnElement.classList.contains('delete')) return; 
     
-    const isConfirmed = await showConfirm(`Bạn có chắc chắn muốn dọn sạch thùng rác ${type === 'note' ? 'ghi chú' : 'công việc'}? Hành động này không thể hoàn tác!`, 'Xác nhận dọn rác');
+    const isConfirmed = await showConfirm(`Empty the ${type === 'note' ? 'notes' : 'tasks'} trash? This cannot be undone!`, 'Empty trash');
     if (!isConfirmed) return;
 
     btnElement.classList.add('delete');
@@ -232,7 +232,7 @@ window.emptyTrashBin = async function(btnElement, type) {
             .eq('status', 'deleted');
         
         if (error) {
-            showAlert("Lỗi khi dọn thùng rác: " + error.message, "Lỗi kết nối");
+            showAlert("Could not empty the trash: " + error.message, "Connection error");
         } else {
             reloadCurrentModal();
         }
@@ -259,7 +259,7 @@ window.toggleTrash = function(wrapperId, btnId) {
 // Đổi trạng thái hàng loạt ghi chú/công việc của môn đang mở (dùng cho "xoá tất cả" và "khôi phục tất cả")
 async function bulkSetStatus(btnElement: HTMLButtonElement, type: Task['type'], { from, to, question, title, errorText, delay }: any) {
     if (btnElement.classList.contains('animating')) return;
-    const typeName = type === 'note' ? 'ghi chú' : 'công việc';
+    const typeName = type === 'note' ? 'notes' : 'tasks';
     if (!(await showConfirm(question(typeName), title))) return;
 
     btnElement.classList.add('animating');
@@ -274,20 +274,20 @@ async function bulkSetStatus(btnElement: HTMLButtonElement, type: Task['type'], 
             .eq('type', type)
             .eq('status', from);
 
-        if (error) showAlert(errorText + error.message, "Lỗi kết nối");
+        if (error) showAlert(errorText + error.message, "Connection error");
         btnElement.classList.remove('animating');
         reloadCurrentModal();
     }, delay);
 }
 
 window.clearAllActiveItems = (btnElement, type) => bulkSetStatus(btnElement, type, {
-    from: 'upcoming', to: 'deleted', delay: 1200, title: 'Xác nhận xóa', errorText: 'Lỗi khi dọn dẹp: ',
-    question: (name: string) => `Bạn có muốn chuyển TẤT CẢ ${name} đang hiển thị vào thùng rác không?`,
+    from: 'upcoming', to: 'deleted', delay: 1200, title: 'Confirm deletion', errorText: 'Cleanup failed: ',
+    question: (name: string) => `Move ALL shown ${name} to the trash?`,
 });
 
 window.restoreAllTrashItems = (btnElement, type) => bulkSetStatus(btnElement, type, {
-    from: 'deleted', to: 'upcoming', delay: 600, title: 'Khôi phục hàng loạt', errorText: 'Lỗi khi khôi phục: ',
-    question: (name: string) => `Bạn có muốn khôi phục TẤT CẢ ${name} từ thùng rác không?`,
+    from: 'deleted', to: 'upcoming', delay: 600, title: 'Restore all', errorText: 'Restore failed: ',
+    question: (name: string) => `Restore ALL ${name} from the trash?`,
 });
 
 // Đọc mức ưu tiên đang được chọn (nút .active) trong 1 bộ .priority-selector theo id container
@@ -331,7 +331,7 @@ window.addDetail = async function(type) {
     // cũ/WebView không hỗ trợ thuộc tính min trên input[type=date] -> vẫn có thể gõ tay/dán
     // ngày quá khứ vào. Ngày hạn không được sớm hơn hôm nay.
     if (dueDate && dueDate < fmtLocalDate(new Date())) {
-        showAlert("Hạn không được chọn ngày trong quá khứ.", "Ngày không hợp lệ");
+        showAlert("The due date cannot be in the past.", "Invalid date");
         return;
     }
 
@@ -359,7 +359,7 @@ window.addDetail = async function(type) {
         }
         reloadCurrentModal();
     } else {
-        showAlert("Lỗi khi thêm: " + error.message, "Lỗi kết nối");
+        showAlert("Could not add: " + error.message, "Connection error");
         console.error(error);
     }
 }
@@ -373,21 +373,21 @@ window.addDetail = async function(type) {
 // Cập nhật 1 dòng subject_details của user hiện tại rồi vẽ lại popup (5 hàm bên dưới trước đây chép nguyên khối này).
 async function updateDetailStatus(id: string, status: string, errPrefix: string) {
     const { error } = await sbClient.from('subject_details').update({ status }).eq('id', id).eq('user_id', currentUser.id);
-    if (error) { showAlert(`${errPrefix}: ${error.message}`, "Lỗi kết nối"); console.error(error); }
+    if (error) { showAlert(`${errPrefix}: ${error.message}`, "Connection error"); console.error(error); }
     else reloadCurrentModal();
 }
-window.deleteDetail = (id) => updateDetailStatus(id, 'deleted', "Lỗi khi xóa");
-window.restoreDetail = (id) => updateDetailStatus(id, 'upcoming', "Lỗi khôi phục");
-window.markTaskDone = (id) => updateDetailStatus(id, 'done', "Lỗi cập nhật task");
-window.unmarkTask = (id) => updateDetailStatus(id, 'upcoming', "Lỗi cập nhật task");
+window.deleteDetail = (id) => updateDetailStatus(id, 'deleted', "Delete failed");
+window.restoreDetail = (id) => updateDetailStatus(id, 'upcoming', "Restore failed");
+window.markTaskDone = (id) => updateDetailStatus(id, 'done', "Task update failed");
+window.unmarkTask = (id) => updateDetailStatus(id, 'upcoming', "Task update failed");
 
 window.hardDeleteDetail = async function(id) {
-    const isConfirmed = await showConfirm('Bạn có chắc chắn muốn xóa vĩnh viễn mục này không? Dữ liệu sẽ mất hoàn toàn và không thể khôi phục.', 'Cảnh báo xóa vĩnh viễn');
+    const isConfirmed = await showConfirm('Delete this item permanently? The data will be lost and cannot be restored.', 'Cảnh báo xóa vĩnh viễn');
     if (!isConfirmed) return;
     
     const { error } = await sbClient.from('subject_details').delete().eq('id', id).eq('user_id', currentUser.id);
     if (error) { 
-        showAlert("Lỗi khi xóa vĩnh viễn: " + error.message, "Lỗi kết nối"); 
+        showAlert("Permanent delete failed: " + error.message, "Connection error"); 
         console.error(error); 
     } else {
         reloadCurrentModal();

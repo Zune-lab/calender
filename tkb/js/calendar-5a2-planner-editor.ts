@@ -37,7 +37,7 @@ export async function plannerSaveExtra(refId: number | string, mins: number[] | 
         : await table.delete().eq('user_id', currentUser.id).eq('ref_id', refId);
     if (error) {
         console.error('[Planner] Lỗi lưu mốc nhắc thêm:', error.message);
-        if (typeof showAlert === 'function') showAlert('Chưa lưu được các mốc nhắc thêm.', 'Lỗi kết nối');
+        if (typeof showAlert === 'function') showAlert('Could not save the extra reminders.', 'Connection error');
     }
 }
 
@@ -92,7 +92,7 @@ export function openPlannerEditor(block: any, e?: MouseEvent) {
         // Giữ chỗ dòng tóm tắt ngay khi mở popup để không bị hiện trễ / giật khi chờ tải luật lặp
         const text = document.getElementById('planner-repeat-summary-text');
         if (repeatBox && changeBtn && text) {
-            text.textContent = '↻ Việc lặp…';
+            text.textContent = '↻ Repeating…';
             changeBtn.disabled = true;
             changeBtn.hidden = false;
             repeatBox.hidden = false;
@@ -314,7 +314,7 @@ function plannerApplySeriesRepeatUi(info: any) {
     if (old) old.remove();
     if (info.end_date) {
         const e = String(info.end_date);
-        sel.insertBefore(new Option(`Giữ nguyên (đến ${e.slice(8, 10)}/${e.slice(5, 7)})`, 'keep'), sel.firstChild);
+        sel.insertBefore(new Option(`Keep (until ${e.slice(8, 10)}/${e.slice(5, 7)})`, 'keep'), sel.firstChild);
         sel.value = 'keep';
     } else {
         sel.value = 'forever';
@@ -327,10 +327,10 @@ function plannerApplySeriesRepeatUi(info: any) {
 function plannerDescribeRepeat(info: any) {
     const rule = parseRepeatRule(info.repeat_rule);
     if (!rule) return '';
-    const names = ['', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
-    const what = (rule.mode === 'daily' || rule.weekdays.length === 7) ? 'Hằng ngày' : rule.weekdays.map(d => names[d]).join(', ');
+    const names = ['', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+    const what = (rule.mode === 'daily' || rule.weekdays.length === 7) ? 'Daily' : rule.weekdays.map(d => names[d]).join(', ');
     const e = info.end_date ? String(info.end_date) : '';
-    return `${what} · ${e ? 'đến ' + e.slice(8, 10) + '/' + e.slice(5, 7) : 'đến khi tôi đổi'}`;
+    return `${what} · ${e ? 'until ' + e.slice(8, 10) + '/' + e.slice(5, 7) : 'until I change it'}`;
 }
 
 // Đã đổi kiểu lặp thì ô "Áp dụng cho các lần lặp sau" vô nghĩa (chuỗi mới đã mang luôn phần sửa) -> ẩn cho gọn.
@@ -362,7 +362,7 @@ async function plannerReSeries(draft: any, newDate: string, fields: any, rep: an
     const newSeries = rep.rule ? plannerNewSeriesId() : null; // null = không lặp nữa: ô này thành việc đơn lẻ
     const fail = (err: any) => {
         console.error('[Planner] Lỗi đổi kiểu lặp:', err && err.message);
-        if (typeof showAlert === 'function') showAlert('Không đổi được kiểu lặp. Vui lòng thử lại.', 'Lỗi kết nối');
+        if (typeof showAlert === 'function') showAlert('Could not change the repeat rule. Please try again.', 'Connection error');
         return loadPlannerBlocks();
     };
     if (newSeries) {
@@ -465,7 +465,7 @@ export async function savePlannerEditor() {
             (dateInput as HTMLInputElement).value = safeDate;
             dateInput.classList.add('is-invalid');
             setTimeout(() => dateInput.classList.remove('is-invalid'), 900);
-            dateInput.title = 'Không thể chuyển việc về ngày đã qua';
+            dateInput.title = 'A task cannot be moved to a past day';
         }
         return;
     }
@@ -503,7 +503,7 @@ export async function savePlannerEditor() {
         const { error } = await plannerPlanUpdate(draft.id, updatePayload);
         if (error) {
             console.error('[Planner] Lỗi lưu việc:', error.message);
-            if (typeof showAlert === 'function') showAlert('Không lưu được việc này. Đang tải lại dữ liệu.', 'Lỗi kết nối');
+            if (typeof showAlert === 'function') showAlert('Could not save this task. Reloading data.', 'Connection error');
             loadPlannerBlocks();
             return;
         }
@@ -521,7 +521,7 @@ export async function savePlannerEditor() {
             });
             if (seriesErr) {
                 console.error('[Planner] Lỗi cập nhật các lần lặp sau:', seriesErr.message);
-                if (typeof showAlert === 'function') showAlert('Đã lưu việc này nhưng chưa cập nhật được các lần lặp sau.', 'Lỗi kết nối');
+                if (typeof showAlert === 'function') showAlert('Task saved, but later repeats were not updated.', 'Connection error');
             }
             loadPlannerBlocks();
         }
@@ -535,7 +535,7 @@ export async function savePlannerEditor() {
                 if (repErr) {
                     console.error('[Planner] Lỗi tạo việc lặp lại:', repErr.message);
                     if (!headErr) await sbClient.from('daily_plans').update({ series_id: null }).eq('id', draft.id).eq('user_id', currentUser.id);
-                    if (typeof showAlert === 'function') showAlert('Không tạo được việc lặp lại. Vui lòng thử lại.', 'Lỗi kết nối');
+                    if (typeof showAlert === 'function') showAlert('Could not create the repeating task. Please try again.', 'Connection error');
                     loadPlannerBlocks();
                     return;
                 }
@@ -554,7 +554,7 @@ export async function savePlannerEditor() {
             const { error: repErr } = await plannerInsertSeries(seriesId, newDate, repeatRule, repeatUntil, { title, start, end, color, priority, notify_lead_min, extra });
             if (repErr) {
                 console.error('[Planner] Lỗi tạo việc lặp lại:', repErr.message);
-                if (typeof showAlert === 'function') showAlert('Không tạo được việc lặp lại. Vui lòng thử lại.', 'Lỗi kết nối');
+                if (typeof showAlert === 'function') showAlert('Could not create the repeating task. Please try again.', 'Connection error');
                 return;
             }
             tkbState.plannerNeedScrollNow = false;
@@ -570,7 +570,7 @@ export async function savePlannerEditor() {
         if (!error && extra && extra.length) await plannerSaveExtra(data.id, extra);
         if (error) {
             console.error('[Planner] Lỗi tạo việc mới:', error.message);
-            if (typeof showAlert === 'function') showAlert('Không tạo được việc mới. Vui lòng thử lại.', 'Lỗi kết nối');
+            if (typeof showAlert === 'function') showAlert('Could not create the task. Please try again.', 'Connection error');
             return;
         }
         if (!tkbState.plannerBlocksByDate[newDate]) {
@@ -600,7 +600,7 @@ export async function deletePlannerEditorBlock() {
         const { error: seriesErr } = await sbClient.rpc('plan_series_stop', { p_series: seriesId, p_from: dateStr });
         if (seriesErr) {
             console.error('[Planner] Lỗi xóa chuỗi lặp:', seriesErr.message);
-            if (typeof showAlert === 'function') showAlert('Không xóa được các lần lặp. Đang tải lại dữ liệu.', 'Lỗi kết nối');
+            if (typeof showAlert === 'function') showAlert('Could not delete the repeats. Reloading data.', 'Connection error');
         }
         loadPlannerBlocks();
         return;
@@ -613,7 +613,7 @@ export async function deletePlannerEditorBlock() {
     const { error } = await plannerPlanDelete(id);
     if (error) {
         console.error('[Planner] Lỗi xóa việc:', error.message);
-        if (typeof showAlert === 'function') showAlert('Không xóa được việc này. Đang tải lại dữ liệu.', 'Lỗi kết nối');
+        if (typeof showAlert === 'function') showAlert('Could not delete this task. Reloading data.', 'Connection error');
         loadPlannerBlocks();
     }
 }
