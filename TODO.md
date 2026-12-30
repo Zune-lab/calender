@@ -42,9 +42,14 @@
 - [x] README, TODO, profile page
 - [x] Home page
 - [x] Timetable page: static HTML
-- [ ] Timetable page: text set by the scripts (messages, dialogs, buttons)
-- [ ] Shared text in `core/` (weekday names, priority labels, errors)
+- [x] Timetable page: text set by the scripts (messages, dialogs, buttons)
+- [x] Shared text in `core/` (weekday names, priority labels, errors)
 - [ ] Push notifications and server functions (`sw.js`, `supabase/`)
 - [ ] Mobile apps (`mobile/`)
 - [ ] Build and test messages
 - [ ] Code comments
+
+## Language switch (default: Vietnamese)
+- [x] Timetable page: Vietnamese / English buttons in Settings (`tkb/js/i18n.ts`, `i18n-vi.ts`)
+- [ ] Home and profile pages
+- [ ] Check both languages in the browser (login required)

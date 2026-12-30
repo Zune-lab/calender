@@ -27,7 +27,7 @@ export function getSavedAccentColor() {
 }
 
 export function setSavedAccentColor(hex: string) {
-    try { localStorage.setItem(STORAGE_KEYS.customAccent, hex); } catch (e: any) { console.warn('[Accent] Không lưu được màu (bộ nhớ đầy?):', e.message); }
+    try { localStorage.setItem(STORAGE_KEYS.customAccent, hex); } catch (e: any) { console.warn('[Accent] Could not save the color (storage full?):', e.message); }
 }
 
 export function clearSavedAccentColor() {

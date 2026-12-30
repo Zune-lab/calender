@@ -195,7 +195,7 @@ export function loadScriptOnce(url: string, globalName?: string) {
         const el = document.createElement('script');
         el.src = url;
         el.onload = () => resolve();
-        el.onerror = () => { delete _scriptLoadCache[url]; el.remove(); reject(new Error('Không tải được thư viện: ' + url)); };
+        el.onerror = () => { delete _scriptLoadCache[url]; el.remove(); reject(new Error('Could not load the library: ' + url)); };
         document.head.appendChild(el);
     });
     return _scriptLoadCache[url];
@@ -237,7 +237,7 @@ export function saveSubjectColor(subjectName: string, color: string) {
     const saved = getSavedSubjectColors();
     saved[subjectName] = color;
     try { localStorage.setItem(STORAGE_KEYS.subjectColors, JSON.stringify(saved)); }
-    catch (e: any) { console.warn('[SubjectColor] Không lưu được màu môn (bộ nhớ đầy?):', e.message); }
+    catch (e: any) { console.warn('[SubjectColor] Could not save the subject color (storage full?):', e.message); }
 }
 
 // ---------------------------------------------------------
@@ -300,7 +300,7 @@ export async function removePushSubscriptionFor(client: any) {
             await sub.unsubscribe();
         })();
         await Promise.race([work, new Promise((r) => setTimeout(r, 2500))]);
-    } catch (e: any) { console.warn('[Push] Không gỡ được subscription khi đăng xuất:', e.message); }
+    } catch (e: any) { console.warn('[Push] Could not remove the subscription on logout:', e.message); }
 }
 
 // Đăng xuất dùng chung cho Dashboard / TKB / Hồ sơ (trước đây mỗi trang tự viết 1 bản, thứ tự hơi khác nhau):
@@ -504,13 +504,13 @@ export function showOfflineBadge() {
         document.body.appendChild(_offlineBadgeEl);
     }
     _offlineBadgeEl.classList.remove('online');
-    _offlineBadgeEl.textContent = '⚠ Đang offline — xem dữ liệu đã lưu (chỉ đọc)';
+    _offlineBadgeEl.textContent = '⚠ Offline: showing saved data (read only)';
 }
 window.addEventListener('offline', () => { if (OfflineStore.getUser()) showOfflineBadge(); });
 window.addEventListener('online', () => {
     if (!_offlineBadgeEl) return;
     _offlineBadgeEl.classList.add('online');
-    _offlineBadgeEl.textContent = '✓ Đã có mạng — bấm để tải dữ liệu mới';
+    _offlineBadgeEl.textContent = '✓ Back online: click to load new data';
 });
 
 // Đọc dữ liệu có dự phòng offline. queryFn trả {data, error} như supabase. Thành công -> lưu bản sao; lỗi mạng -> trả bản đã lưu.
@@ -580,9 +580,9 @@ export function sguPeriodEndMin(p: number) { return SGU_PERIOD_TIMES[p] ? _hmToM
 // ở index.ts lẫn calendar-4). Edge Function (Deno) không import được file này nên bản của nó
 // (supabase/functions/wallpaper/index.ts) phải sửa tay khi đổi màu ở đây.
 export const PRIORITY_LEVELS = {
-    high:   { label: 'Quan trọng',           color: '#ff4d4f', leadDays: 7, order: 0 },
-    normal: { label: 'Bình thường',          color: '#ffb020', leadDays: 5, order: 1 },
-    low:    { label: 'Không quan trọng lắm', color: '#8b96a5', leadDays: 3, order: 2 }
+    high:   { label: 'Important',           color: '#ff4d4f', leadDays: 7, order: 0 },
+    normal: { label: 'Normal',          color: '#ffb020', leadDays: 5, order: 1 },
+    low:    { label: 'Low priority', color: '#8b96a5', leadDays: 3, order: 2 }
 };
 export function getPriorityInfo(key: string | null | undefined) { return PRIORITY_LEVELS[key as keyof typeof PRIORITY_LEVELS] || PRIORITY_LEVELS.normal; }
 
@@ -606,7 +606,7 @@ export function buildSubjectColorMap(subjects: Subject[] | null | undefined) {
 // ---------------------------------------------------------
 // day theo quy ước của app: 2..7 = Thứ 2..Thứ 7, 8 = Chủ Nhật.
 export function dayLabelVN(day: number, upper?: boolean) {
-    const t = day === 8 ? 'Chủ Nhật' : 'Thứ ' + day;
+    const t = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'][day - 2];
     return upper ? t.toUpperCase() : t;
 }
 export function pad2(n: number | string) { return String(n).padStart(2, '0'); }
@@ -666,7 +666,7 @@ export const APP_ROOT_URL = (APP_SCRIPT && APP_SCRIPT.src) ? new URL('../', APP_
 export function registerAppServiceWorker() {
     if (!('serviceWorker' in navigator)) return Promise.resolve(null);
     return navigator.serviceWorker.register(APP_ROOT_URL + 'sw.js').catch((err) => {
-        console.warn('[PWA] Không đăng ký được Service Worker:', err && err.message);
+        console.warn('[PWA] Could not register the Service Worker:', err && err.message);
         return null;
     });
 }
@@ -716,31 +716,31 @@ export function authErrorVN(err: { message?: string; code?: string; status?: num
     const code = String((err && err.code) || '');
     const status = err && err.status;
     if (/email not confirmed|email_not_confirmed/i.test(m + ' ' + code)) {
-        return 'Email chưa được xác nhận. Hãy bấm link xác nhận trong hộp thư (kể cả mục Spam).';
+        return 'Email not confirmed. Click the confirmation link in your inbox (check Spam too).';
     }
     if (/over_email_send_rate_limit|email rate limit/i.test(m + ' ' + code)) {
-        return 'Đã tới giới hạn gửi email xác nhận của hệ thống. Đừng bấm lại liên tục, hãy thử lại sau khoảng 1 giờ.';
+        return 'The confirmation email limit has been reached. Please do not retry repeatedly; try again in about an hour.';
     }
     if (status === 429 || /rate.?limit|too many|over_(email_send|request)_rate_limit/i.test(m + ' ' + code)) {
-        return 'Hệ thống đang giới hạn số lần gửi email/đăng ký trong thời gian ngắn. Vui lòng đợi vài phút rồi thử lại.';
+        return 'Too many sign-up or email attempts. Please wait a few minutes and try again.';
     }
     if (/not authorized/i.test(m)) {
-        return 'Máy chủ chưa được phép gửi email xác nhận tới địa chỉ này (đang dùng dịch vụ email mặc định chỉ gửi cho quản trị viên). Chủ dự án cần cấu hình SMTP riêng trong Supabase.';
+        return 'The server is not allowed to email this address (the default email service only sends to administrators). The project owner needs to set up custom SMTP in Supabase.';
     }
     if (/signups? (are )?(not allowed|disabled)|signup_disabled/i.test(m + ' ' + code)) {
-        return 'Hiện đang tắt đăng ký tài khoản mới. Liên hệ quản trị viên.';
+        return 'New sign-ups are currently disabled. Contact the administrator.';
     }
     if (/already (been )?registered|user_already_exists|email_exists/i.test(m + ' ' + code)) {
-        return 'Email này đã được đăng ký. Hãy chuyển sang tab Đăng Nhập.';
+        return 'This email is already registered. Switch to the Log In tab.';
     }
     if (/database error saving new user/i.test(m)) {
-        return 'Máy chủ không tạo được tài khoản (lỗi cơ sở dữ liệu khi lưu người dùng mới). Chủ dự án cần kiểm tra trigger/bảng trên Supabase.';
+        return 'The server could not create the account (database error while saving the new user). The project owner should check the triggers and tables in Supabase.';
     }
     if (/weak.?password|password.*(at least|should|too short|characters)/i.test(m + ' ' + code)) {
-        return 'Mật khẩu chưa đủ mạnh hoặc quá ngắn (cần ít nhất 6 ký tự). Hãy chọn mật khẩu dài hơn.';
+        return 'The password is too weak or short (at least 6 characters). Please choose a longer one.';
     }
     if (/invalid.*email|email.*invalid|unable to validate email|validation_failed/i.test(m + ' ' + code)) {
-        return 'Địa chỉ email không hợp lệ.';
+        return 'Invalid email address.';
     }
     return m;
 }
@@ -754,6 +754,6 @@ export function signUpEmailAlreadyExists(result: any) {
 // Lấy phần tử bắt buộc phải có trong trang: thiếu thì báo đúng id thay vì lỗi "null" khó lần
 export function byId(id: string) {
     const el = document.getElementById(id);
-    if (!el) throw new Error('Thiếu phần tử #' + id);
+    if (!el) throw new Error('Missing element #' + id);
     return el;
 }

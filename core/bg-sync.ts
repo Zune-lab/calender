@@ -196,7 +196,7 @@ import { STORAGE_KEYS, lsGet, lsSet, lsRemove, isSafeImageSrc } from './shared';
     // Ném lỗi ra ngoài nếu bộ nhớ đầy để nơi gọi tự hiện thông báo phù hợp với ngữ cảnh trang đó.
     window.setCustomBackground = function (urlOrDataUri) {
         // Ném lỗi nếu bộ nhớ đầy / bị chặn -> nơi gọi bắt và báo người dùng (lsSet trả false thay vì ném)
-        if (!lsSet(BG_KEY, urlOrDataUri)) throw new Error('Không lưu được ảnh nền vào bộ nhớ trình duyệt');
+        if (!lsSet(BG_KEY, urlOrDataUri)) throw new Error('Could not save the background to browser storage');
         return loadAndNotify(urlOrDataUri);
     };
 
@@ -236,27 +236,27 @@ import { STORAGE_KEYS, lsGet, lsSet, lsRemove, isSafeImageSrc } from './shared';
             if (!file) return;
 
             if (file.type && !file.type.startsWith('image/')) {
-                notify("File này không phải ảnh. Hãy chọn ảnh JPG/PNG/WebP nhé!", "Sai định dạng");
+                notify("This file is not an image. Please choose a JPG, PNG or WebP.", "Wrong format");
                 (this as HTMLInputElement).value = '';
                 return;
             }
             // Ảnh được NÉN lại trước khi lưu nên cho phép file gốc lớn hơn trước (3.5MB). Vẫn chặn
             // file quá nặng để tránh treo trình duyệt lúc giải mã.
             if (file.size > 15 * 1024 * 1024) {
-                notify("Ảnh quá lớn (trên 15MB). Vui lòng chọn ảnh nhẹ hơn nhé.", "Quá tải dung lượng");
+                notify("The image is too large (over 15MB). Please choose a smaller one.", "File too large");
                 (this as HTMLInputElement).value = '';
                 return;
             }
 
             const input = this;
             const reader = new FileReader();
-            reader.onerror = () => { notify("Không đọc được file ảnh này. Hãy thử ảnh khác.", "Lỗi đọc ảnh"); (input as HTMLInputElement).value = ''; };
+            reader.onerror = () => { notify("Could not read this image. Please try another one.", "Image error"); (input as HTMLInputElement).value = ''; };
             reader.onload = function (event) {
                 compressImageDataUrl(event.target?.result as string).then((dataUri) => {
                     try {
                         window.setCustomBackground(dataUri);
                     } catch (err) {
-                        notify("Bộ nhớ tạm của trình duyệt đã đầy. Bạn hãy dùng ảnh nhẹ hơn hoặc sử dụng dán Link URL nhé!", "Lỗi bộ nhớ");
+                        notify("Browser storage is full. Use a smaller image or paste an image URL.", "Storage error");
                     }
                     (input as HTMLInputElement).value = ''; // chọn lại ĐÚNG file đó lần sau vẫn kích hoạt 'change' (trước đây bị bỏ qua)
                 });
@@ -299,12 +299,12 @@ import { STORAGE_KEYS, lsGet, lsSet, lsRemove, isSafeImageSrc } from './shared';
         const url = (input as HTMLInputElement).value.trim();
         if (!url) return;
         if (!isSafeImageSrc(url)) {
-            notify("Link ảnh phải bắt đầu bằng http:// hoặc https://", "Link không hợp lệ");
+            notify("The image link must start with http:// or https://", "Invalid link");
             return;
         }
         try { window.setCustomBackground(url); }
         catch (err) {
-            notify("Bộ nhớ tạm của trình duyệt đã đầy, không lưu được link ảnh.", "Lỗi bộ nhớ");
+            notify("Browser storage is full, so the image link was not saved.", "Storage error");
         }
     };
 
@@ -353,13 +353,13 @@ import { STORAGE_KEYS, lsGet, lsSet, lsRemove, isSafeImageSrc } from './shared';
     setTimeout(function () {
         const loader = document.getElementById('global-loader');
         if (loader && !loader.classList.contains('hidden')) {
-            console.warn('[Loader] Quá 15s vẫn chưa tắt — tự ẩn để không kẹt màn hình.');
+            console.warn('[Loader] Still visible after 15s; hiding it so the screen is not stuck.');
             loader.classList.add('hidden');
             const mainUI = document.getElementById('main-dashboard-ui');
             if (mainUI && mainUI.style.opacity === '0') { mainUI.style.opacity = '1'; mainUI.style.pointerEvents = 'auto'; }
             // Trang TKB: không có UI để hiện -> báo cho người dùng biết thay vì để trang trống im lặng.
             if (!mainUI && typeof window.showCustomDialog === 'function') {
-                window.showCustomDialog('Tải dữ liệu quá lâu. Kiểm tra kết nối mạng rồi tải lại trang.', false, 'Lỗi kết nối');
+                window.showCustomDialog('Loading is taking too long. Check your connection and reload the page.', false, 'Connection error');
             }
         }
     }, 15000);
