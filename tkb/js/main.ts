@@ -1,7 +1,7 @@
 // @ts-check
 // Điểm vào của trang lịch. Giữ đúng thứ tự nạp như các thẻ <script> trước đây.
 import '../../core';
-import './i18n';
+import '../../core/i18n';
 import './calendar-0-state';
 import './calendar-1-core';
 import './calendar-1b-tabs-week';

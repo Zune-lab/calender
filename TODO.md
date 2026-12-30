@@ -50,6 +50,6 @@
 - [ ] Code comments
 
 ## Language switch (default: Vietnamese)
-- [x] Timetable page: Vietnamese / English buttons in Settings (`tkb/js/i18n.ts`, `i18n-vi.ts`)
-- [ ] Home and profile pages
+- [x] Timetable page: Vietnamese / English buttons in Settings (`core/i18n.ts`, `core/i18n-vi.ts`)
+- [x] Home and profile pages
 - [ ] Check both languages in the browser (login required)

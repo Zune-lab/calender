@@ -1,5 +1,6 @@
 // @ts-check
 import '../core'; // phải đứng đầu: chạy phần khởi tạo của core/ trước code trang
+import '../core/i18n';
 import { SUPABASE_URL, SUPABASE_KEY } from '../core/supabase-config';
 import { signOutAndClear, STORAGE_KEYS, lsGet, lsSet, lsRemove, appUrl, isSafeImageSrc, registerAppServiceWorker, byId } from '../core/shared';
 import { resolveAccentForUser, applyTheme, bodyBackgroundImageUrl } from '../core/theme';
