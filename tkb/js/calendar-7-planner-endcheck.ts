@@ -1,4 +1,10 @@
 // @ts-check
+import { plannerPlanUpdate, plannerPlansRead } from './calendar-4-planner-notify';
+import { fmtLocalDate, lsSet, lsGet, readNotifClick } from '../../core/shared';
+import { currentUser, sbClient } from './calendar-1-core';
+import { plannerReadExtra, plannerSaveExtra } from './calendar-5a2-planner-editor';
+import { loadPlannerBlocks } from './calendar-5-planner-blocks';
+import { applyTabState } from './calendar-1b-tabs-week';
 // Hết giờ 1 việc trong Kế Hoạch Ngày -> hỏi "xong chưa?". Push do planner-push-cron gửi; file này lo hộp thoại trả lời.
 // Xong -> tick · +30 phút -> kéo giờ kết thúc (hết giờ mới sẽ hỏi lại) · Sang mai -> chép sang ngày mai · Để sau -> thôi không hỏi.
 

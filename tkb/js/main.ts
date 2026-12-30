@@ -1,0 +1,19 @@
+// @ts-check
+// Điểm vào của trang lịch. Giữ đúng thứ tự nạp như các thẻ <script> trước đây.
+import '../../core';
+import './calendar-0-state';
+import './calendar-1-core';
+import './calendar-1b-tabs-week';
+import './calendar-2-timetable';
+import './calendar-2b-subject-modal';
+import './calendar-3-personalization';
+import './calendar-4-planner-notify';
+import './calendar-5-planner-ui';
+import './calendar-5-planner-blocks';
+import './calendar-5a-planner-drag-editor';
+import './calendar-5a2-planner-editor';
+import './calendar-3d-planner-pickers';
+import './calendar-5b-planner-overview';
+import './calendar-6-export-capture';
+import './calendar-7-planner-endcheck';
+import './calendar-7-wallpaper';

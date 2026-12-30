@@ -21,6 +21,8 @@
     "../core/globals.d.ts",
     "../core/bridge.d.ts",
     "../core/index.ts",
+    "../tkb/js/main.ts",
+    "../tkb/js/calendar-0-state.ts",
     "../tkb/js/calendar-1-core.ts",
     "../tkb/js/calendar-1b-tabs-week.ts",
     "../tkb/js/calendar-2-timetable.ts",

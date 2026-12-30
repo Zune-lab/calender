@@ -1,4 +1,9 @@
 // @ts-check
+import { lsGet, STORAGE_KEYS, byId, escapeHtml, lsSet, fmtLocalDate } from '../../core/shared';
+import { getSavedAccentColor } from '../../core/theme';
+import { SUPABASE_URL } from '../../core/supabase-config';
+import { currentUser, sbClient } from './calendar-1-core';
+import { plannerWaitForUser } from './calendar-4-planner-notify';
 // =========================================================
 // ẢNH NỀN MÀN HÌNH KHOÁ — quản lý link ảnh tự cập nhật (Edge Function `wallpaper`).
 // Người dùng tạo 1 TOKEN riêng (bảng wallpaper_tokens, RLS chỉ cho chủ sở hữu) -> app dựng link

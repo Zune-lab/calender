@@ -1,4 +1,10 @@
 // @ts-check
+import { lsGet, STORAGE_KEYS, fmtLocalDate, offlineRead, getPriorityInfo, escapeHtml, weekSlideIn, parseLocalDateStr, lsSet } from '../../core/shared';
+import { tkbState } from './calendar-0-state';
+import { currentUser, sbClient } from './calendar-1-core';
+import { plannerPlansRead, PLANNER_COLORS, plannerIsSameDate, plannerGetMonday, plannerPlanUpdate } from './calendar-4-planner-notify';
+import { updatePlannerWeekHeader, updatePlannerWeekLabel } from './calendar-5-planner-ui';
+import { loadPlannerBlocks } from './calendar-5-planner-blocks';
 // ===== calendar-5b-planner-overview.js =====
 // Nạp SAU calendar-5-planner-ui.js. Chế độ xem "Tổng quan" gọn cho Kế Hoạch Ngày:
 //   - Thẻ tiến độ năm (xx% năm đã trôi qua, còn N ngày)
@@ -11,7 +17,7 @@ const PLANNER_OVERVIEW_WEEKS = 5;      // số tuần hiển thị
 const PLANNER_OVERVIEW_MAX_CHIPS = 3;  // số chip tối đa mỗi ngày (phần dư -> "+N")
 const PLANNER_OVERVIEW_DOW = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN']; // lưới bắt đầu từ Thứ 2
 
-let plannerViewMode = (function () {
+export let plannerViewMode = (function () {
     try { return lsGet(STORAGE_KEYS.plannerViewMode) === 'overview' ? 'overview' : 'grid'; }
     catch (e) { return 'grid'; }
 })();
@@ -19,7 +25,7 @@ let plannerOverviewByDate: any = {}; // { 'YYYY-MM-DD': [ {kind:'plan'|'due', id
 let plannerOverviewBound = false;
 
 function plannerOverviewDates() {
-    const start = new Date(plannerWeekStart);
+    const start = new Date(tkbState.plannerWeekStart);
     start.setHours(0, 0, 0, 0);
     const arr: any[] = [];
     for (let i = 0; i < PLANNER_OVERVIEW_WEEKS * 7; i++) {
@@ -49,12 +55,12 @@ function renderPlannerYearCard() {
 
 // ---------- Tải dữ liệu 5 tuần ----------
 let plannerOverviewSeq = 0;
-async function loadPlannerOverview() {
+export async function loadPlannerOverview() {
     if (!currentUser) return;
     const seq = ++plannerOverviewSeq;
     // Hướng đổi tuần do plannerNavigated() ghi lại: có hướng -> mờ lưới cũ trong lúc chờ dữ liệu, vẽ xong thì trượt các hàng tuần vào.
-    const navDir = _plannerNavDir;
-    _plannerNavDir = 0;
+    const navDir = tkbState._plannerNavDir;
+    tkbState._plannerNavDir = 0;
     const gridEl = document.getElementById('planner-overview-grid');
     if (gridEl && navDir) gridEl.classList.add('is-week-loading');
     const dates = plannerOverviewDates();
@@ -173,7 +179,7 @@ function bindPlannerOverviewEvents() {
         // Bấm số ngày hoặc "+N" -> nhảy sang lưới giờ của đúng tuần đó
         const jump = ((e.target as Element).closest('.pov-daynum, .pov-more') as HTMLButtonElement);
         if (jump) {
-            plannerWeekStart = plannerGetMonday(parseLocalDateStr(jump.dataset.date) || new Date());
+            tkbState.plannerWeekStart = plannerGetMonday(parseLocalDateStr(jump.dataset.date) || new Date());
             setPlannerViewMode('grid');
             return;
         }
@@ -237,7 +243,7 @@ window.setPlannerViewMode = function (mode) {
 };
 
 // Gọi khi vào tab Kế Hoạch để khôi phục chế độ xem đã lưu
-function initPlannerViewMode() {
+export function initPlannerViewMode() {
     bindPlannerOverviewEvents();
     applyPlannerViewMode();
 }

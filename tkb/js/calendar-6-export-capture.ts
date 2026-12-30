@@ -1,4 +1,7 @@
 // @ts-check
+import { plannerViewMode } from './calendar-5b-planner-overview';
+import { loadScriptOnce } from '../../core/shared';
+import { HTML2CANVAS_CDN_URL } from './calendar-1-core';
 // ===== calendar-6-export-capture.js =====
 // Phần 6/6 của calendar.js (tách file riêng vì các file 1-5 đã gần/chạm mốc < 1000 dòng quy
 // ước của dự án). Nội dung: tính năng "Chụp TKB" - bấm 1 nút là tự động THU NHỎ toàn bộ bảng

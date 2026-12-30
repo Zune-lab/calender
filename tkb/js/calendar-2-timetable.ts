@@ -1,4 +1,7 @@
 // @ts-check
+import { weekSlideIn, MAX_SEMESTER_WEEKS, byId, SGU_PERIOD_COUNT, isSubjectActiveInWeek, fmtDM, dayLabelVN, buildSubjectColorMap, getSavedSubjectColors, sguPeriodStartText, baseSubjectKey, escapeHtml, baseSubjectLabel, sguPeriodStartMin, sguPeriodEndMin } from '../../core/shared';
+import { tkbState } from './calendar-0-state';
+import { initWeekSelector } from './calendar-1b-tabs-week';
 // ===== calendar-2-timetable.js (vẽ bảng TKB) — phần popup môn học nằm ở calendar-2b-subject-modal.js =====
 // Phần 2 của calendar.js. Nạp SAU calendar-1b-tabs-week.js.
 // Nội dung: tô màu tự động thanh sticky và renderTimetable().
@@ -118,7 +121,7 @@ function requestTintUpdate() {
 // Thẻ môn học của tuần mới trượt vào từ phía bấm tới, lần lượt theo CỘT Thứ (Thứ 2 trước ... Chủ Nhật sau); ngày/tháng
 // ở hàng tiêu đề mờ dần. Chỉ animate nội dung bên trong bảng (không đụng thanh Thứ/cột Tiết đang sticky) nên không làm
 // lệch hiệu ứng kính mờ. Tuần trống/hết chương trình tự có animation fadeInSlide riêng nên bỏ qua.
-function animateTimetableWeek(dir: any) {
+export function animateTimetableWeek(dir: any) {
     const container = document.getElementById('timetable-table-container');
     if (!container || !dir) return;
     const cards = container.querySelectorAll('.subject-card-td');
@@ -139,8 +142,8 @@ function animateTimetableWeek(dir: any) {
     weekSlideIn(container.querySelectorAll('thead .date-sub'), dir, { dist: 0, stagger: 34, duration: 260, step: (el: HTMLElement, i: number) => i });
 }
 
-function renderTimetable() {
-    const safeSubjects = allLoadedSubjects || [];
+export function renderTimetable() {
+    const safeSubjects = tkbState.allLoadedSubjects || [];
 
     let actualMaxW = 1;
     if (safeSubjects.length > 0) {
@@ -165,7 +168,7 @@ function renderTimetable() {
     // nhãn "Từ dd/mm đến dd/mm" của ngày CŨ dù bảng TKB bên dưới đã hiển thị đúng dữ liệu mới.
     // Nay thêm semesterStartDate vào chữ ký so sánh để rebuild đúng mọi trường hợp.
     const customList = document.getElementById('week-options-list');
-    const weekSelectorSig = `${maxW}|${semesterStartDate.getTime()}`;
+    const weekSelectorSig = `${maxW}|${tkbState.semesterStartDate.getTime()}`;
     if (customList && (window._lastWeekSelectorSig !== weekSelectorSig || customList.children.length === 0)) {
         window._lastWeekSelectorSig = weekSelectorSig;
         initWeekSelector(maxW);
@@ -255,8 +258,8 @@ function renderTimetable() {
         }
     });
 
-    const currentWeekMonday = new Date(semesterStartDate);
-    currentWeekMonday.setDate(semesterStartDate.getDate() + weekIndex * 7);
+    const currentWeekMonday = new Date(tkbState.semesterStartDate);
+    currentWeekMonday.setDate(tkbState.semesterStartDate.getDate() + weekIndex * 7);
 
     // FIX: Tô sáng đúng cột "Thứ" của ngày hôm nay thật (nếu tuần đang xem có chứa hôm nay),
     // để mở TKB lên là thấy ngay hôm nay là thứ mấy, không phải dò từng cột.
@@ -349,10 +352,10 @@ function renderTimetable() {
         };
         syncStickyBarWidth();
 
-        if (_stickyBarResizeObserver) { _stickyBarResizeObserver.disconnect(); }
-        _stickyBarResizeObserver = new ResizeObserver(() => { syncStickyBarWidth(); requestTintUpdate(); });
-        _stickyBarResizeObserver.observe(wrapper);
-        _stickyBarResizeObserver.observe(tableEl);
+        if (tkbState._stickyBarResizeObserver) { tkbState._stickyBarResizeObserver.disconnect(); }
+        tkbState._stickyBarResizeObserver = new ResizeObserver(() => { syncStickyBarWidth(); requestTintUpdate(); });
+        tkbState._stickyBarResizeObserver.observe(wrapper);
+        tkbState._stickyBarResizeObserver.observe(tableEl);
     }
 
     // FIX GIẬT THANH THỨ TRÊN MOBILE: trước đây --scroll-p được ghi lại ở MỌI sự kiện scroll (0→1 trong 48px đầu)

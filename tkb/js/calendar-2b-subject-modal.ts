@@ -1,4 +1,7 @@
 // @ts-check
+import { tkbState } from './calendar-0-state';
+import { byId, fmtDMY, escapeHtml, baseSubjectKey, offlineRead, getPriorityInfo, dayLabelVN, fmtLocalDate } from '../../core/shared';
+import { sbClient, currentUser } from './calendar-1-core';
 // ===== calendar-2b-subject-modal.js ===== popup môn học, ghi chú/công việc, thùng rác
 // Tách ra từ calendar-2-timetable-modal.js (giữ nguyên thứ tự nạp; xem thẻ <script> trong HTML).
 
@@ -16,12 +19,12 @@
 // tải lại modal để các hàm bulk-action dùng `.in()` thay vì `.eq()` với 1 id duy nhất.
 let currentRelatedSubjectIds: any[] = [];
 
-async function openModal(subject: Subject) {
-    currentSubjectId = subject.id; 
+export async function openModal(subject: Subject) {
+    tkbState.currentSubjectId = subject.id; 
     byId('modal-subject-name').innerText = subject.name;
 
     let dateRangeText = 'Chưa xác định';
-    if (subject.weeks && typeof semesterStartDate !== 'undefined') {
+    if (subject.weeks && typeof tkbState.semesterStartDate !== 'undefined') {
         let startWeekIndex = -1; let endWeekIndex = -1;
         for (let i = 0; i < subject.weeks.length; i++) {
             if (subject.weeks[i] !== '-' && subject.weeks[i] !== ' ') {
@@ -30,10 +33,10 @@ async function openModal(subject: Subject) {
             }
         }
         if (startWeekIndex !== -1 && endWeekIndex !== -1) {
-            const subjectStartDate = new Date(semesterStartDate);
-            subjectStartDate.setDate(semesterStartDate.getDate() + (startWeekIndex * 7) + (subject.day - 2));
-            const subjectEndDate = new Date(semesterStartDate);
-            subjectEndDate.setDate(semesterStartDate.getDate() + (endWeekIndex * 7) + (subject.day - 2));
+            const subjectStartDate = new Date(tkbState.semesterStartDate);
+            subjectStartDate.setDate(tkbState.semesterStartDate.getDate() + (startWeekIndex * 7) + (subject.day - 2));
+            const subjectEndDate = new Date(tkbState.semesterStartDate);
+            subjectEndDate.setDate(tkbState.semesterStartDate.getDate() + (endWeekIndex * 7) + (subject.day - 2));
             dateRangeText = `${fmtDMY(subjectStartDate)} đến ${fmtDMY(subjectEndDate)}`;
         }
     }
@@ -60,10 +63,10 @@ async function openModal(subject: Subject) {
 // Mọi dòng subjects cùng 1 môn (mỗi buổi/thứ là 1 dòng riêng) — ghi chú/công việc được gom theo tất cả id này
 function getRelatedSubjectIds(subject: Subject) {
     const key = baseSubjectKey(subject.name);
-    return allLoadedSubjects.filter(s => baseSubjectKey(s.name) === key).map(s => s.id);
+    return tkbState.allLoadedSubjects.filter(s => baseSubjectKey(s.name) === key).map(s => s.id);
 }
 
-const closeModal = () => { byId('subject-modal').classList.add('hidden'); currentSubjectId = null; currentRelatedSubjectIds = []; };
+const closeModal = () => { byId('subject-modal').classList.add('hidden'); tkbState.currentSubjectId = null; currentRelatedSubjectIds = []; };
 byId('close-modal-btn').addEventListener('click', closeModal);
 byId('subject-modal').addEventListener('click', function(e) { if (e.target === this) closeModal(); });
 
@@ -99,7 +102,7 @@ async function loadSubjectDetails(relatedSubjectIds: any) {
 
     sortedData.forEach(item => {
         const li = document.createElement('li');
-        const originSub = allLoadedSubjects.find(s => s.id === item.subject_id);
+        const originSub = tkbState.allLoadedSubjects.find(s => s.id === item.subject_id);
         // FIX: trước đây in thẳng "Thứ ${originSub.day}" -> lớp học Chủ Nhật (day = 8) bị hiện sai thành "Thứ 8".
         const originDayLabel = originSub ? dayLabelVN(originSub.day) : '';
         let originHtml = originSub ? `<span class="origin-tag"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg> Ghi tại: ${escapeHtml(originDayLabel)}, ${escapeHtml(originSub.time_slot)}</span>` : '';
@@ -302,7 +305,7 @@ function selectPriorityBtn(container: Element, btn: Element) {
     btn.classList.add('active');
 }
 
-function initPriorityPickers() {
+export function initPriorityPickers() {
     document.querySelectorAll('.priority-selector').forEach(container => {
         if ((container as HTMLElement).dataset.wired) return; // tránh gắn listener trùng nếu hàm này lỡ được gọi lại
         (container as HTMLElement).dataset.wired = '1';
@@ -318,7 +321,7 @@ window.addDetail = async function(type) {
     const inputId = type === 'note' ? 'new-note' : 'new-task';
     const input = document.getElementById(inputId);
     const content = (input as HTMLInputElement).value.trim();
-    if (!content || !currentSubjectId) return;
+    if (!content || !tkbState.currentSubjectId) return;
 
     const priority = getSelectedPriority(type === 'note' ? 'note-priority-selector' : 'task-priority-selector');
     const dueDateInput = document.getElementById(type === 'note' ? 'note-due-date' : 'task-due-date');
@@ -337,7 +340,7 @@ window.addDetail = async function(type) {
     let error;
     try {
         ({ error } = await sbClient.from('subject_details').insert([{
-            subject_id: currentSubjectId, user_id: currentUser.id, type: type, content: content,
+            subject_id: tkbState.currentSubjectId, user_id: currentUser.id, type: type, content: content,
             status: 'upcoming', priority: priority, due_date: dueDate
         }]));
     } catch (e) {
@@ -392,7 +395,7 @@ window.hardDeleteDetail = async function(id) {
 }
 
 async function reloadCurrentModal() { 
-    const subject = allLoadedSubjects.find(s => s.id === currentSubjectId);
+    const subject = tkbState.allLoadedSubjects.find(s => s.id === tkbState.currentSubjectId);
     if (!subject) return;
 
     const relatedSubjectIds = getRelatedSubjectIds(subject);

@@ -1,4 +1,13 @@
 // @ts-check
+import { byId, escapeHtml, getSessionOrOffline, OfflineStore, showOfflineBadge, fmtLocalDate, lsGet, STORAGE_KEYS, pad2, fmtDM, isSafeImageSrc, resolveDisplayName, offlineRead, withRetry, parseLocalDateStr, MAX_SEMESTER_WEEKS, isPasswordLeaked, APP_ROOT_URL, authErrorVN, signUpEmailAlreadyExists, appUrl } from '../../core/shared';
+import { SUPABASE_URL, SUPABASE_KEY } from '../../core/supabase-config';
+import { renderNeonColorButtons, renderAccentColorPresets, initCustomDatePicker, initNotifLeadCustomSelect } from './calendar-3-personalization';
+import { initPriorityPickers } from './calendar-2b-subject-modal';
+import { getPlannerNotifLeadMin, initPlannerNotifications, checkUpcomingPlannerNotifications } from './calendar-4-planner-notify';
+import { applyTheme, setThemePreference, bodyBackgroundImageUrl, resolveAccentForUser } from '../../core/theme';
+import { applyTargetTabInstant, loadTimetable } from './calendar-1b-tabs-week';
+import { tkbState } from './calendar-0-state';
+import { plannerPrefetchCurrentWeek } from './calendar-5-planner-ui';
 // ===== calendar-1-core.js =====
 // Phần 1 của calendar.js (tách file để dễ bảo trì, mỗi file < 600 dòng).
 // Nội dung: biến trạng thái, custom dialog, khởi tạo trang, tương phản thanh đầu trang, xử lý phiên đăng nhập.
@@ -15,22 +24,22 @@
 // khi bất kỳ dòng nào khác kịp chạy. Dời việc khởi tạo có kiểm tra vào bên trong DOMContentLoaded
 // (đồng bộ với cách profile.js đang xử lý sự cố này).
 // URL thư viện nạp THEO NHU CẦU (không còn chặn trang lúc khởi động bằng ~1.2MB script ít khi dùng)
-const XLSX_CDN_URL = new URL('../../vendor/xlsx.full.min.js', document.currentScript ? (document.currentScript as HTMLScriptElement).src : location.href).href;
-const HTML2CANVAS_CDN_URL = new URL('../../vendor/html2canvas-pro.min.js', document.currentScript ? (document.currentScript as HTMLScriptElement).src : location.href).href;
-let sbClient: any = null;
+export const XLSX_CDN_URL = new URL('vendor/xlsx.full.min.js', APP_ROOT_URL || new URL('../', location.href)).href;
+export const HTML2CANVAS_CDN_URL = new URL('vendor/html2canvas-pro.min.js', APP_ROOT_URL || new URL('../', location.href)).href;
+export let sbClient: any = null;
 
-let currentUser: any = null;
-let currentSubjectId: any = null;
-let allLoadedSubjects: any[] = []; 
+export let currentUser: any = null;
+
+ 
 
 // getSavedSubjectColors() / saveSubjectColor() giờ nằm ở shared.js (dùng chung với
 // index.js và profile.js, tránh mỗi nơi tự JSON.parse localStorage riêng)
 
-let semesterStartDate = defaultSemesterStartDate(); // local midnight (shared.js)
+
 
 // FIX BUG "THANH MỜ KHÔNG PHỦ HẾT CÁC THỨ": lưu ResizeObserver để hủy bản cũ mỗi lần render lại
 // bảng TKB, tránh tạo nhiều observer chồng chéo gây rò rỉ bộ nhớ.
-let _stickyBarResizeObserver: any = null;
+
 
 // =========================================
 // 0. CUSTOM DIALOG LOGIC (THAY THẾ ALERT/CONFIRM)
@@ -334,7 +343,7 @@ function handleSession(session: AuthSession) {
                     // (semesterStartDate khai báo sẵn ở đầu file) và vẫn tiếp tục tải TKB/Lịch thi bên dưới.
                     console.error('Lỗi tải cài đặt học kỳ:', error);
                 } else if (data && data.semester_start_date) {
-                    semesterStartDate = parseLocalDateStr(data.semester_start_date) || semesterStartDate;
+                    tkbState.semesterStartDate = parseLocalDateStr(data.semester_start_date) || tkbState.semesterStartDate;
                 }
                 await loadTimetable();
                 loadExams();

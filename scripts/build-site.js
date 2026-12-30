@@ -35,7 +35,9 @@ esbuild.buildSync({ entryPoints: [path.join(root, 'profile/profile.ts')], bundle
 fs.rmSync(path.join(out, 'profile/profile.ts'));
 // home/ cũng vậy: gói từ main.ts thành home/main.js.
 esbuild.buildSync({ entryPoints: [path.join(root, 'home/main.ts')], bundle: true, format: 'iife', target: 'es2022', charset: 'utf8', outfile: path.join(out, 'home/main.js') });
-for (const file of walk(path.join(out, 'home'))) if (file.endsWith('.ts')) fs.rmSync(file);
+// tkb/ cũng vậy: gói từ main.ts thành tkb/js/main.js.
+esbuild.buildSync({ entryPoints: [path.join(root, 'tkb/js/main.ts')], bundle: true, format: 'iife', target: 'es2022', charset: 'utf8', outfile: path.join(out, 'tkb/js/main.js') });
+for (const file of [...walk(path.join(out, 'home')), ...walk(path.join(out, 'tkb/js'))]) if (file.endsWith('.ts')) fs.rmSync(file);
 for (const file of walk(path.join(out, 'core'))) if (file.endsWith('.ts')) fs.rmSync(file);
 
 // 0) File .ts -> .js cùng tên (chỉ bỏ kiểu; kiểm tra kiểu là việc của `npm run typecheck`). HTML vẫn trỏ tới .js.
@@ -43,20 +45,6 @@ for (const file of walk(out)) {
     if (!file.endsWith('.ts')) continue;
     fs.writeFileSync(file.replace(/\.ts$/, '.js'), esbuild.transformSync(fs.readFileSync(file, 'utf8'), { loader: 'ts', target: 'es2022' }).code);
     fs.rmSync(file);
-}
-
-// 0b) Gộp các file JS của trang lịch thành 1 (giữ đúng thứ tự thẻ <script> trong HTML) -> bớt ~15 lượt tải.
-//     Được vì đây là script thường dùng chung global scope. Mã nguồn vẫn chia file như cũ.
-{
-    const page = path.join(out, 'tkb/calendar.html');
-    const html = fs.readFileSync(page, 'utf8');
-    const run = /(?:<script src="js\/[^"]+\.js"><\/script>\s*)+/;
-    const block = html.match(run);
-    if (!block) throw new Error('calendar.html: không tìm thấy các thẻ <script src="js/..."> để gộp');
-    const files = [...block[0].matchAll(/src="(js\/[^"]+)"/g)].map((m) => path.join(out, 'tkb', m[1]));
-    fs.writeFileSync(path.join(out, 'tkb/js/calendar.bundle.js'), files.map((f) => fs.readFileSync(f, 'utf8')).join('\n;\n'));
-    files.forEach((f) => fs.rmSync(f));
-    fs.writeFileSync(page, html.replace(run, () => '<script src="js/calendar.bundle.js"></script>\n'));
 }
 
 // 0c) Gộp CSS và JS của mỗi trang (giữ đúng thứ tự thẻ, không đụng vendor/*.js) -> bớt lượt tải lúc mở lần đầu.

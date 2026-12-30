@@ -1,4 +1,10 @@
 // @ts-check
+import { setSavedAccentColor, clearSavedAccentColor, resolveAccentForUser } from '../../core/theme';
+import { hslToHex, saveSubjectColor, clearSavedSubjectColors, byId, weekDirection, weekSlideIn, MAX_SEMESTER_WEEKS, fmtLocalDate, parseVNExamDate, fmtDMY, offlineRead, withRetry, calendarDayDiff, buildSubjectColorMap, getSavedSubjectColors, examStartDate, baseSubjectKey, SUBJECT_GRADIENTS, escapeHtml } from '../../core/shared';
+import { currentUser, sbClient } from './calendar-1-core';
+import { renderTimetable, animateTimetableWeek } from './calendar-2-timetable';
+import { onExcelPicked } from './calendar-1b-tabs-week';
+import { tkbState } from './calendar-0-state';
 // ===== calendar-3-personalization.js =====
 // Phần 3/5 của calendar.js. Nạp SAU calendar-2-timetable-modal.js.
 // Nội dung: theme/ảnh nền tuỳ chỉnh, màu accent hệ thống, màu môn học, dropdown chọn tuần,
@@ -41,7 +47,7 @@ function renderColorPresetButtons(containerId: string, onClickFn: any) {
         `<button class="neon-color-btn" onclick="${onClickFn}('${p.color}', this)" title="${p.name}" style="background: ${p.color}; --btn-color: ${p.color}; --btn-soft: ${p.soft};"></button>`
     ).join('');
 }
-function renderNeonColorButtons() { renderColorPresetButtons('neon-color-presets', 'applyPresetColor'); }
+export function renderNeonColorButtons() { renderColorPresetButtons('neon-color-presets', 'applyPresetColor'); }
 
 // =========================================
 // "ĐỔI MÀU ACCENT HỆ THỐNG": bổ sung phần code JS còn thiếu hoàn toàn — calendar.html đã có sẵn
@@ -52,7 +58,7 @@ function renderNeonColorButtons() { renderColorPresetButtons('neon-color-presets
 // 'customAccent' — ĐÚNG với key mà shared.js (resolveAccentForUser) đã đọc, và index.js (trang
 // Dashboard) cũng đọc lại y hệt, nên đổi ở đây sẽ đồng bộ sang cả Dashboard/Hồ sơ.
 // =========================================
-function renderAccentColorPresets() { renderColorPresetButtons('accent-color-presets', 'applyPresetAccentColor'); }
+export function renderAccentColorPresets() { renderColorPresetButtons('accent-color-presets', 'applyPresetAccentColor'); }
 
 // Áp màu accent lên giao diện NGAY LẬP TỨC, không đụng tới localStorage — dùng khi màu đã được
 // lưu/xoá ở nơi khác rồi (vd resetAccentColor gọi clearSavedAccentColor() xong chỉ cần vẽ lại UI).
@@ -223,7 +229,7 @@ closeDropdownOnOutsideClick('week-dropdown-container', 'week-options-list');
 // Tái dùng đúng bộ class custom-select-container/custom-dropdown-list đã có sẵn cho ô chọn
 // Tuần học ở trên — <select id="planner-notif-lead-select"> gốc vẫn còn (đã ẩn đi), nên
 // onchange="savePlannerNotifLead(...)" cũ không cần đổi gì.
-function initNotifLeadCustomSelect() {
+export function initNotifLeadCustomSelect() {
     const nativeSelect = document.getElementById('planner-notif-lead-select');
     const list = document.getElementById('notif-lead-options-list');
     const currentTextEl = document.getElementById('notif-lead-current-text');
@@ -309,7 +315,7 @@ closeDropdownOnOutsideClick('notif-lead-dropdown-container', 'notif-lead-options
 // hệ điều hành tự vẽ, CSS không thể can thiệp vào bên trong được). Giữ nguyên <input type="date">
 // gốc (chỉ ẩn đi), viết đè lên đúng .value của nó mỗi khi chọn ngày -> mọi chỗ code cũ đọc
 // dueDateInput.value (addDetail, v.v.) không cần sửa gì thêm.
-function initCustomDatePicker(inputId: string) {
+export function initCustomDatePicker(inputId: string) {
     const nativeInput = document.getElementById(inputId);
     if (!nativeInput || nativeInput.dataset.cdpInit) return;
     nativeInput.dataset.cdpInit = '1';
@@ -571,7 +577,7 @@ function renderExamCards(exams: Exam[]) {
     today.setHours(0,0,0,0);
     
     // Cùng bảng màu + cùng thứ tự gán với bảng TKB/Dashboard (shared.js) -> môn thi cùng màu với môn học.
-    const subjectColorMap = buildSubjectColorMap(allLoadedSubjects);
+    const subjectColorMap = buildSubjectColorMap(tkbState.allLoadedSubjects);
     const savedSubjectColors = getSavedSubjectColors();
 
     exams.forEach((exam: Exam) => {

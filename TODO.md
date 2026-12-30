@@ -26,7 +26,7 @@
 - [x] `core/` (gói thành `core/core.js`, export gắn tạm lên `window`)
 - [x] `profile/`
 - [x] `home/` (gói thành `home/main.js`; state dùng chung nằm trong object `dash`)
-- [ ] `tkb/js/`: chuyển dần, làm rõ phụ thuộc và biến bị gán lại giữa các file trước
+- [x] `tkb/js/` (gói thành `tkb/js/main.js`)
 - [ ] Thay `onclick="..."` trong HTML bằng `addEventListener`
 - [ ] Bỏ cầu nối `Object.assign(window, ...)` và `core/bridge.d.ts` khi mọi trang đã là module
 - [ ] Cập nhật README và comment còn nói JS là script thường, dùng chung global scope

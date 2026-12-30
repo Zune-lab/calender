@@ -1,3 +1,4 @@
+import { parseLocalDateStr, fmtLocalDate } from '../../core/shared';
 // Bộ chọn ngày/giờ tự vẽ cho popup planner (thay bảng mặc định của trình duyệt).
 // Input gốc vẫn giữ (chỉ ẩn) nên code đọc/ghi .value cũ không cần sửa.
 function initPlannerPickers() {

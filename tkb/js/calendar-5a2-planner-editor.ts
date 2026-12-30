@@ -1,4 +1,10 @@
 // @ts-check
+import { sbClient, currentUser } from './calendar-1-core';
+import { tkbState } from './calendar-0-state';
+import { byId, fmtLocalDate, parseLocalDateStr, formatRepeatRule, repeatDatesBetween, PLANNER_OPEN_AHEAD_DAYS, expandRepeatDates, parseRepeatRule } from '../../core/shared';
+import { plannerIsPastDate, plannerShowWeekOf, plannerScrollToMinute } from './calendar-5-planner-ui';
+import { plannerFmtHM, checkUpcomingPlannerNotifications, plannerGetMonday, PLANNER_MIN_DURATION, plannerPlanUpdate, plannerClearNotifiedFor, plannerPlanDelete } from './calendar-4-planner-notify';
+import { loadPlannerBlocks, renderPlannerBlocks } from './calendar-5-planner-blocks';
 // ===== calendar-5a2-planner-editor.js ===== hộp chỉnh sửa khối kế hoạch (mốc nhắc, lặp, lưu, xoá)
 // Tách ra từ calendar-5a-planner-drag-editor.js, nạp NGAY SAU file đó.
 
@@ -7,7 +13,7 @@ const plannerExtraBoxes = () => ([...document.querySelectorAll('#planner-editor-
 
 // draft.extraLoaded: chỉ ghi khi đã đọc được (hoặc việc mới) để không xoá nhầm mốc đã lưu
 // null = đọc lỗi (khác với [] = không có mốc nào)
-async function plannerReadExtra(refId: number | string) {
+export async function plannerReadExtra(refId: number | string) {
     const { data, error } = await sbClient.from('planner_extra_remind').select('mins').eq('user_id', currentUser.id).eq('ref_id', refId);
     return error ? null : (data?.[0]?.mins ?? []);
 }
@@ -18,13 +24,13 @@ async function plannerLoadExtra(draft: any) {
     draft.extraMins = [];
     if (!draft.id) return;
     const mins = await plannerReadExtra(draft.series_id || draft.id);
-    if (!mins || plannerEditingDraft !== draft) return;
+    if (!mins || tkbState.plannerEditingDraft !== draft) return;
     draft.extraMins = mins;
     plannerExtraBoxes().forEach((b) => { b.checked = mins.includes(Number(b.value)); b.disabled = false; });
     draft.extraLoaded = true;
 }
 
-async function plannerSaveExtra(refId: number | string, mins: number[] | null) {
+export async function plannerSaveExtra(refId: number | string, mins: number[] | null) {
     const table = sbClient.from('planner_extra_remind');
     const { error } = mins!.length
         ? await table.upsert({ user_id: currentUser.id, ref_id: refId, mins }, { onConflict: 'user_id,ref_id' })
@@ -36,8 +42,8 @@ async function plannerSaveExtra(refId: number | string, mins: number[] | null) {
 }
 
 // ---- Popover đặt tên / chỉnh sửa / xóa ----
-function openPlannerEditor(block: any, e?: MouseEvent) {
-    plannerEditingDraft = block;
+export function openPlannerEditor(block: any, e?: MouseEvent) {
+    tkbState.plannerEditingDraft = block;
 
     const editor = byId('planner-editor');
     const inner = editor.querySelector('.planner-editor-inner');
@@ -93,7 +99,7 @@ function openPlannerEditor(block: any, e?: MouseEvent) {
             repeatBox.classList.add('is-collapsed');
         }
         plannerLoadSeriesInfo(block.series_id).then(info => {
-            if (plannerEditingDraft !== block) return; // đã đóng/mở việc khác
+            if (tkbState.plannerEditingDraft !== block) return; // đã đóng/mở việc khác
             if (info && plannerApplySeriesRepeatUi(info) && repeatBox) {
                 if (changeBtn) changeBtn.disabled = false;
                 repeatBox.hidden = false;
@@ -210,7 +216,7 @@ function plannerEditorMaxHeight(cRect: any, pad: number) {
 
 // Gọi mỗi khi nội dung popup đổi chiều cao SAU khi đã mở (bung/thu ô lặp, chọn "Theo thứ"...): cập nhật max-height và kéo popup
 // lên nếu phần dưới đang tràn ra ngoài khung (bottom-sheet tự mọc lên trên nên không cần).
-function plannerFitEditor() {
+export function plannerFitEditor() {
     const inner = (document.querySelector('#planner-editor .planner-editor-inner') as HTMLElement | null);
     if (!inner) return;
     const cRect = plannerViewportRect();
@@ -221,7 +227,7 @@ function plannerFitEditor() {
 }
 
 // Hiện/ẩn hàng chọn thứ + số tuần theo chế độ lặp; "Theo thứ" mà chưa chọn thứ nào -> mặc định thứ của ngày đang chọn
-function plannerSyncRepeatUi(mode: string) {
+export function plannerSyncRepeatUi(mode: string) {
     const days = document.getElementById('planner-repeat-days');
     const weeks = document.getElementById('planner-repeat-weeks-row');
     if (days) days.hidden = mode !== 'weekly';
@@ -285,8 +291,8 @@ async function plannerLoadSeriesInfo(seriesId: string) {
 }
 
 // Tải sẵn luật của các chuỗi đang hiện trên lưới (1 truy vấn) -> mở popup là có ngay
-async function plannerPrefetchSeriesInfo() {
-    const ids = [...new Set((Object.values(plannerBlocksByDate) as any[]).flat().map(b => b.series_id))]
+export async function plannerPrefetchSeriesInfo() {
+    const ids = [...new Set((Object.values(tkbState.plannerBlocksByDate) as any[]).flat().map(b => b.series_id))]
         .filter(id => id && !_plannerSeriesInfoCache.has(id));
     if (!ids.length) return;
     try {
@@ -328,9 +334,9 @@ function plannerDescribeRepeat(info: any) {
 }
 
 // Đã đổi kiểu lặp thì ô "Áp dụng cho các lần lặp sau" vô nghĩa (chuỗi mới đã mang luôn phần sửa) -> ẩn cho gọn.
-function plannerSyncSeriesApply() {
+export function plannerSyncSeriesApply() {
     const apply = document.getElementById('planner-series-apply');
-    const d = plannerEditingDraft;
+    const d = tkbState.plannerEditingDraft;
     if (!apply || !d || !(d.id && d.series_id)) return;
     apply.hidden = plannerSeriesRepeatChanged();
     if (apply.hidden) (document.getElementById('planner-apply-series') as HTMLInputElement).checked = false;
@@ -376,7 +382,7 @@ async function plannerReSeries(draft: any, newDate: string, fields: any, rep: an
         return fail(stopErr);
     }
     _plannerSeriesInfoCache.clear();
-    plannerNeedScrollNow = false;
+    tkbState.plannerNeedScrollNow = false;
     await loadPlannerBlocks();
     checkUpcomingPlannerNotifications();
 }
@@ -398,7 +404,7 @@ function plannerNewSeriesId() {
     return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
 }
 
-function plannerParseHM(value: any) {
+export function plannerParseHM(value: any) {
     if (!value) return null;
     const [h, m] = value.split(':').map(Number);
     if (Number.isNaN(h) || Number.isNaN(m)) return null;
@@ -412,12 +418,12 @@ function onOutsidePlannerEditorClick(e: Event) {
     savePlannerEditor();
 }
 
-function closePlannerEditor() {
+export function closePlannerEditor() {
     const editor = document.getElementById('planner-editor');
     if (!editor) return;
     editor.classList.add('hidden');
     document.removeEventListener('pointerdown', onOutsidePlannerEditorClick);
-    plannerEditingDraft = null;
+    tkbState.plannerEditingDraft = null;
 }
 
 // Tuần cần hiện sau khi tạo chuỗi lặp: nếu tuần của ngày bắt đầu chỉ có 1 lần lặp (vd bắt đầu vào Chủ nhật) thì nhảy sang
@@ -429,8 +435,8 @@ function plannerWeekTargetForSeries(startStr: string, dates: string[]) {
     return inWeek <= 1 && dates.length > 1 ? dates[1] : startStr;
 }
 
-async function savePlannerEditor() {
-    if (!plannerEditingDraft) return;
+export async function savePlannerEditor() {
+    if (!tkbState.plannerEditingDraft) return;
     const titleInput = document.getElementById('planner-editor-title');
     const startInput = document.getElementById('planner-editor-start');
     const endInput = document.getElementById('planner-editor-end');
@@ -439,9 +445,9 @@ async function savePlannerEditor() {
     const activeSwatch = colorsWrap.querySelector('.planner-color-swatch.active');
     const activePriorityBtn = priorityWrap ? priorityWrap.querySelector('.priority-btn.active') : null;
     const title = (titleInput as HTMLInputElement).value.trim();
-    const color = activeSwatch ? (activeSwatch as HTMLElement).dataset.color : plannerEditingDraft.color;
-    const priority = activePriorityBtn ? (activePriorityBtn as HTMLElement).dataset.priority : (plannerEditingDraft.priority || 'normal');
-    const draft = plannerEditingDraft;
+    const color = activeSwatch ? (activeSwatch as HTMLElement).dataset.color : tkbState.plannerEditingDraft.color;
+    const priority = activePriorityBtn ? (activePriorityBtn as HTMLElement).dataset.priority : (tkbState.plannerEditingDraft.priority || 'normal');
+    const draft = tkbState.plannerEditingDraft;
     const remindVal = (document.getElementById('planner-editor-remind') as HTMLSelectElement).value;
     const notify_lead_min = remindVal === '' ? null : Number(remindVal); // null = theo cài đặt chung
     const remindChanged = notify_lead_min !== (draft.notify_lead_min ?? null);
@@ -485,11 +491,11 @@ async function savePlannerEditor() {
     if (!title && !draft.id) return; // tạo mới nhưng không đặt tên -> bỏ qua, không lưu khối rỗng
 
     if (draft.id) {
-        const local = (plannerBlocksByDate[draft.dateStr] || []).find((b: PlannerBlock) => b.id === draft.id);
+        const local = (tkbState.plannerBlocksByDate[draft.dateStr] || []).find((b: PlannerBlock) => b.id === draft.id);
         if (local) { local.title = title; local.color = color; local.start_min = start; local.end_min = end; local.priority = priority; local.notify_lead_min = notify_lead_min; }
         if (dateChanged && local) { // đổi sang ngày khác -> dời khối sang mảng của ngày mới (nếu ngày đó đang hiện)
-            plannerBlocksByDate[draft.dateStr] = (plannerBlocksByDate[draft.dateStr] || []).filter((b: PlannerBlock) => b.id !== draft.id);
-            if (plannerBlocksByDate[newDate]) plannerBlocksByDate[newDate].push(local);
+            tkbState.plannerBlocksByDate[draft.dateStr] = (tkbState.plannerBlocksByDate[draft.dateStr] || []).filter((b: PlannerBlock) => b.id !== draft.id);
+            if (tkbState.plannerBlocksByDate[newDate]) tkbState.plannerBlocksByDate[newDate].push(local);
         }
         renderPlannerBlocks();
         const updatePayload: any = { title, color, start_min: start, end_min: end, priority, notify_lead_min };
@@ -533,14 +539,14 @@ async function savePlannerEditor() {
                     loadPlannerBlocks();
                     return;
                 }
-                plannerNeedScrollNow = false;
+                tkbState.plannerNeedScrollNow = false;
                 await plannerShowWeekOf(plannerWeekTargetForSeries(newDate, repDates));
                 checkUpcomingPlannerNotifications();
                 return;
             }
         }
         if (dateChanged || remindChanged || start !== draft.start_min) plannerClearNotifiedFor(draft.dateStr, draft.id); // chỉ khi giờ/ngày đổi mới cho báo lại
-        if (dateChanged && !plannerBlocksByDate[newDate]) await plannerShowWeekOf(newDate); // ngày mới ngoài tuần đang xem -> nhảy tới đó
+        if (dateChanged && !tkbState.plannerBlocksByDate[newDate]) await plannerShowWeekOf(newDate); // ngày mới ngoài tuần đang xem -> nhảy tới đó
     } else {
         const { dates: repeatDates, rule: repeatRule, until: repeatUntil } = plannerRepeatDatesFor(newDate);
         if (repeatDates.length > 1 && repeatRule) {
@@ -551,7 +557,7 @@ async function savePlannerEditor() {
                 if (typeof showAlert === 'function') showAlert('Không tạo được việc lặp lại. Vui lòng thử lại.', 'Lỗi kết nối');
                 return;
             }
-            plannerNeedScrollNow = false;
+            tkbState.plannerNeedScrollNow = false;
             await plannerShowWeekOf(plannerWeekTargetForSeries(newDate, repeatDates));
             plannerScrollToMinute(start, { smooth: false });
             checkUpcomingPlannerNotifications();
@@ -567,13 +573,13 @@ async function savePlannerEditor() {
             if (typeof showAlert === 'function') showAlert('Không tạo được việc mới. Vui lòng thử lại.', 'Lỗi kết nối');
             return;
         }
-        if (!plannerBlocksByDate[newDate]) {
+        if (!tkbState.plannerBlocksByDate[newDate]) {
             // Ngày được chọn nằm ngoài tuần đang xem -> chuyển tới đúng tuần đó để thấy việc vừa tạo
-            plannerNeedScrollNow = false;
+            tkbState.plannerNeedScrollNow = false;
             await plannerShowWeekOf(newDate);
             plannerScrollToMinute(start, { smooth: false });
         } else {
-            plannerBlocksByDate[newDate].push({ id: data.id, title: data.title, start_min: data.start_min, end_min: data.end_min, color: data.color, priority: data.priority || 'normal', notify_lead_min: data.notify_lead_min, is_done: !!data.is_done });
+            tkbState.plannerBlocksByDate[newDate].push({ id: data.id, title: data.title, start_min: data.start_min, end_min: data.end_min, color: data.color, priority: data.priority || 'normal', notify_lead_min: data.notify_lead_min, is_done: !!data.is_done });
             renderPlannerBlocks();
             plannerScrollToMinute(start, { ifHidden: true, smooth: true });
         }
@@ -582,11 +588,11 @@ async function savePlannerEditor() {
 }
 
 
-async function deletePlannerEditorBlock() {
-    if (!plannerEditingDraft || !plannerEditingDraft.id) { closePlannerEditor(); return; }
-    const id = plannerEditingDraft.id;
-    const dateStr = plannerEditingDraft.dateStr;
-    const seriesId = plannerEditingDraft.series_id;
+export async function deletePlannerEditorBlock() {
+    if (!tkbState.plannerEditingDraft || !tkbState.plannerEditingDraft.id) { closePlannerEditor(); return; }
+    const id = tkbState.plannerEditingDraft.id;
+    const dateStr = tkbState.plannerEditingDraft.dateStr;
+    const seriesId = tkbState.plannerEditingDraft.series_id;
     const deleteFollowing = !!seriesId && (document.getElementById('planner-apply-series') as HTMLInputElement).checked;
     closePlannerEditor();
 
@@ -600,8 +606,8 @@ async function deletePlannerEditorBlock() {
         return;
     }
 
-    if (plannerBlocksByDate[dateStr]) {
-        plannerBlocksByDate[dateStr] = plannerBlocksByDate[dateStr].filter((b: PlannerBlock) => b.id !== id);
+    if (tkbState.plannerBlocksByDate[dateStr]) {
+        tkbState.plannerBlocksByDate[dateStr] = tkbState.plannerBlocksByDate[dateStr].filter((b: PlannerBlock) => b.id !== id);
     }
     renderPlannerBlocks();
     const { error } = await plannerPlanDelete(id);
@@ -611,3 +617,5 @@ async function deletePlannerEditorBlock() {
         loadPlannerBlocks();
     }
 }
+// HTML gọi qua ontoggle nên cần có trên window
+window.plannerFitEditor = plannerFitEditor;

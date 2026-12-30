@@ -1,11 +1,14 @@
 // @ts-check
+import { sbClient, currentUser } from './calendar-1-core';
+import { dayLabelVN, lsGet, STORAGE_KEYS, lsSet, registerAppServiceWorker, fmtLocalDate, daysBetweenDateStrings, getPriorityInfo, fmtMinutesHM } from '../../core/shared';
+import { tkbState } from './calendar-0-state';
 // Việc lặp chỉ lưu 1 dòng ở bảng plan_series. Đọc kế hoạch ngày (việc thật + các ngày bung ra từ luật) và sửa/tick xong/xoá 1 ngày
 // đều gọi qua hàm RPC (view nằm ở schema `planner` nên không hiện trong danh sách bảng) — xem supabase/planner_series_single_row.sql
 // và supabase/planner_hide_view.sql. plannerPlansRead() dùng chain .select/.eq/.gte như đọc bảng bình thường.
 // Truyền (từ ngày, đến ngày) để DB chỉ bung việc lặp trong khoảng đó (xem supabase/planner_plans_range.sql); bỏ trống = cả cửa sổ mặc định.
-const plannerPlansRead = (/** @type {string=} */ from: any, /** @type {string=} */ to: any) => sbClient.rpc('planner_plans', from && to ? { p_from: from, p_to: to } : {});
-const plannerPlanUpdate = (id: number | string, patch: any) => sbClient.rpc('planner_plan_update', { p_id: id, p_patch: patch });
-const plannerPlanDelete = (id: number | string) => sbClient.rpc('planner_plan_delete', { p_id: id });
+export const plannerPlansRead = (/** @type {string=} */ from: any, /** @type {string=} */ to: any) => sbClient.rpc('planner_plans', from && to ? { p_from: from, p_to: to } : {});
+export const plannerPlanUpdate = (id: number | string, patch: any) => sbClient.rpc('planner_plan_update', { p_id: id, p_patch: patch });
+export const plannerPlanDelete = (id: number | string) => sbClient.rpc('planner_plan_delete', { p_id: id });
 // ===== calendar-4-planner-notify.js =====
 // Phần 4/5 của calendar.js. Nạp SAU calendar-3-personalization.js.
 // Nội dung: hằng số Kế Hoạch Ngày (PLANNER_HOUR_PX, PRIORITY_LEVELS...), đăng ký thông báo
@@ -18,21 +21,21 @@ const plannerPlanDelete = (id: number | string) => sbClient.rpc('planner_plan_de
 //    Kéo/vẽ trực tiếp trên từng cột ngày (Thứ 2 -> Chủ Nhật) để tạo việc.
 //    Mỗi khối gắn với 1 ngày cụ thể (plan_date), lưu Supabase bảng "daily_plans".
 // =========================================
-const PLANNER_HOUR_PX = 64;       // chiều cao 1 giờ trên lưới (px) — NGUỒN DUY NHẤT: được đẩy sang CSS qua biến --planner-hour-px ngay bên dưới
+export const PLANNER_HOUR_PX = 64;       // chiều cao 1 giờ trên lưới (px) — NGUỒN DUY NHẤT: được đẩy sang CSS qua biến --planner-hour-px ngay bên dưới
 document.documentElement.style.setProperty('--planner-hour-px', PLANNER_HOUR_PX + 'px');
-const PLANNER_SNAP_MIN = 15;      // bước làm tròn khi kéo (phút)
-const PLANNER_MIN_DURATION = 15;  // độ dài tối thiểu 1 khối việc (phút)
-const PLANNER_COLORS = ['#6C9BFF', '#4C7DFF', '#FF7A93', '#F5528C', '#3FC1A9', '#1DA88A', '#FFAE63', '#FF8A3D', '#B18AF5', '#8C5CF2', '#5FCBEB', '#2FA9D6', '#F5CC5C', '#E8A33D', '#8FE3A8', '#E86C6C', '#C9A0FF', '#7FD3C6'];
+export const PLANNER_SNAP_MIN = 15;      // bước làm tròn khi kéo (phút)
+export const PLANNER_MIN_DURATION = 15;  // độ dài tối thiểu 1 khối việc (phút)
+export const PLANNER_COLORS = ['#6C9BFF', '#4C7DFF', '#FF7A93', '#F5528C', '#3FC1A9', '#1DA88A', '#FFAE63', '#FF8A3D', '#B18AF5', '#8C5CF2', '#5FCBEB', '#2FA9D6', '#F5CC5C', '#E8A33D', '#8FE3A8', '#E86C6C', '#C9A0FF', '#7FD3C6'];
 // Tên thứ của 1 Date: dayLabelVN() (shared.js) dùng quy ước 2..8 (8 = Chủ Nhật), Date.getDay() là 0..6.
-function plannerDayName(d: Date) { return dayLabelVN(d.getDay() === 0 ? 8 : d.getDay() + 1); }
+export function plannerDayName(d: Date) { return dayLabelVN(d.getDay() === 0 ? 8 : d.getDay() + 1); }
 
-let plannerWeekStart = plannerGetMonday(new Date());
-let plannerBlocksByDate: Record<string, PlannerBlock[]> = {};   // { 'YYYY-MM-DD': [ {id,title,start_min,end_min,color} ] }
-let plannerDrag: any = null;
-let plannerEditingDraft: any = null; // { id, dateStr, title, start_min, end_min, color }
-let plannerNowTimer: any = null;
-let plannerNowVisBound = false; // chỉ gắn listener visibilitychange 1 lần
-let plannerBuilt = false;
+
+
+
+
+
+
+
 
 // =========================================
 // 8b. THÔNG BÁO CHO KẾ HOẠCH — 2 LỚP SONG SONG
@@ -47,7 +50,7 @@ let plannerDeadlineTimer: any = null;
 // MỤC 2: THỜI GIAN BÁO TRƯỚC CHO KẾ HOẠCH — GIỜ CÓ THỂ TỰ TÙY CHỈNH (Cài Đặt Workspace)
 // Trước đây bị cố định cứng "const PLANNER_NOTIF_LEAD_MIN = 5". Giờ đọc từ localStorage, người
 // dùng chọn ở Cài Đặt (savePlannerNotifLead), mặc định vẫn là 5 phút nếu chưa từng chọn.
-function getPlannerNotifLeadMin() {
+export function getPlannerNotifLeadMin() {
     const v = parseInt(lsGet(STORAGE_KEYS.plannerNotifLeadMin) ?? '', 10);
     return Number.isFinite(v) && v > 0 ? v : 5;
 }
@@ -137,7 +140,7 @@ const PLANNER_PUSH_VAPID_PUBLIC_KEY = 'BCXQlGtO9PuaFC_ywqPcqSViUWZ6h2c6z9Tk0NK-p
 // initPlannerNotifications() chạy lúc DOMContentLoaded, TRƯỚC khi phiên đăng nhập kịp khôi phục
 // (currentUser còn null) -> trước đây đăng ký push lúc mở trang luôn lỗi "reading 'id' of null" (bị
 // nuốt trong try/catch) và lần kiểm tra đầu tiên bị bỏ qua. Đợi tối đa ~10s cho tới khi có user.
-function plannerWaitForUser(timeoutMs = 10000) {
+export function plannerWaitForUser(timeoutMs = 10000) {
     return new Promise((resolve) => {
         if (currentUser) return resolve(true);
         const t0 = Date.now();
@@ -254,7 +257,7 @@ function renderPlannerNotifStatus(customMessage?: string) {
     if (el) el.innerText = customMessage || plannerNotifStatusText();
 }
 
-function initPlannerNotifications() {
+export function initPlannerNotifications() {
     const toggle = document.getElementById('planner-notif-toggle');
     if (!toggle) return;
 
@@ -427,7 +430,7 @@ function playPlannerAlarmSound() {
     });
 }
 
-function plannerClearNotifiedFor(dateStr: string, id: number | string) {
+export function plannerClearNotifiedFor(dateStr: string, id: number | string) {
     const set = plannerNotifiedSet();
     if (set.delete(`${dateStr}_${id}`)) plannerSaveNotifiedSet(set);
     // Dời giờ/hoãn việc phải cho phép CHUÔNG ĐÚNG GIỜ reo lại ở giờ mới (trước đây chỉ xoá mốc "báo
@@ -440,7 +443,7 @@ function plannerClearNotifiedFor(dateStr: string, id: number | string) {
 // Cả hai dùng CHUNG 1 tag (evt_<ngày>_<id>) nên lần sau thay thế lần trước trong khay thông báo thay vì chất đống; cùng tag với
 // push từ server nên máy nào nhận cả hai nguồn vẫn chỉ thấy 1 thông báo. Nếu cả hai mốc cùng đến hạn (mở app trễ) thì chỉ báo mốc
 // mới nhất (đúng giờ) — không báo mốc cũ đã qua.
-async function checkUpcomingPlannerNotifications(data?: any, todayStr?: string) {
+export async function checkUpcomingPlannerNotifications(data?: any, todayStr?: string) {
     if (!plannerCanNotify()) return;
 
     const now = new Date();
@@ -540,7 +543,7 @@ async function checkUpcomingDeadlineNotifications() {
     if (changed) deadlineSaveNotifiedSet(notified);
 }
 
-function plannerGetMonday(date: any) {
+export function plannerGetMonday(date: any) {
     const d = new Date(date);
     const day = d.getDay(); // 0=CN ... 6=T7
     const diff = (day === 0 ? -6 : 1 - day);
@@ -548,20 +551,21 @@ function plannerGetMonday(date: any) {
     d.setHours(0, 0, 0, 0);
     return d;
 }
-const plannerFmtHM = fmtMinutesHM; // shared.js
-function plannerIsSameDate(a: Date, b: Date) { return fmtLocalDate(a) === fmtLocalDate(b); }
-function plannerSnap(min: number) { return Math.round(min / PLANNER_SNAP_MIN) * PLANNER_SNAP_MIN; }
-function plannerPxToMin(px: number) { return Math.max(0, Math.min(1440, (px / PLANNER_HOUR_PX) * 60)); }
+tkbState.plannerWeekStart = plannerGetMonday(new Date());
+export const plannerFmtHM = fmtMinutesHM; // shared.js
+export function plannerIsSameDate(a: Date, b: Date) { return fmtLocalDate(a) === fmtLocalDate(b); }
+export function plannerSnap(min: number) { return Math.round(min / PLANNER_SNAP_MIN) * PLANNER_SNAP_MIN; }
+export function plannerPxToMin(px: number) { return Math.max(0, Math.min(1440, (px / PLANNER_HOUR_PX) * 60)); }
 // plannerEscapeText() đã bị xóa (dùng đúng escapeHtml() ở shared.js thay thế) — trước đây file
 // này tự viết lại 1 bản escape HTML riêng (qua trick innerText -> innerHTML) làm CÙNG một việc
 // escapeHtml() đã làm, chỉ khác cách triển khai. 2 bản riêng biệt dễ lệch nhau nếu sau này chỉ
 // sửa đúng 1 chỗ (y hệt lý do escapeHtml/parseVNExamDate/ACCENT_POOL... đã được gom về shared.js
 // trước đó). shared.js được nạp TRƯỚC mọi file calendar-*.js trong calendar.html nên escapeHtml()
 // luôn có sẵn ở đây.
-function plannerWeekDates() {
+export function plannerWeekDates() {
     const arr: any[] = [];
     for (let i = 0; i < 7; i++) {
-        const d = new Date(plannerWeekStart);
+        const d = new Date(tkbState.plannerWeekStart);
         d.setDate(d.getDate() + i);
         arr.push(d);
     }

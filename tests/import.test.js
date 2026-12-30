@@ -8,7 +8,7 @@ const core = require('esbuild').transformSync(read('tkb/js/calendar-1b-tabs-week
 const handlerSource = core.slice(
     core.indexOf('function onExcelPicked'),
     core.indexOf('window.openModalById'),
-);
+).replace(/^export /gm, '');
 
 const ROWS = [{
     'Mã MH': '200', 'Tên môn học': 'Môn mới', 'Nhóm tổ': '1', 'Thứ': '2',
@@ -58,7 +58,7 @@ async function runImport(db, { confirm = true, fail = '', rows = ROWS } = {}) {
         Uint8Array,
         XLSX: { read: () => ({ SheetNames: ['a'], Sheets: { a: {} } }), utils: { sheet_to_json: () => rows } },
         XLSX_CDN_URL: '', loadScriptOnce: async () => {},
-        sbClient: { from }, currentUser: { id: 'u' }, semesterStartDate: new Date(2026, 7, 3),
+        sbClient: { from }, currentUser: { id: 'u' }, tkbState: { semesterStartDate: new Date(2026, 7, 3) },
         showAlert() {}, showConfirm: async () => confirm, loadTimetable: async () => {}, loadExams() {},
         document: {
             getElementById: (id) => (id === 'excel-file' ? { addEventListener: (_, h) => { handler = h; } } : null),

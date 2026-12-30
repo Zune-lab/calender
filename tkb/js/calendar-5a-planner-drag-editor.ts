@@ -1,4 +1,10 @@
 // @ts-check
+import { tkbState } from './calendar-0-state';
+import { plannerSnap, plannerPxToMin, PLANNER_COLORS, PLANNER_SNAP_MIN, plannerWeekDates, PLANNER_MIN_DURATION, plannerFmtHM, plannerClearNotifiedFor, plannerPlanUpdate } from './calendar-4-planner-notify';
+import { openPlannerEditor } from './calendar-5a2-planner-editor';
+import { plannerIsPastDate } from './calendar-5-planner-ui';
+import { byId, fmtLocalDate } from '../../core/shared';
+import { plannerReflowDayWithDraft, positionPlannerBlockEl, renderPlannerBlocks, loadPlannerBlocks } from './calendar-5-planner-blocks';
 // ===== calendar-5a-planner-drag-editor.js ===== kéo thả khối, tự cuộn
 // Tách ra từ calendar-5-planner-ui.js (giữ nguyên thứ tự nạp; xem thẻ <script> trong HTML).
 
@@ -39,14 +45,14 @@ function plannerUpdateAutoScroll(clientX: number, clientY: number) {
 
 function plannerAutoScrollStep() {
     plannerAutoScrollRAF = null;
-    if (!plannerDrag) return; // đã thả tay ra rồi thì dừng
+    if (!tkbState.plannerDrag) return; // đã thả tay ra rồi thì dừng
     const wrapper = document.getElementById('planner-wrapper');
     if (!wrapper) return;
     if (plannerAutoScrollVY !== 0) wrapper.scrollTop += plannerAutoScrollVY;
     if (plannerAutoScrollVX !== 0) wrapper.scrollLeft += plannerAutoScrollVX;
     if (plannerAutoScrollVY !== 0 || plannerAutoScrollVX !== 0) {
-        if (plannerDrag.mode === 'create') plannerRecalcCreateDrag(plannerDrag.lastClientY);
-        else plannerRecalcBlockDrag(plannerDrag.lastClientX, plannerDrag.lastClientY);
+        if (tkbState.plannerDrag.mode === 'create') plannerRecalcCreateDrag(tkbState.plannerDrag.lastClientY);
+        else plannerRecalcBlockDrag(tkbState.plannerDrag.lastClientX, tkbState.plannerDrag.lastClientY);
         plannerAutoScrollRAF = requestAnimationFrame(plannerAutoScrollStep);
     }
 }
@@ -62,11 +68,11 @@ const PLANNER_HOLD_SLOP = 12; // px ngón tay được phép rung khi đang gi�
 const PLANNER_SCROLL_GUARD_MS = 200; // chạm ngay khi lưới còn đang trôi = chỉ để hãm cuộn
 let plannerLastScrollAt = 0;
 // scroll không nổi bọt nên phải nghe ở pha capture; bỏ qua cuộn do chính thao tác kéo gây ra
-document.addEventListener('scroll', () => { if (!plannerDrag) plannerLastScrollAt = Date.now(); }, { capture: true, passive: true });
+document.addEventListener('scroll', () => { if (!tkbState.plannerDrag) plannerLastScrollAt = Date.now(); }, { capture: true, passive: true });
 
 // Giữ 1 việc -> việc đó "mở khoá" vài giây: lưới đứng yên, kéo/co giãn thoải mái không cần giữ lại.
 const PLANNER_ARM_MS = 4000;
-let plannerArmedId: any = null, plannerArmTimer: any = null, plannerDisarmedAt = -1;
+export let plannerArmedId: any = null, plannerArmTimer: any = null, plannerDisarmedAt = -1;
 function plannerArm(id: number | string) {
     plannerDisarm();
     plannerArmedId = id;
@@ -99,7 +105,7 @@ function plannerTouchHold(e: PointerEvent, onHold: () => void, onTap: (ev: Point
     const up = (ev: PointerEvent) => { if (ev.pointerId === e.pointerId) { off(); onTap(ev); } };
     const timer = setTimeout(() => {
         off();
-        if (plannerDrag) return;
+        if (tkbState.plannerDrag) return;
         if (navigator.vibrate) navigator.vibrate(15);
         onHold();
     }, PLANNER_HOLD_MS);
@@ -110,16 +116,16 @@ function plannerTouchHold(e: PointerEvent, onHold: () => void, onTap: (ev: Point
 }
 // Đang kéo thì chặn cuộn. Phải gắn sẵn với passive:false trước khi ngón tay chạm thì iOS Safari mới cho chặn.
 document.addEventListener('touchmove', (e) => { const onArmed = plannerArmedId !== null && (e.target as Element).closest?.('.planner-block.is-armed');
-    if ((plannerDrag || onArmed) && e.cancelable) e.preventDefault(); }, { passive: false });
+    if ((tkbState.plannerDrag || onArmed) && e.cancelable) e.preventDefault(); }, { passive: false });
 document.addEventListener('contextmenu', (e) => { if ((e.target as Element).closest('#planner-week-tracks')) e.preventDefault(); });
 
 // ---- Tạo khối mới: chuột thì kéo trên cột trống; cảm ứng thì chạm 1 lần (giữ/vuốt chỉ để di chuyển lưới) ----
 function plannerTouchTap(up: PointerEvent, col: HTMLElement) {
     const start = Math.min(1380, plannerSnap(plannerPxToMin(up.clientY - col.getBoundingClientRect().top)));
-    const n = (plannerBlocksByDate[col.dataset.date!] || []).length;
+    const n = (tkbState.plannerBlocksByDate[col.dataset.date!] || []).length;
     openPlannerEditor({ id: null, dateStr: col.dataset.date, title: '', start_min: start, end_min: start + 60, color: PLANNER_COLORS[n % PLANNER_COLORS.length] }, up);
 }
-function onPlannerTracksPointerDown(e: PointerEvent) {
+export function onPlannerTracksPointerDown(e: PointerEvent) {
     if ((e.target as Element).closest('.planner-block')) return; // đã có handler riêng cho khối đang tồn tại
     if (e.button !== undefined && e.button !== 0) return;
     const col = (e.target as Element).closest<HTMLElement>('.planner-day-col');
@@ -137,7 +143,7 @@ function onPlannerTracksPointerDown(e: PointerEvent) {
     const dateStr = col.dataset.date!;
     const startMin = plannerSnap(plannerPxToMin(e.clientY - rect.top));
 
-    const existingCount = (plannerBlocksByDate[dateStr] || []).length;
+    const existingCount = (tkbState.plannerBlocksByDate[dateStr] || []).length;
     const tempEl = document.createElement('div');
     tempEl.className = 'planner-block planner-block-drafting';
     tempEl.style.setProperty('--block-color', PLANNER_COLORS[existingCount % PLANNER_COLORS.length]);
@@ -146,7 +152,7 @@ function onPlannerTracksPointerDown(e: PointerEvent) {
     const layoutSelf = plannerReflowDayWithDraft(dateStr, col, '__draft__', startMin, initEnd);
     positionPlannerBlockEl(tempEl, startMin, initEnd, layoutSelf.col, layoutSelf.totalCols, layoutSelf.span);
 
-    plannerDrag = { mode: 'create', col, dateStr, originStart: startMin, el: tempEl, moved: false, lastClientX: e.clientX, lastClientY: e.clientY };
+    tkbState.plannerDrag = { mode: 'create', col, dateStr, originStart: startMin, el: tempEl, moved: false, lastClientX: e.clientX, lastClientY: e.clientY };
 
     window.addEventListener('pointermove', onPlannerTracksPointerMove);
     window.addEventListener('pointerup', onPlannerTracksPointerUp, { once: true });
@@ -160,30 +166,30 @@ function plannerCancelDrag() {
     window.removeEventListener('pointerup', onPlannerTracksPointerUp);
     window.removeEventListener('pointerup', onPlannerBlockPointerUp);
     plannerStopAutoScroll();
-    if (plannerDrag) {
-        if (plannerDrag.mode === 'create' && plannerDrag.el) plannerDrag.el.remove();
-        plannerDrag = null;
+    if (tkbState.plannerDrag) {
+        if (tkbState.plannerDrag.mode === 'create' && tkbState.plannerDrag.el) tkbState.plannerDrag.el.remove();
+        tkbState.plannerDrag = null;
         plannerDisarm();
         renderPlannerBlocks();
     }
 }
 
 function plannerRecalcCreateDrag(clientY: number) {
-    const rect = plannerDrag.col.getBoundingClientRect(); // lấy live để không lệch nếu khung vừa tự cuộn
+    const rect = tkbState.plannerDrag.col.getBoundingClientRect(); // lấy live để không lệch nếu khung vừa tự cuộn
     const currentMin = plannerSnap(plannerPxToMin(clientY - rect.top));
-    let start = Math.min(plannerDrag.originStart, currentMin);
-    let end = Math.max(plannerDrag.originStart, currentMin);
+    let start = Math.min(tkbState.plannerDrag.originStart, currentMin);
+    let end = Math.max(tkbState.plannerDrag.originStart, currentMin);
     if (end - start < PLANNER_SNAP_MIN) end = start + PLANNER_SNAP_MIN;
-    if (Math.abs(currentMin - plannerDrag.originStart) >= PLANNER_SNAP_MIN) plannerDrag.moved = true;
-    plannerDrag.finalStart = start;
-    plannerDrag.finalEnd = end;
-    const layoutSelf = plannerReflowDayWithDraft(plannerDrag.dateStr, plannerDrag.col, '__draft__', start, end);
-    positionPlannerBlockEl(plannerDrag.el, start, end, layoutSelf.col, layoutSelf.totalCols, layoutSelf.span);
+    if (Math.abs(currentMin - tkbState.plannerDrag.originStart) >= PLANNER_SNAP_MIN) tkbState.plannerDrag.moved = true;
+    tkbState.plannerDrag.finalStart = start;
+    tkbState.plannerDrag.finalEnd = end;
+    const layoutSelf = plannerReflowDayWithDraft(tkbState.plannerDrag.dateStr, tkbState.plannerDrag.col, '__draft__', start, end);
+    positionPlannerBlockEl(tkbState.plannerDrag.el, start, end, layoutSelf.col, layoutSelf.totalCols, layoutSelf.span);
 }
 
 function onPlannerTracksPointerMove(e: PointerEvent) {
-    if (!plannerDrag || plannerDrag.mode !== 'create') return;
-    plannerDrag.lastClientX = e.clientX; plannerDrag.lastClientY = e.clientY;
+    if (!tkbState.plannerDrag || tkbState.plannerDrag.mode !== 'create') return;
+    tkbState.plannerDrag.lastClientX = e.clientX; tkbState.plannerDrag.lastClientY = e.clientY;
     plannerUpdateAutoScroll(e.clientX, e.clientY);
     plannerRecalcCreateDrag(e.clientY);
 }
@@ -192,24 +198,24 @@ function onPlannerTracksPointerUp(e: PointerEvent) {
     window.removeEventListener('pointercancel', plannerCancelDrag);
     window.removeEventListener('pointermove', onPlannerTracksPointerMove);
     plannerStopAutoScroll();
-    if (!plannerDrag || plannerDrag.mode !== 'create') return;
-    const { el, dateStr } = plannerDrag;
+    if (!tkbState.plannerDrag || tkbState.plannerDrag.mode !== 'create') return;
+    const { el, dateStr } = tkbState.plannerDrag;
 
-    let start = plannerDrag.finalStart !== undefined ? plannerDrag.finalStart : plannerDrag.originStart;
-    let end = plannerDrag.finalEnd !== undefined ? plannerDrag.finalEnd : plannerDrag.originStart + 60;
-    if (!plannerDrag.moved) end = Math.min(1440, start + 60); // chỉ bấm (không kéo) -> mặc định khối 1 tiếng
+    let start = tkbState.plannerDrag.finalStart !== undefined ? tkbState.plannerDrag.finalStart : tkbState.plannerDrag.originStart;
+    let end = tkbState.plannerDrag.finalEnd !== undefined ? tkbState.plannerDrag.finalEnd : tkbState.plannerDrag.originStart + 60;
+    if (!tkbState.plannerDrag.moved) end = Math.min(1440, start + 60); // chỉ bấm (không kéo) -> mặc định khối 1 tiếng
 
     el.remove();
-    plannerDrag = null;
+    tkbState.plannerDrag = null;
 
-    const existingCount = (plannerBlocksByDate[dateStr] || []).length;
+    const existingCount = (tkbState.plannerBlocksByDate[dateStr] || []).length;
     openPlannerEditor({ id: null, dateStr, title: '', start_min: start, end_min: end, color: PLANNER_COLORS[existingCount % PLANNER_COLORS.length] }, e);
 }
 
 // ---- Kéo dời / co giãn khối đã có (kéo dọc = đổi giờ, kéo ngang khi "move" = đổi sang ngày khác) ----
-function onPlannerBlockPointerDown(e: PointerEvent, blockId: number | string, dateStr: string, mode: string, held?: boolean) {
+export function onPlannerBlockPointerDown(e: PointerEvent, blockId: number | string, dateStr: string, mode: string, held?: boolean) {
     e.stopPropagation();
-    const block = (plannerBlocksByDate[dateStr] || []).find((b: PlannerBlock) => b.id === blockId);
+    const block = (tkbState.plannerBlocksByDate[dateStr] || []).find((b: PlannerBlock) => b.id === blockId);
     if (!block) return;
     if (e.pointerType === 'touch' && !held && plannerArmedId !== blockId) {
         plannerTouchHold(e, () => onPlannerBlockPointerDown(e, blockId, dateStr, mode, true), (up: PointerEvent) => openPlannerEditor({ ...block, dateStr }, up));
@@ -222,7 +228,7 @@ function onPlannerBlockPointerDown(e: PointerEvent, blockId: number | string, da
     const el = col.querySelector(`.planner-block[data-id="${blockId}"]`);
     if (!el) return;
 
-    plannerDrag = {
+    tkbState.plannerDrag = {
         mode, col, currentCol: col, el, blockId, dateStr, currentDateStr: dateStr,
         originStart: block.start_min, originEnd: block.end_min,
         pointerStartMin: plannerPxToMin(e.clientY - rect.top),
@@ -239,57 +245,57 @@ function onPlannerBlockPointerDown(e: PointerEvent, blockId: number | string, da
 
 function plannerRecalcBlockDrag(clientX: number, clientY: number) {
     // Đang dời khối ngang qua cột ngày khác -> chuyển khối sang cột đó ngay khi đang kéo (chỉ áp dụng cho "move")
-    if (plannerDrag.mode === 'move') {
+    if (tkbState.plannerDrag.mode === 'move') {
         for (let i = 0; i < 7; i++) {
             const c = document.getElementById(`planner-col-${i}`);
             if (!c) continue;
             const r = c.getBoundingClientRect();
             if (clientX >= r.left && clientX < r.right) {
-                const blockedPast = plannerIsPastDate(c.dataset.date!) && c.dataset.date !== plannerDrag.dateStr;
-                if (!blockedPast && c.dataset.date !== plannerDrag.currentDateStr) {
-                    const prevCol = plannerDrag.currentCol;
-                    const prevDateStr = plannerDrag.currentDateStr;
-                    c.appendChild(plannerDrag.el);
-                    plannerDrag.currentCol = c;
-                    plannerDrag.currentDateStr = c.dataset.date;
-                    plannerDrag.moved = true;
+                const blockedPast = plannerIsPastDate(c.dataset.date!) && c.dataset.date !== tkbState.plannerDrag.dateStr;
+                if (!blockedPast && c.dataset.date !== tkbState.plannerDrag.currentDateStr) {
+                    const prevCol = tkbState.plannerDrag.currentCol;
+                    const prevDateStr = tkbState.plannerDrag.currentDateStr;
+                    c.appendChild(tkbState.plannerDrag.el);
+                    tkbState.plannerDrag.currentCol = c;
+                    tkbState.plannerDrag.currentDateStr = c.dataset.date;
+                    tkbState.plannerDrag.moved = true;
                     // Ngày cũ vừa mất khối đang kéo -> dồn lại cột cho các việc còn lại ở ngày đó,
                     // y như khi khối này chưa từng tồn tại ở đó nữa.
-                    if (prevCol && prevDateStr) plannerReflowDayWithDraft(prevDateStr, prevCol, plannerDrag.blockId, -1, -1);
+                    if (prevCol && prevDateStr) plannerReflowDayWithDraft(prevDateStr, prevCol, tkbState.plannerDrag.blockId, -1, -1);
                 }
                 break;
             }
         }
     }
 
-    const liveRect = plannerDrag.currentCol.getBoundingClientRect(); // lấy live để không lệch nếu khung vừa tự cuộn
+    const liveRect = tkbState.plannerDrag.currentCol.getBoundingClientRect(); // lấy live để không lệch nếu khung vừa tự cuộn
     const currentMin = plannerPxToMin(clientY - liveRect.top);
-    const delta = plannerSnap(currentMin - plannerDrag.pointerStartMin);
-    if (delta !== 0) plannerDrag.moved = true;
+    const delta = plannerSnap(currentMin - tkbState.plannerDrag.pointerStartMin);
+    if (delta !== 0) tkbState.plannerDrag.moved = true;
 
-    let start = plannerDrag.originStart, end = plannerDrag.originEnd;
-    if (plannerDrag.mode === 'move') {
-        const duration = plannerDrag.originEnd - plannerDrag.originStart;
-        start = Math.max(0, Math.min(1440 - duration, plannerDrag.originStart + delta));
+    let start = tkbState.plannerDrag.originStart, end = tkbState.plannerDrag.originEnd;
+    if (tkbState.plannerDrag.mode === 'move') {
+        const duration = tkbState.plannerDrag.originEnd - tkbState.plannerDrag.originStart;
+        start = Math.max(0, Math.min(1440 - duration, tkbState.plannerDrag.originStart + delta));
         end = start + duration;
-    } else if (plannerDrag.mode === 'resize-top') {
-        start = Math.max(0, Math.min(plannerDrag.originEnd - PLANNER_MIN_DURATION, plannerDrag.originStart + delta));
-        end = plannerDrag.originEnd;
-    } else if (plannerDrag.mode === 'resize-bottom') {
-        end = Math.min(1440, Math.max(plannerDrag.originStart + PLANNER_MIN_DURATION, plannerDrag.originEnd + delta));
-        start = plannerDrag.originStart;
+    } else if (tkbState.plannerDrag.mode === 'resize-top') {
+        start = Math.max(0, Math.min(tkbState.plannerDrag.originEnd - PLANNER_MIN_DURATION, tkbState.plannerDrag.originStart + delta));
+        end = tkbState.plannerDrag.originEnd;
+    } else if (tkbState.plannerDrag.mode === 'resize-bottom') {
+        end = Math.min(1440, Math.max(tkbState.plannerDrag.originStart + PLANNER_MIN_DURATION, tkbState.plannerDrag.originEnd + delta));
+        start = tkbState.plannerDrag.originStart;
     }
-    plannerDrag.finalStart = start;
-    plannerDrag.finalEnd = end;
-    const layoutSelf = plannerReflowDayWithDraft(plannerDrag.currentDateStr, plannerDrag.currentCol, plannerDrag.blockId, start, end);
-    positionPlannerBlockEl(plannerDrag.el, start, end, layoutSelf.col, layoutSelf.totalCols, layoutSelf.span);
-    const timeSpan = plannerDrag.el.querySelector('.planner-block-time');
+    tkbState.plannerDrag.finalStart = start;
+    tkbState.plannerDrag.finalEnd = end;
+    const layoutSelf = plannerReflowDayWithDraft(tkbState.plannerDrag.currentDateStr, tkbState.plannerDrag.currentCol, tkbState.plannerDrag.blockId, start, end);
+    positionPlannerBlockEl(tkbState.plannerDrag.el, start, end, layoutSelf.col, layoutSelf.totalCols, layoutSelf.span);
+    const timeSpan = tkbState.plannerDrag.el.querySelector('.planner-block-time');
     if (timeSpan) timeSpan.innerText = `${plannerFmtHM(start)} - ${plannerFmtHM(end)}`;
 }
 
 function onPlannerBlockPointerMove(e: PointerEvent) {
-    if (!plannerDrag || plannerDrag.mode === 'create') return;
-    plannerDrag.lastClientX = e.clientX; plannerDrag.lastClientY = e.clientY;
+    if (!tkbState.plannerDrag || tkbState.plannerDrag.mode === 'create') return;
+    tkbState.plannerDrag.lastClientX = e.clientX; tkbState.plannerDrag.lastClientY = e.clientY;
     plannerUpdateAutoScroll(e.clientX, e.clientY);
     plannerRecalcBlockDrag(e.clientX, e.clientY);
 }
@@ -298,26 +304,26 @@ async function onPlannerBlockPointerUp(e: PointerEvent) {
     window.removeEventListener('pointercancel', plannerCancelDrag);
     window.removeEventListener('pointermove', onPlannerBlockPointerMove);
     plannerStopAutoScroll();
-    if (!plannerDrag || plannerDrag.mode === 'create') { plannerDrag = null; return; }
-    if (plannerDrag.el) plannerDrag.el.classList.remove('is-dragging');
+    if (!tkbState.plannerDrag || tkbState.plannerDrag.mode === 'create') { tkbState.plannerDrag = null; return; }
+    if (tkbState.plannerDrag.el) tkbState.plannerDrag.el.classList.remove('is-dragging');
 
-    const { blockId, dateStr, moved, currentDateStr } = plannerDrag;
+    const { blockId, dateStr, moved, currentDateStr } = tkbState.plannerDrag;
     const finalDateStr = currentDateStr || dateStr;
-    const block = (plannerBlocksByDate[dateStr] || []).find((b: PlannerBlock) => b.id === blockId);
-    const fromHold = plannerDrag.fromHold;
+    const block = (tkbState.plannerBlocksByDate[dateStr] || []).find((b: PlannerBlock) => b.id === blockId);
+    const fromHold = tkbState.plannerDrag.fromHold;
     if (plannerArmedId === blockId) plannerArm(blockId); // đếm lại 4 giây sau mỗi lần thả tay
 
     if (!moved) {
         // Không kéo -> xem như bấm vào khối để mở popover chỉnh sửa
-        plannerDrag = null;
+        tkbState.plannerDrag = null;
         if (fromHold && plannerArmedId === blockId) return; // vừa giữ để mở khoá, chưa kéo
         plannerDisarm();
         if (block) openPlannerEditor({ ...block, dateStr }, e);
         return;
     }
 
-    const start = plannerDrag.finalStart, end = plannerDrag.finalEnd;
-    plannerDrag = null;
+    const start = tkbState.plannerDrag.finalStart, end = tkbState.plannerDrag.finalEnd;
+    tkbState.plannerDrag = null;
     if (!block) return;
 
     block.start_min = start;
@@ -326,9 +332,9 @@ async function onPlannerBlockPointerUp(e: PointerEvent) {
     const dateChanged = finalDateStr !== dateStr;
     if (dateChanged) {
         // Chuyển khối sang mảng dữ liệu của ngày mới + vẽ lại toàn bộ để gắn đúng sự kiện theo ngày mới
-        plannerBlocksByDate[dateStr] = (plannerBlocksByDate[dateStr] || []).filter((b: PlannerBlock) => b.id !== blockId);
-        if (!plannerBlocksByDate[finalDateStr]) plannerBlocksByDate[finalDateStr] = [];
-        plannerBlocksByDate[finalDateStr].push(block);
+        tkbState.plannerBlocksByDate[dateStr] = (tkbState.plannerBlocksByDate[dateStr] || []).filter((b: PlannerBlock) => b.id !== blockId);
+        if (!tkbState.plannerBlocksByDate[finalDateStr]) tkbState.plannerBlocksByDate[finalDateStr] = [];
+        tkbState.plannerBlocksByDate[finalDateStr].push(block);
     }
     // Luôn vẽ lại toàn bộ khối sau khi dời/co giãn xong (kể cả khi không đổi ngày), để đảm bảo
     // layout cột (khi trùng giờ với việc khác) khớp chính xác với dữ liệu vừa cập nhật.

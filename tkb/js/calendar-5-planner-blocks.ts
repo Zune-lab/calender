@@ -1,6 +1,14 @@
+import { currentUser } from './calendar-1-core';
+import { closePlannerEditor, plannerPrefetchSeriesInfo } from './calendar-5a2-planner-editor';
+import { plannerViewMode, loadPlannerOverview } from './calendar-5b-planner-overview';
+import { tkbState } from './calendar-0-state';
+import { plannerWeekKey, _plannerWeekCache, plannerEmptyWeekMaps, plannerDatesOf, plannerApplyInitialScroll, plannerFetchWeek, plannerSetWeekLoading, plannerWeekSignature, plannerRememberWeek, plannerAnimateBlocksIn, plannerPrefetchNeighbors } from './calendar-5-planner-ui';
+import { plannerWeekDates, plannerIsSameDate, PLANNER_HOUR_PX, plannerFmtHM, plannerPlanUpdate } from './calendar-4-planner-notify';
+import { fmtLocalDate, getPriorityInfo, escapeHtml } from '../../core/shared';
+import { plannerArmedId, onPlannerBlockPointerDown } from './calendar-5a-planner-drag-editor';
 // ===== calendar-5-planner-blocks.js: tải dữ liệu tuần và vẽ khối việc (tách từ calendar-5-planner-ui.js) =====
 let _plannerLoadSeq = 0;
-async function loadPlannerBlocks() {
+export async function loadPlannerBlocks() {
     if (!currentUser) return;
     const loadSeq = ++_plannerLoadSeq; // bấm đổi tuần liên tiếp: chỉ lần gọi MỚI NHẤT được vẽ
     const tracksWrap = document.getElementById('planner-week-tracks');
@@ -13,28 +21,28 @@ async function loadPlannerBlocks() {
         return;
     }
 
-    const weekStart = plannerWeekStart;
+    const weekStart = tkbState.plannerWeekStart;
     const key = plannerWeekKey(weekStart);
 
     // Có dữ liệu đã nhớ mà lưới chưa vẽ tuần này (vd mở tab lần đầu) -> vẽ ngay, khỏi chờ mạng.
     // Đang chờ tuần mới sau khi bấm đổi tuần (khối cũ còn hiện, đã làm mờ) thì KHÔNG vẽ lưới trống.
     const cached = _plannerWeekCache.get(key);
     const waitingSwap = tracksWrap.classList.contains('is-week-loading');
-    if (_plannerRenderedKey !== key && !waitingSwap) {
+    if (tkbState._plannerRenderedKey !== key && !waitingSwap) {
         if (cached) {
-            plannerBlocksByDate = cached.blocks;
-            plannerAllDayByDate = cached.allDay;
+            tkbState.plannerBlocksByDate = cached.blocks;
+            tkbState.plannerAllDayByDate = cached.allDay;
         } else {
-            plannerBlocksByDate = plannerEmptyWeekMaps(plannerDatesOf(weekStart));
-            plannerAllDayByDate = plannerEmptyWeekMaps(plannerDatesOf(weekStart));
+            tkbState.plannerBlocksByDate = plannerEmptyWeekMaps(plannerDatesOf(weekStart));
+            tkbState.plannerAllDayByDate = plannerEmptyWeekMaps(plannerDatesOf(weekStart));
         }
-        _plannerRenderedKey = key;
+        tkbState._plannerRenderedKey = key;
         renderPlannerBlocks(!cached);
         renderPlannerNowLine();
         renderPlannerAllDay();
         plannerApplyInitialScroll(false);
     }
-    const hadData = !!cached || (_plannerRenderedKey === key && (Object.values(plannerBlocksByDate) as any[]).some(a => a.length));
+    const hadData = !!cached || (tkbState._plannerRenderedKey === key && (Object.values(tkbState.plannerBlocksByDate) as any[]).some(a => a.length));
 
     // Trong lúc chờ tuần mới, khối việc đang trong suốt (.is-week-loading) -> mạng treo thì phải bỏ chờ, không để "tàng hình" mãi
     let timer = 0;
@@ -48,9 +56,9 @@ async function loadPlannerBlocks() {
     if (res.error) {
         console.error('[Planner] Lỗi tải kế hoạch tuần:', res.error.message);
         if (waitingSwap) { // khối cũ đang hiện là của tuần KHÁC -> thay bằng lưới trống của tuần này
-            plannerBlocksByDate = plannerEmptyWeekMaps(plannerDatesOf(weekStart));
-            plannerAllDayByDate = plannerEmptyWeekMaps(plannerDatesOf(weekStart));
-            _plannerRenderedKey = key;
+            tkbState.plannerBlocksByDate = plannerEmptyWeekMaps(plannerDatesOf(weekStart));
+            tkbState.plannerAllDayByDate = plannerEmptyWeekMaps(plannerDatesOf(weekStart));
+            tkbState._plannerRenderedKey = key;
             renderPlannerAllDay();
         }
         plannerSetWeekLoading(false);
@@ -61,34 +69,34 @@ async function loadPlannerBlocks() {
     if (res.dueErr) console.error('[Planner] Lỗi tải Ghi chú/Công việc sắp tới Hạn:', res.dueErr.message);
 
     // Chỉ vẽ lại khi dữ liệu server KHÁC cái đang hiện (tránh nháy khi đổi tuần đã có sẵn trong bộ nhớ).
-    const sameAsShown = !waitingSwap && plannerWeekSignature(res.blocks, res.allDay) === plannerWeekSignature(plannerBlocksByDate, plannerAllDayByDate);
-    plannerBlocksByDate = res.blocks;
-    plannerAllDayByDate = res.dueErr ? plannerAllDayByDate : res.allDay;
-    plannerRememberWeek(key, plannerBlocksByDate, plannerAllDayByDate);
-    _plannerRenderedKey = key;
+    const sameAsShown = !waitingSwap && plannerWeekSignature(res.blocks, res.allDay) === plannerWeekSignature(tkbState.plannerBlocksByDate, tkbState.plannerAllDayByDate);
+    tkbState.plannerBlocksByDate = res.blocks;
+    tkbState.plannerAllDayByDate = res.dueErr ? tkbState.plannerAllDayByDate : res.allDay;
+    plannerRememberWeek(key, tkbState.plannerBlocksByDate, tkbState.plannerAllDayByDate);
+    tkbState._plannerRenderedKey = key;
     if (waitingSwap || !sameAsShown || !hadData) {
         plannerSetWeekLoading(false);
         renderPlannerBlocks(false);
         renderPlannerNowLine();
         renderPlannerAllDay();
-        if (waitingSwap) { plannerAnimateBlocksIn(_plannerPendingDir); _plannerPendingDir = 0; }
+        if (waitingSwap) { plannerAnimateBlocksIn(tkbState._plannerPendingDir); tkbState._plannerPendingDir = 0; }
     } else {
         const hint = document.getElementById('planner-empty-hint'); // dữ liệu y hệt: giữ nguyên khối, chỉ chốt gợi ý trống
-        if (hint) hint.classList.toggle('is-hidden', (Object.values(plannerBlocksByDate) as any[]).some(a => a.length));
+        if (hint) hint.classList.toggle('is-hidden', (Object.values(tkbState.plannerBlocksByDate) as any[]).some(a => a.length));
     }
     plannerApplyInitialScroll(false);
     plannerPrefetchNeighbors();
 }
 
-let plannerAllDayByDate: any = {}; // { 'YYYY-MM-DD': [ {id, content, type, due_date, priority} ] }
 
-function renderPlannerAllDay() {
+
+export function renderPlannerAllDay() {
     const dates = plannerWeekDates();
     let hasAny = false;
     dates.forEach((d, i) => {
         const col = document.getElementById(`planner-allday-${i}`);
         if (!col) return;
-        const items = plannerAllDayByDate[fmtLocalDate(d)] || [];
+        const items = tkbState.plannerAllDayByDate[fmtLocalDate(d)] || [];
         if (items.length) hasAny = true;
         col.innerHTML = items.map((item: any) => {
             const info = getPriorityInfo(item.priority);
@@ -102,7 +110,7 @@ function renderPlannerAllDay() {
     if (row) row.classList.toggle('is-empty', !hasAny);
 }
 
-function renderPlannerNowLine() {
+export function renderPlannerNowLine() {
     document.querySelectorAll('.planner-now-line').forEach(el => el.remove());
     const dates = plannerWeekDates();
     const today = new Date();
@@ -184,8 +192,8 @@ function computePlannerDayLayout(blocks: LayoutItem[]) {
 // (movingId có thể là id thật của khối đang kéo, hoặc id giả '__draft__' khi đang tạo khối mới).
 // Áp dụng vị trí mới cho các khối CÒN LẠI (khác movingId) ngay trong hàm này; trả về {col,totalCols}
 // dành riêng cho khối đang kéo/vẽ để nơi gọi tự đặt vị trí cho nó.
-function plannerReflowDayWithDraft(dateStr: string, colEl: HTMLElement, movingId: number | string, movingStart: number, movingEnd: number) {
-    const others = (plannerBlocksByDate[dateStr] || []).filter((b: PlannerBlock) => b.id !== movingId);
+export function plannerReflowDayWithDraft(dateStr: string, colEl: HTMLElement, movingId: number | string, movingStart: number, movingEnd: number) {
+    const others = (tkbState.plannerBlocksByDate[dateStr] || []).filter((b: PlannerBlock) => b.id !== movingId);
     const combined = others.map((b: PlannerBlock) => ({ id: b.id, start_min: b.start_min, end_min: b.end_min }));
     combined.push({ id: movingId, start_min: movingStart, end_min: movingEnd });
     const layout = computePlannerDayLayout(combined);
@@ -200,7 +208,7 @@ function plannerReflowDayWithDraft(dateStr: string, colEl: HTMLElement, movingId
 
 // Vẽ lại layout (cột) cho toàn bộ khối của 1 ngày, dùng khi render tĩnh (không kéo-thả)
 function applyPlannerDayReflow(dateStr: string, colEl: HTMLElement) {
-    const blocks = plannerBlocksByDate[dateStr] || [];
+    const blocks = tkbState.plannerBlocksByDate[dateStr] || [];
     const layout = computePlannerDayLayout(blocks);
     blocks.forEach((b: PlannerBlock) => {
         const el = colEl.querySelector<HTMLElement>(`.planner-block[data-id="${b.id}"]`);
@@ -211,7 +219,7 @@ function applyPlannerDayReflow(dateStr: string, colEl: HTMLElement) {
 }
 
 // loading = true: đang chờ dữ liệu tuần mới -> chưa hiện gợi ý "chưa có việc" (tránh nháy sai).
-function renderPlannerBlocks(loading?: boolean) {
+export function renderPlannerBlocks(loading?: boolean) {
     if (!loading && typeof plannerPrefetchSeriesInfo === 'function') plannerPrefetchSeriesInfo();
     let totalBlocks = 0;
     for (let i = 0; i < 7; i++) {
@@ -219,7 +227,7 @@ function renderPlannerBlocks(loading?: boolean) {
         if (!col) continue;
         col.querySelectorAll('.planner-block').forEach(el => el.remove());
         const dateStr = col.dataset.date!;
-        const blocks = plannerBlocksByDate[dateStr!] || [];
+        const blocks = tkbState.plannerBlocksByDate[dateStr!] || [];
         totalBlocks += blocks.length;
         blocks.forEach((b: PlannerBlock) => col.appendChild(buildPlannerBlockEl(b, dateStr)));
         applyPlannerDayReflow(dateStr, col);
@@ -266,7 +274,7 @@ function buildPlannerBlockEl(b: PlannerBlock, dateStr: string) {
 // chưa có cột này, cần thêm trong Supabase (SQL: alter table daily_plans add column is_done
 // boolean not null default false;) trước khi tính năng này hoạt động được.
 async function togglePlannerBlockDone(blockId: number | string, dateStr: string, checkBtn: any) {
-    const block = (plannerBlocksByDate[dateStr] || []).find((b: PlannerBlock) => b.id === blockId);
+    const block = (tkbState.plannerBlocksByDate[dateStr] || []).find((b: PlannerBlock) => b.id === blockId);
     if (!block) return;
     const nextDone = !block.is_done;
     block.is_done = nextDone;
@@ -285,7 +293,7 @@ async function togglePlannerBlockDone(blockId: number | string, dateStr: string,
     }
 }
 
-function positionPlannerBlockEl(el: HTMLElement, startMin: number, endMin: number, col = 0, totalCols = 1, span = 1) {
+export function positionPlannerBlockEl(el: HTMLElement, startMin: number, endMin: number, col = 0, totalCols = 1, span = 1) {
     el.style.top = ((startMin / 60) * PLANNER_HOUR_PX) + 'px';
     el.style.height = Math.max(20, ((endMin - startMin) / 60) * PLANNER_HOUR_PX) + 'px';
     const durationMin = endMin - startMin;

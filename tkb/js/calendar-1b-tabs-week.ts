@@ -1,4 +1,12 @@
 // @ts-check
+import { byId, lsSet, STORAGE_KEYS, signOutAndClear, lsGet, lsRemove, appUrl, MAX_SEMESTER_WEEKS, calcCurrentWeekNumber, fmtDM, loadScriptOnce, parseVNExamDate, sguPeriodStartText, sguPeriodEndText, calendarDayDiff, SGU_PERIOD_COUNT, planSubjectSync, buildSubjectIdRemap, baseSubjectLabel, fmtLocalDate, offlineRead, withRetry } from '../../core/shared';
+import { sbClient, currentUser, XLSX_CDN_URL } from './calendar-1-core';
+import { initDayPlanner } from './calendar-5-planner-ui';
+import { tkbState } from './calendar-0-state';
+import { plannerGetMonday } from './calendar-4-planner-notify';
+import { loadPlannerBlocks } from './calendar-5-planner-blocks';
+import { openModal } from './calendar-2b-subject-modal';
+import { renderTimetable } from './calendar-2-timetable';
 // ===== calendar-1b-tabs-week.js ===== menu hồ sơ, chuyển tab, chọn tuần, nhập Excel, tải TKB
 // Tách ra từ calendar-1-core.js (giữ nguyên thứ tự nạp; xem thẻ <script> trong HTML).
 
@@ -51,7 +59,7 @@ const TAB_TITLES = { timetable: 'Thời Khóa Biểu', exams: 'Lịch Thi Học 
 // Áp trạng thái giao diện của 1 tab (active nav, pane, tiêu đề, nút Nhập, khởi tạo Kế Hoạch).
 // Dùng chung cho chuyển tab bằng tay (switchTab) và nhảy tab lúc mở trang (applyTargetTabInstant) —
 // trước đây 2 hàm này chép nguyên khối logic giống hệt nhau.
-function applyTabState(tabId: string, titleText?: string) {
+export function applyTabState(tabId: string, titleText?: string) {
     document.querySelectorAll('[data-tab]').forEach(el => el.classList.remove('active'));
     document.querySelectorAll(`[data-tab="${tabId}"]`).forEach(el => el.classList.add('active'));
 
@@ -87,7 +95,7 @@ function applyTabState(tabId: string, titleText?: string) {
 
     if (tabId === 'planner' && typeof initDayPlanner === 'function') {
         // Vào tab luôn bắt đầu từ TUẦN HIỆN TẠI (trước đây giữ tuần đã xem lần trước / tuần lúc tải trang)
-        plannerWeekStart = plannerGetMonday(new Date());
+        tkbState.plannerWeekStart = plannerGetMonday(new Date());
         initDayPlanner();
         loadPlannerBlocks();
     }
@@ -107,7 +115,7 @@ window.switchTab = function(tabId, element, titleText) {
     }
 }
 
-function applyTargetTabInstant() {
+export function applyTargetTabInstant() {
     const target = lsGet(STORAGE_KEYS.targetTab);
     lsRemove(STORAGE_KEYS.targetTab); 
     if (!target || !document.querySelector(`[data-tab="${target}"]`)) return;
@@ -136,7 +144,7 @@ window.goToProfileFromTkb = function() {
 // 2. RENDER LƯỚI TKB & IMPORT EXCEL
 // =========================================
 
-function initWeekSelector(maxW = MAX_SEMESTER_WEEKS) {
+export function initWeekSelector(maxW = MAX_SEMESTER_WEEKS) {
     window.maxSemesterWeek = maxW;
     const selector = document.getElementById('week-selector');
     const customList = document.getElementById('week-options-list');
@@ -151,14 +159,14 @@ function initWeekSelector(maxW = MAX_SEMESTER_WEEKS) {
     // thay vì Math.ceil trực tiếp trên mili-giây (diffTime) như trước, vốn có thể lệch 1 tuần
     // với cách tính Math.floor theo ngày ở nơi khác, đúng vào lúc nửa đêm giao giữa 2 tuần.
     const now = new Date();
-    const autoCurrentWeek = calcCurrentWeekNumber(now, semesterStartDate, maxW);
+    const autoCurrentWeek = calcCurrentWeekNumber(now, tkbState.semesterStartDate, maxW);
 
     if (!currentSelected || isNaN(currentSelected)) currentSelected = autoCurrentWeek;
     if (currentSelected > maxW) currentSelected = maxW;
 
     for(let i = 1; i <= maxW; i++) { 
-        const weekStart = new Date(semesterStartDate);
-        weekStart.setDate(semesterStartDate.getDate() + (i - 1) * 7);
+        const weekStart = new Date(tkbState.semesterStartDate);
+        weekStart.setDate(tkbState.semesterStartDate.getDate() + (i - 1) * 7);
 
         const weekEnd = new Date(weekStart);
         weekEnd.setDate(weekStart.getDate() + 6);
@@ -189,7 +197,7 @@ function initWeekSelector(maxW = MAX_SEMESTER_WEEKS) {
 
 // Phần chung của 2 nút nhập Excel (TKB và Lịch thi): kiểm tra đăng nhập, đọc file, báo lỗi,
 // và xoá giá trị input để chọn lại cùng file vẫn kích hoạt 'change'.
-function onExcelPicked(inputId: string, loginMessage: string, handle: any) {
+export function onExcelPicked(inputId: string, loginMessage: string, handle: any) {
     byId(inputId).addEventListener('change', (e) => {
         const input = (e.target as HTMLInputElement);
         if (!currentUser) {
@@ -252,7 +260,7 @@ onExcelPicked('excel-file', 'Vui lòng đăng nhập trước khi tải lên TKB
         // thành công không -> import lỗi vẫn làm lệch toàn bộ số tuần của TKB CŨ còn nguyên.
         pendingSemesterStart = newSemesterStart;
     }
-    const effectiveSemesterStart = pendingSemesterStart || semesterStartDate;
+    const effectiveSemesterStart = pendingSemesterStart || tkbState.semesterStartDate;
 
     for (let i = 0; i < jsonArray.length; i++) {
         const row = jsonArray[i];
@@ -412,7 +420,7 @@ onExcelPicked('excel-file', 'Vui lòng đăng nhập trước khi tải lên TKB
     // Buổi cũ được GIỮ LẠI (do xoá lỗi) có chuỗi `weeks` tính theo mốc kỳ học CŨ. Dời mốc sang kỳ mới thì phải dịch
     // chuỗi này cùng số tuần, nếu không buổi cũ sẽ hiện lệch tuần.
     if (pendingSemesterStart && keepOldIds.size) {
-        const offset = Math.round(calendarDayDiff(pendingSemesterStart, semesterStartDate) / 7);
+        const offset = Math.round(calendarDayDiff(pendingSemesterStart, tkbState.semesterStartDate) / 7);
         if (offset !== 0) {
             await Promise.all(plan.unmatchedOld.filter(r => keepOldIds.has(r.id) && r.weeks).map(r => {
                 let w = String(r.weeks);
@@ -423,8 +431,8 @@ onExcelPicked('excel-file', 'Vui lòng đăng nhập trước khi tải lên TKB
     }
 
     if (pendingSemesterStart) {
-        semesterStartDate = pendingSemesterStart;
-        const ymd = fmtLocalDate(semesterStartDate);
+        tkbState.semesterStartDate = pendingSemesterStart;
+        const ymd = fmtLocalDate(tkbState.semesterStartDate);
         const { error: settingsErr } = await sbClient.from('user_settings')
             .upsert({ user_id: currentUser.id, semester_start_date: ymd }, { onConflict: 'user_id' });
         if (settingsErr) console.error('[Import] Lỗi lưu mốc học kỳ mới:', settingsErr);
@@ -443,14 +451,14 @@ onExcelPicked('excel-file', 'Vui lòng đăng nhập trước khi tải lên TKB
 });
 
 window.openModalById = function(id) {
-    const sub = allLoadedSubjects.find(s => String(s.id) === String(id));
+    const sub = tkbState.allLoadedSubjects.find(s => String(s.id) === String(id));
     if (sub) openModal(sub);
 };
 
 // Tải dữ liệu TKB từ Supabase — CHỈ gọi khi dữ liệu thật sự có thể đã đổi (mở trang lần đầu,
 // vừa import Excel xong). Đổi tuần xem / đổi màu môn học không làm dữ liệu subjects đổi, nên
 // các thao tác đó gọi renderTimetable() (không fetch mạng) thay vì gọi lại hàm này.
-async function loadTimetable() {
+export async function loadTimetable() {
     if (!currentUser) return;
     const { data: subjects, error } = await offlineRead('subjects', () => withRetry(() =>
         sbClient.from('subjects').select('*').eq('user_id', currentUser.id)
@@ -464,7 +472,7 @@ async function loadTimetable() {
         return;
     }
 
-    allLoadedSubjects = subjects || [];
+    tkbState.allLoadedSubjects = subjects || [];
     renderTimetable();
 }
 
