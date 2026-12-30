@@ -83,8 +83,8 @@ async function plannerEndCheck(forced: any) {
         const open = (document.querySelector(`.endcheck-overlay[data-id="${p.id}"]`) as HTMLElement);
         if (open) { open.remove(); endCheckOpen = false; }
         if ((act !== 'more' || canExtend(p)) && (await applyEndCheck(p, act))) {
-            const done = { done: 'Đã đánh dấu xong', more: `Đã thêm ${EXTEND_MIN} phút`, tomorrow: 'Đã dời sang mai' }[act as 'done' | 'more' | 'tomorrow'];
-            if (done) showAlert(p.title || 'Việc chưa đặt tên', done); // "Để sau" thì im lặng
+            const done = { done: 'Marked as done', more: `Added ${EXTEND_MIN} minutes`, tomorrow: 'Moved to tomorrow' }[act as 'done' | 'more' | 'tomorrow'];
+            if (done) showAlert(p.title || 'Untitled task', done); // "Để sau" thì im lặng
             return true;
         }
     }
@@ -98,20 +98,20 @@ function showEndCheck(p: PlannerBlock & { plan_date: string }) {
     box.className = 'endcheck-overlay';
     box.dataset.id = p.id as string;
     box.innerHTML = `<div class="endcheck-card" role="dialog" aria-modal="true">
-        <p>Hết giờ rồi, việc này xong chưa?</p><strong></strong>
-        <button type="button" data-act="done" class="primary">Xong rồi</button>
-        <button type="button" data-act="more">Làm thêm ${EXTEND_MIN} phút</button>
-        <button type="button" data-act="tomorrow">Chưa, dời sang mai</button>
-        <button type="button" data-act="skip">Để sau</button>
+        <p>Time's up. Is this task done?</p><strong></strong>
+        <button type="button" data-act="done" class="primary">Done</button>
+        <button type="button" data-act="more">${EXTEND_MIN} more minutes</button>
+        <button type="button" data-act="tomorrow">Not yet, move to tomorrow</button>
+        <button type="button" data-act="skip">Later</button>
         <small></small></div>`;
-    (box.querySelector('strong') as HTMLElement).textContent = p.title || 'Việc chưa đặt tên';
+    (box.querySelector('strong') as HTMLElement).textContent = p.title || 'Untitled task';
     if (!canExtend(p)) (box.querySelector('[data-act="more"]') as HTMLElement).remove();
     box.addEventListener('click', async (e) => {
         const btn = (e.target as HTMLElement).closest('button');
         if (!btn) return;
         box.querySelectorAll('button').forEach((b) => { b.disabled = true; });
         if (!(await applyEndCheck(p, btn.dataset.act))) {
-            (box.querySelector('small') as HTMLElement).textContent = 'Chưa lưu được, thử lại nhé.';
+            (box.querySelector('small') as HTMLElement).textContent = 'Could not save. Please try again.';
             box.querySelectorAll('button').forEach((b) => { b.disabled = false; });
             return;
         }
@@ -132,16 +132,16 @@ async function plannerSnooze(s: SnoozeRequest) {
     const box = document.createElement('div');
     box.className = 'endcheck-overlay snooze-overlay';
     box.innerHTML = `<div class="endcheck-card" role="dialog" aria-modal="true">
-        <p>Nhắc lại sau bao lâu?</p>
-        ${SNOOZE_CHOICES.map((m) => `<button type="button" data-min="${m}"${m === SNOOZE_DEFAULT ? ' class="primary"' : ''}>${m} phút</button>`).join('')}
-        <button type="button" data-min="0">Không cần</button>
+        <p>Remind me again in?</p>
+        ${SNOOZE_CHOICES.map((m) => `<button type="button" data-min="${m}"${m === SNOOZE_DEFAULT ? ' class="primary"' : ''}>${m} min</button>`).join('')}
+        <button type="button" data-min="0">No thanks</button>
         <small></small></div>`;
     box.addEventListener('click', async (e) => {
         const btn = (e.target as HTMLElement).closest('button');
         if (!btn) return;
         const min = Number(btn.dataset.min);
         if (min && (await plannerSnoozeSave(s, min)).error) {
-            (box.querySelector('small') as HTMLElement).textContent = 'Chưa lưu được, thử lại nhé.';
+            (box.querySelector('small') as HTMLElement).textContent = 'Could not save. Please try again.';
             return;
         }
         box.remove();

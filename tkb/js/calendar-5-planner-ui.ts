@@ -272,7 +272,7 @@ export function updatePlannerWeekLabel() {
     const today = new Date();
     const isThisWeek = plannerIsSameDate(plannerGetMonday(today), tkbState.plannerWeekStart);
     const rangeText = `${fmtDM(start)} - ${fmtDM(end)}`;
-    label.innerText = isThisWeek ? `Tuần này, ${rangeText}` : `Tuần ${rangeText}`;
+    label.innerText = isThisWeek ? `This week, ${rangeText}` : `Week ${rangeText}`;
 }
 
 // ---- Đổi tuần: phản hồi NGAY (không chờ mạng) + trượt nhẹ theo hướng bấm ----

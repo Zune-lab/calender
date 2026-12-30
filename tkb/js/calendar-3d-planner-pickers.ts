@@ -28,8 +28,8 @@ function initPlannerPickers() {
         const v = input.value;
         if (input !== dateIn) return v || '--:--';
         const d = parseLocalDateStr(v);
-        if (!d) return 'Chọn ngày';
-        const dow = ['Chủ nhật', 'Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7'][d.getDay()];
+        if (!d) return 'Pick a date';
+        const dow = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][d.getDay()];
         return `${dow}, ${two(d.getDate())}/${two(d.getMonth() + 1)}/${d.getFullYear()}`;
     }
 
@@ -52,9 +52,9 @@ function initPlannerPickers() {
         }
         panel.innerHTML = `
             <div class="cdp-header">
-                <button type="button" class="cdp-nav" data-nav="-1" aria-label="Tháng trước">‹</button>
-                <span class="cdp-month-label">Tháng ${m + 1}, ${y}</span>
-                <button type="button" class="cdp-nav" data-nav="1" aria-label="Tháng sau">›</button>
+                <button type="button" class="cdp-nav" data-nav="-1" aria-label="Previous month">‹</button>
+                <span class="cdp-month-label">${['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][m]} ${y}</span>
+                <button type="button" class="cdp-nav" data-nav="1" aria-label="Next month">›</button>
             </div>
             <div class="cdp-weekdays"><span>T2</span><span>T3</span><span>T4</span><span>T5</span><span>T6</span><span>T7</span><span>CN</span></div>
             <div class="cdp-days">${days}</div>`;
@@ -65,8 +65,8 @@ function initPlannerPickers() {
         const col = (/** @type {string} */ kind: string, /** @type {number} */ len: number, /** @type {number} */ step: any, /** @type {number} */ cur: any, /** @type {string} */ name: string) =>
             `<div class="pp-col" role="group" aria-label="${name}">${Array.from({ length: len }, (_, i) =>
                 `<button type="button" class="pp-item${i * step === cur ? ' on' : ''}" data-${kind}="${i * step}">${two(i * step)}</button>`).join('')}</div>`;
-        panel.innerHTML = `<div class="pp-head"><span>Giờ</span><span>Phút</span></div>
-            <div class="pp-cols">${col('h', 24, 1, h, 'Giờ')}${col('m', 12, 5, m, 'Phút')}</div>`;
+        panel.innerHTML = `<div class="pp-head"><span>Hour</span><span>Minute</span></div>
+            <div class="pp-cols">${col('h', 24, 1, h, 'Hour')}${col('m', 12, 5, m, 'Minute')}</div>`;
     }
 
     // Bảng chọn nổi đè lên popup: đặt dưới nút, thiếu chỗ thì lật lên, luôn nằm trong màn hình
@@ -85,7 +85,7 @@ function initPlannerPickers() {
         btn.type = 'button';
         btn.className = input.className + ' pp-trigger';
         btn.setAttribute('aria-expanded', 'false');
-        btn.setAttribute('aria-label', input === dateIn ? 'Chọn ngày' : input === startIn ? 'Giờ bắt đầu' : 'Giờ kết thúc');
+        btn.setAttribute('aria-label', input === dateIn ? 'Pick a date' : input === startIn ? 'Start time' : 'End time');
         input.after(btn);
         input.style.display = 'none';
         triggers.set(input, btn);

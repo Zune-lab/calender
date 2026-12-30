@@ -347,8 +347,8 @@ async function onPlannerBlockPointerUp(e: PointerEvent) {
 
     const { error } = await plannerPlanUpdate(blockId, updatePayload);
     if (error) {
-        console.error('[Planner] Lỗi cập nhật việc:', error.message);
-        if (typeof showAlert === 'function') showAlert('Không lưu được thay đổi giờ/ngày của việc này. Đang tải lại dữ liệu.', 'Lỗi kết nối');
+        console.error('[Planner] Task update failed:', error.message);
+        if (typeof showAlert === 'function') showAlert('Could not save the new time or date of this task. Reloading data.', 'Connection error');
         loadPlannerBlocks(); // đồng bộ lại với dữ liệu thật thay vì để giao diện lệch DB
     }
 }
