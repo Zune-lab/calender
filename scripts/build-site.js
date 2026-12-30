@@ -122,6 +122,22 @@ for (const page of PAGES) {
         versioned.add(rel(target));
         return `${head}${ref}?v=${shortHash(target)}"`;
     });
+    // CSP: chèn sau khi minify để hash khớp đúng nội dung script inline được deploy.
+    const hashes = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)]
+        .map(([, code]) => `'sha256-${crypto.createHash('sha256').update(code).digest('base64')}'`);
+    const csp = [
+        "default-src 'self'",
+        `script-src 'self' ${hashes.join(' ')}`,
+        "style-src 'self' 'unsafe-inline'",
+        "img-src 'self' data: blob: https: http:", // ảnh nền tuỳ chỉnh do người dùng dán URL
+        "font-src 'self' data:",
+        "connect-src 'self' data: blob: https://*.supabase.co https://api.pwnedpasswords.com",
+        "worker-src 'self' blob:",
+        "object-src 'none'",
+        "base-uri 'self'",
+        "form-action 'self'",
+    ].join('; ');
+    html = html.replace(/<meta charset="UTF-8">/i, (m) => `${m}\n<meta http-equiv="Content-Security-Policy" content="${csp}">`);
     fs.writeFileSync(file, html);
     htmlBefore += Buffer.byteLength(src);
     htmlAfter += Buffer.byteLength(html);
