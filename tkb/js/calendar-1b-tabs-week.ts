@@ -79,8 +79,8 @@ export function applyTabState(tabId: string, titleText?: string) {
     const importText = document.getElementById('top-import-text');
     if (importLabel && importText) {
         const importConfig = {
-            timetable: { forId: 'excel-file', text: 'Nhập TKB' },
-            exams: { forId: 'excel-exam-file', text: 'Nhập Lịch Thi' },
+            timetable: { forId: 'excel-file', text: 'Import timetable' },
+            exams: { forId: 'excel-exam-file', text: 'Import exams' },
         }[tabId as 'timetable' | 'exams'];
         if (importConfig) {
             importLabel.style.display = 'inline-flex';
@@ -171,7 +171,7 @@ export function initWeekSelector(maxW = MAX_SEMESTER_WEEKS) {
         const weekEnd = new Date(weekStart);
         weekEnd.setDate(weekStart.getDate() + 6);
 
-        const text = `Tuần ${i} (Từ ${fmtDM(weekStart)} đến ${fmtDM(weekEnd)})`;
+        const text = `Week ${i} (${fmtDM(weekStart)} to ${fmtDM(weekEnd)})`;
 
         const option = document.createElement('option');
         option.value = String(i); option.text = text;
@@ -201,7 +201,7 @@ export function onExcelPicked(inputId: string, loginMessage: string, handle: any
     byId(inputId).addEventListener('change', (e) => {
         const input = (e.target as HTMLInputElement);
         if (!currentUser) {
-            showAlert(loginMessage, "Yêu cầu đăng nhập");
+            showAlert(loginMessage, "Login required");
             input.value = '';
             return;
         }
@@ -215,18 +215,18 @@ export function onExcelPicked(inputId: string, loginMessage: string, handle: any
                 const data = new Uint8Array((event.target?.result as ArrayBuffer));
                 await handle(XLSX.read(data, { type: 'array' }));
             } catch (err: any) {
-                showAlert(`Lỗi xử lý file:\n${err.message || 'Vui lòng kiểm tra lại định dạng file.'}`, "Lỗi hệ thống");
-                console.error("Chi tiết lỗi:", err);
+                showAlert(`Could not process the file:\n${err.message || 'Please check the file format.'}`, "System error");
+                console.error("Error details:", err);
             } finally {
                 input.value = '';
             }
         };
-        reader.onerror = () => { showAlert('Không đọc được file này.', 'Lỗi đọc file'); input.value = ''; };
+        reader.onerror = () => { showAlert('Could not read this file.', 'File error'); input.value = ''; };
         reader.readAsArrayBuffer(file);
     });
 }
 
-onExcelPicked('excel-file', 'Vui lòng đăng nhập trước khi tải lên TKB!', async (workbook: any) => {
+onExcelPicked('excel-file', 'Please log in before uploading a timetable!', async (workbook: any) => {
     const jsonArray = XLSX.utils.sheet_to_json(workbook.Sheets[workbook.SheetNames[0]]);
     let pendingSemesterStart: any = null; // chỉ GHI (biến toàn cục + DB) sau khi chèn TKB mới thành công
 
@@ -333,7 +333,7 @@ onExcelPicked('excel-file', 'Vui lòng đăng nhập trước khi tải lên TKB
     }
 
     if (formattedData.length === 0) {
-        showAlert("Không tìm thấy dữ liệu TKB nào hợp lệ trong file.", "Lỗi dữ liệu");
+        showAlert("No valid timetable data found in the file.", "Data error");
         return;
     }
 
@@ -344,7 +344,7 @@ onExcelPicked('excel-file', 'Vui lòng đăng nhập trước khi tải lên TKB
     // chuyển ghi chú sang buổi cùng môn nếu có, rồi mới xoá; còn ghi chú mà không chuyển được thì GIỮ LẠI.
     const SUBJECT_COLS = 'id, name, course_code, group_id, day, time_slot, room, lecturer, exact_time, weeks';
     const { data: oldRows, error: fetchOldErr } = await sbClient.from('subjects').select(SUBJECT_COLS).eq('user_id', currentUser.id);
-    if (fetchOldErr) throw new Error("Không đọc được TKB cũ để chuẩn bị đồng bộ: " + fetchOldErr.message);
+    if (fetchOldErr) throw new Error("Could not read the old timetable to prepare the sync: " + fetchOldErr.message);
 
     const plan = planSubjectSync(oldRows || [], formattedData);
 
@@ -352,21 +352,21 @@ onExcelPicked('excel-file', 'Vui lòng đăng nhập trước khi tải lên TKB
     const stillThere = buildSubjectIdRemap(plan.unmatchedOld, formattedData.map((r, i) => ({ ...r, id: i })));
     const droppedNames = [...new Set(plan.unmatchedOld.filter(r => !stillThere.has(r.id)).map(r => baseSubjectLabel(r.name)))];
     const skippedNote = skipped.length
-        ? `\n\n${skipped.length} dòng trong file không đọc được thứ/tiết nên bị bỏ qua: ${[...new Set(skipped)].join(', ')}.`
+        ? `\n\n${skipped.length} rows had an unreadable day or period and were skipped: ${[...new Set(skipped)].join(', ')}.`
         : '';
     // Có dòng bị bỏ qua mà lại sắp xoá buổi cũ -> có thể xoá nhầm buổi vẫn còn học
     if (droppedNames.length || (skipped.length && plan.unmatchedOld.length)) {
         const gone = droppedNames.length
-            ? `Các môn sau không có trong file mới và sẽ bị XOÁ VĨNH VIỄN cùng toàn bộ ghi chú/bài tập:\n\n• ${droppedNames.join('\n• ')}`
-            : `${plan.unmatchedOld.length} buổi học cũ không khớp với file mới và sẽ bị xoá.`;
-        const ok = await showConfirm(`${gone}${skippedNote}\n\nTiếp tục?`, 'Xác nhận thay TKB');
+            ? `These subjects are not in the new file and will be PERMANENTLY DELETED with all their notes and tasks:\n\n• ${droppedNames.join('\n• ')}`
+            : `${plan.unmatchedOld.length} old classes do not match the new file and will be deleted.`;
+        const ok = await showConfirm(`${gone}${skippedNote}\n\nContinue?`, 'Replace timetable');
         if (!ok) return;
     }
 
     let insertedRows: any[] = [];
     if (plan.toInsert.length) {
         const ins = await sbClient.from('subjects').insert(plan.toInsert).select('id, name, course_code, group_id, day, time_slot');
-        if (ins.error) throw new Error("Supabase từ chối lưu buổi học mới (TKB cũ vẫn còn nguyên, chưa mất gì): " + ins.error.message);
+        if (ins.error) throw new Error("Supabase rejected the new classes (the old timetable is untouched): " + ins.error.message);
         insertedRows = ins.data || [];
     }
 
@@ -379,7 +379,7 @@ onExcelPicked('excel-file', 'Vui lòng đăng nhập trước khi tải lên TKB
         SYNC_FIELDS.forEach((f) => { if (!same(oldRow[f], newRow[f])) patch[f] = newRow[f]; });
         if (!Object.keys(patch).length) return;
         const { error: upErr } = await sbClient.from('subjects').update(patch).eq('id', oldRow.id).eq('user_id', currentUser.id);
-        if (upErr) { updateFailed++; console.warn('[Import] Không cập nhật được buổi', oldRow.id, upErr.message); }
+        if (upErr) { updateFailed++; console.warn('[Import] Could not update class', oldRow.id, upErr.message); }
         else updatedCount++;
     }));
 
@@ -393,13 +393,13 @@ onExcelPicked('excel-file', 'Vui lòng đăng nhập trước khi tải lên TKB
         await Promise.all(goneIds.filter(id => remap.has(id)).map(async (oldId) => {
             const { error: moveErr } = await sbClient.from('subject_details')
                 .update({ subject_id: remap.get(oldId) }).eq('subject_id', oldId).eq('user_id', currentUser.id);
-            if (moveErr) { keepOldIds.add(oldId); console.warn('[Import] Không chuyển được ghi chú của môn', oldId, moveErr.message); }
+            if (moveErr) { keepOldIds.add(oldId); console.warn('[Import] Could not move notes of subject', oldId, moveErr.message); }
         }));
         const dropIds = goneIds.filter(id => !remap.has(id));
         if (dropIds.length) {
             const { error: detailErr } = await sbClient.from('subject_details')
                 .delete().in('subject_id', dropIds).eq('user_id', currentUser.id);
-            if (detailErr) { dropIds.forEach(id => keepOldIds.add(id)); console.warn('[Import] Không xoá được ghi chú môn cũ:', detailErr.message); }
+            if (detailErr) { dropIds.forEach(id => keepOldIds.add(id)); console.warn('[Import] Could not delete old subject notes:', detailErr.message); }
         }
     }
 
@@ -408,14 +408,14 @@ onExcelPicked('excel-file', 'Vui lòng đăng nhập trước khi tải lên TKB
         const { error: deleteErr } = await sbClient.from('subjects').delete().in('id', idsToDelete).eq('user_id', currentUser.id);
         if (deleteErr) {
             idsToDelete.forEach(id => keepOldIds.add(id));
-            console.warn('[Import] Chưa xóa được buổi cũ:', deleteErr.message);
+            console.warn('[Import] Old classes not deleted:', deleteErr.message);
         }
     }
     const keptNote = keepOldIds.size
-        ? `\n\nLưu ý: ${keepOldIds.size} buổi học cũ chưa xoá được do lỗi máy chủ. Hãy nhập lại file để dọn.`
+        ? `\n\nNote: ${keepOldIds.size} old classes could not be deleted because of a server error. Import the file again to clean up.`
         : '';
-    const summary = `\n\nGiữ nguyên ${plan.matches.length - updatedCount - updateFailed} buổi, cập nhật ${updatedCount}, thêm mới ${insertedRows.length}, bỏ ${idsToDelete.filter(id => !keepOldIds.has(id)).length}.`
-        + (updateFailed ? `\n${updateFailed} buổi chưa cập nhật được thông tin mới (dữ liệu cũ vẫn còn, nhập lại để thử lại).` : '');
+    const summary = `\n\nKept ${plan.matches.length - updatedCount - updateFailed}, updated ${updatedCount}, added ${insertedRows.length}, removed ${idsToDelete.filter(id => !keepOldIds.has(id)).length}.`
+        + (updateFailed ? `\n${updateFailed} classes were not updated (old data is kept; import again to retry).` : '');
 
     // Buổi cũ được GIỮ LẠI (do xoá lỗi) có chuỗi `weeks` tính theo mốc kỳ học CŨ. Dời mốc sang kỳ mới thì phải dịch
     // chuỗi này cùng số tuần, nếu không buổi cũ sẽ hiện lệch tuần.
@@ -435,10 +435,10 @@ onExcelPicked('excel-file', 'Vui lòng đăng nhập trước khi tải lên TKB
         const ymd = fmtLocalDate(tkbState.semesterStartDate);
         const { error: settingsErr } = await sbClient.from('user_settings')
             .upsert({ user_id: currentUser.id, semester_start_date: ymd }, { onConflict: 'user_id' });
-        if (settingsErr) console.error('[Import] Lỗi lưu mốc học kỳ mới:', settingsErr);
+        if (settingsErr) console.error('[Import] Failed to save the new semester start:', settingsErr);
     }
 
-    showAlert("Đã đồng bộ TKB thành công! Ghi chú và bài tập của các môn còn trong TKB được giữ nguyên." + summary + skippedNote + keptNote, "Hoàn tất"); 
+    showAlert("Timetable synced! Notes and tasks of subjects still in the timetable were kept." + summary + skippedNote + keptNote, "Done"); 
 
     // FIX: TKB mới là 1 lịch học hoàn toàn khác, không được giữ nguyên tuần đang xem dở của TKB cũ
     // (vd đang ở "Tuần 20" thì nhập TKB mới vào vẫn cứ hiện tiếp "Tuần 20" vì loadTimetable() chỉ đọc
@@ -464,10 +464,10 @@ export async function loadTimetable() {
         sbClient.from('subjects').select('*').eq('user_id', currentUser.id)
     ));
     if (error) {
-        console.error('Lỗi tải TKB:', error);
+        console.error('Failed to load the timetable:', error);
         window.showAlert && window.showAlert(
-            "Không thể tải Thời Khóa Biểu do máy chủ đang tạm thời gián đoạn. Vui lòng thử tải lại trang sau ít phút.",
-            "Lỗi kết nối"
+            "The server is temporarily unavailable, so the timetable could not be loaded. Please reload in a few minutes.",
+            "Connection error"
         );
         return;
     }

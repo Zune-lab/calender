@@ -32,11 +32,11 @@ window.resetCustomBG = function() {
 // thống ở #accent-color-presets) — trước đây mỗi hàm tự khai lại y hệt mảng này, sửa 1 màu phải
 // nhớ sửa cả 2 chỗ.
 const PERSONALIZATION_COLOR_PRESETS = [
-    { name: 'HỒNG', color: '#FF3366', soft: 'rgba(255,51,102,0.45)' },
+    { name: 'PINK', color: '#FF3366', soft: 'rgba(255,51,102,0.45)' },
     { name: 'XANH', color: '#00C9FF', soft: 'rgba(0,201,255,0.45)' },
-    { name: 'TÍM', color: '#9d4edd', soft: 'rgba(157,78,221,0.45)' },
+    { name: 'PURPLE', color: '#9d4edd', soft: 'rgba(157,78,221,0.45)' },
     { name: 'CAM', color: '#FF9933', soft: 'rgba(255,153,51,0.45)' },
-    { name: 'LỤC', color: '#38ef7d', soft: 'rgba(56,239,125,0.45)' }
+    { name: 'GREEN', color: '#38ef7d', soft: 'rgba(56,239,125,0.45)' }
 ];
 
 // Vẽ dãy nút preset vào 1 container; onClickFn là tên hành động trong calendar-8-events được gọi khi bấm (trước đây 2 hàm chép y hệt).
@@ -112,7 +112,7 @@ window.resetAccentColor = function() {
 
 window.applyPresetColor = function(color, btnElement) {
     const subject = (document.getElementById('subject-color-select') as HTMLInputElement).value;
-    if(!subject) { showAlert("Vui lòng chọn một môn học từ danh sách ở trên trước khi chọn màu!", "Chưa chọn môn"); return; }
+    if(!subject) { showAlert("Select a subject from the list above before picking a color!", "No subject selected"); return; }
 
     // FIX: trước đây querySelectorAll('.neon-color-btn') KHÔNG giới hạn phạm vi, nên vô tình xoá
     // luôn cả trạng thái "active" của các nút màu ACCENT HỆ THỐNG ở #accent-color-presets (2 khối
@@ -132,7 +132,7 @@ window.applySubjectColor = function() {
     const subject = (document.getElementById('subject-color-select') as HTMLInputElement).value;
     const color = (document.getElementById('custom-subject-color') as HTMLInputElement).value;
     
-    if(!subject) { showAlert("Vui lòng chọn một môn học từ danh sách để đổi màu!", "Chưa chọn môn"); return; }
+    if(!subject) { showAlert("Select a subject from the list to change its color!", "No subject selected"); return; }
 
     document.querySelectorAll('#neon-color-presets .neon-color-btn').forEach(b => b.classList.remove('active'));
 
@@ -329,7 +329,7 @@ export function initCustomDatePicker(inputId: string) {
     const trigger = document.createElement('button');
     trigger.type = 'button';
     trigger.className = 'custom-date-trigger';
-    trigger.title = nativeInput.title || 'Chọn hạn';
+    trigger.title = nativeInput.title || 'Pick a due date';
     trigger.innerHTML = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="4"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg><span class="custom-date-trigger-text">Hạn...</span>`;
     wrapper.appendChild(trigger);
 
@@ -338,7 +338,7 @@ export function initCustomDatePicker(inputId: string) {
     wrapper.appendChild(panel);
 
     let viewDate = new Date(); viewDate.setDate(1);
-    const monthNames = ['Tháng 1','Tháng 2','Tháng 3','Tháng 4','Tháng 5','Tháng 6','Tháng 7','Tháng 8','Tháng 9','Tháng 10','Tháng 11','Tháng 12'];
+    const monthNames = ['January','February','March','April','May','June','July','August','September','October','November','December'];
 
     function renderPanel() {
         const y = viewDate.getFullYear(), m = viewDate.getMonth();
@@ -360,15 +360,15 @@ export function initCustomDatePicker(inputId: string) {
 
         panel.innerHTML = `
             <div class="cdp-header">
-                <button type="button" class="cdp-nav" data-nav="-1" aria-label="Tháng trước">‹</button>
+                <button type="button" class="cdp-nav" data-nav="-1" aria-label="Previous month">‹</button>
                 <span class="cdp-month-label">${monthNames[m]} ${y}</span>
-                <button type="button" class="cdp-nav" data-nav="1" aria-label="Tháng sau">›</button>
+                <button type="button" class="cdp-nav" data-nav="1" aria-label="Next month">›</button>
             </div>
             <div class="cdp-weekdays"><span>T2</span><span>T3</span><span>T4</span><span>T5</span><span>T6</span><span>T7</span><span>CN</span></div>
             <div class="cdp-days">${daysHtml}</div>
             <div class="cdp-footer">
-                <button type="button" class="cdp-footer-btn" data-action="clear">Xóa</button>
-                <button type="button" class="cdp-footer-btn cdp-footer-today" data-action="today">Hôm nay</button>
+                <button type="button" class="cdp-footer-btn" data-action="clear">Clear</button>
+                <button type="button" class="cdp-footer-btn cdp-footer-today" data-action="today">Today</button>
             </div>
         `;
     }
@@ -381,7 +381,7 @@ export function initCustomDatePicker(inputId: string) {
             span.textContent = `${d}/${m}`;
             trigger.classList.add('has-value');
         } else {
-            span.textContent = 'Hạn...';
+            span.textContent = 'Due...';
             trigger.classList.remove('has-value');
         }
     }
@@ -438,7 +438,7 @@ export function initCustomDatePicker(inputId: string) {
 }
 
 
-onExcelPicked('excel-exam-file', 'Vui lòng đăng nhập trước khi tải lên Lịch thi!', async (workbook: any) => {
+onExcelPicked('excel-exam-file', 'Please log in before uploading an exam schedule!', async (workbook: any) => {
     const jsonArray = XLSX.utils.sheet_to_json(workbook.Sheets[workbook.SheetNames[0]], { raw: false, defval: "" });
 
     const formattedData: any[] = [];
@@ -477,7 +477,7 @@ onExcelPicked('excel-exam-file', 'Vui lòng đăng nhập trước khi tải lê
     }
 
     if (formattedData.length === 0) {
-        showAlert("Không tìm thấy dữ liệu Lịch Thi hợp lệ.", "Lỗi dữ liệu");
+        showAlert("No valid exam data found.", "Data error");
         return;
     }
 
@@ -485,20 +485,20 @@ onExcelPicked('excel-exam-file', 'Vui lòng đăng nhập trước khi tải lê
     // CHÈN dữ liệu mới TRƯỚC, chỉ XÓA lịch thi cũ (theo đúng ID đã lưu) SAU KHI chèn mới
     // thành công, để lỡ bước chèn thất bại giữa chừng thì lịch thi cũ vẫn còn nguyên.
     const { data: oldExamRows, error: fetchOldErr } = await sbClient.from('exams').select('id').eq('user_id', currentUser.id);
-    if (fetchOldErr) throw new Error("Không đọc được Lịch Thi cũ để chuẩn bị thay thế: " + fetchOldErr.message);
+    if (fetchOldErr) throw new Error("Could not read the old exam schedule to replace it: " + fetchOldErr.message);
 
     const { error: insertErr } = await sbClient.from('exams').insert(formattedData);
-    if (insertErr) throw new Error("Supabase từ chối lưu dữ liệu mới (Lịch Thi cũ vẫn còn nguyên, chưa mất gì): " + insertErr.message);
+    if (insertErr) throw new Error("Supabase rejected the new data (the old exam schedule is untouched): " + insertErr.message);
 
     const oldExamIds = (oldExamRows || []).map((r: Exam) => r.id);
     if (oldExamIds.length) {
         const { error: deleteErr } = await sbClient.from('exams').delete().in('id', oldExamIds).eq('user_id', currentUser.id);
         if (deleteErr) {
-            console.warn('[Import] Đã lưu Lịch Thi mới nhưng chưa xóa được bản cũ (có thể hiện trùng, thử nhập lại lần nữa):', deleteErr.message);
+            console.warn('[Import] New exam schedule saved, but the old one was not deleted (duplicates may show; import again):', deleteErr.message);
         }
     }
 
-    showAlert("Đã đồng bộ Lịch Thi thành công!", "Hoàn tất"); 
+    showAlert("Exam schedule synced!", "Done"); 
     loadExams();
 });
 
@@ -508,10 +508,10 @@ window.loadExams = async function() {
         sbClient.from('exams').select('*').eq('user_id', currentUser.id)
     ));
     if (error) {
-        console.error('Lỗi tải Lịch Thi:', error);
+        console.error('Failed to load exams:', error);
         window.showAlert && window.showAlert(
-            "Không thể tải Lịch Thi do máy chủ đang tạm thời gián đoạn. Vui lòng thử tải lại trang sau ít phút.",
-            "Lỗi kết nối"
+            "The server is temporarily unavailable, so the exam schedule could not be loaded. Please reload in a few minutes.",
+            "Connection error"
         );
         return;
     }
@@ -534,7 +534,7 @@ window.loadExams = async function() {
             // Xóa ngầm dưới nền, không cần đợi -> danh sách hiển thị (đã filter ở trên) mượt ngay,
             // không phải chờ round-trip mạng.
             sbClient.from('exams').delete().in('id', staleIds).eq('user_id', currentUser.id).then(({ error: delErr }: any) => {
-                if (delErr) console.warn('[Exams] Lỗi tự xóa lịch thi cũ:', delErr.message);
+                if (delErr) console.warn('[Exams] Failed to auto-delete old exams:', delErr.message);
             });
         }
     }
@@ -559,8 +559,8 @@ function renderExamCards(exams: Exam[]) {
                 <div style="width: 100px; height: 100px; border-radius: 50%; background: rgba(150,150,150,0.05); display: flex; align-items: center; justify-content: center; margin-bottom: 20px; box-shadow: inset 0 0 20px rgba(150,150,150,0.05);">
                     <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line><path d="M9 16l2 2 4-4"></path></svg>
                 </div>
-                <h5 style="font-size: 1.2rem; font-weight: 500; margin-bottom: 8px; color: var(--text-main);">Chưa có lịch thi nào</h5>
-                <p style="font-size: 0.95rem; color: var(--text-muted);">Nhấn nút <strong style="color:var(--text-main);">"Nhập Lịch Thi" ở góc trên bên phải</strong> để đồng bộ dữ liệu.</p>
+                <h5 style="font-size: 1.2rem; font-weight: 500; margin-bottom: 8px; color: var(--text-main);">No exams yet</h5>
+                <p style="font-size: 0.95rem; color: var(--text-muted);">Press <strong style="color:var(--text-main);">"Import exams" in the top right</strong> to sync your data.</p>
             </div>
         `;
         return;
@@ -594,16 +594,16 @@ function renderExamCards(exams: Exam[]) {
 
             if (minutesUntilExam !== null && minutesUntilExam > 0 && minutesUntilExam <= 30) {
                 const minutesLeft = Math.ceil(minutesUntilExam);
-                countdownHtml = `<div class="exam-countdown urgent">⚠ CÒN ${minutesLeft} PHÚT NỮA!</div>`;
+                countdownHtml = `<div class="exam-countdown urgent">⚠ ${minutesLeft} MINUTES LEFT!</div>`;
             } else if (diffDays === 0 && minutesUntilExam !== null && minutesUntilExam <= 0) {
-                // Đã qua giờ thi trong hôm nay -> không còn đúng để hiện "Thi vào hôm nay!" nữa
-                countdownHtml = `<div class="exam-countdown past">Đã thi xong</div>`;
+                // Đã qua giờ thi trong hôm nay -> không còn đúng để hiện "Exam is today!" nữa
+                countdownHtml = `<div class="exam-countdown past">Finished</div>`;
             } else if (diffDays === 0) {
-                countdownHtml = `<div class="exam-countdown today">Thi vào hôm nay!</div>`;
+                countdownHtml = `<div class="exam-countdown today">Exam is today!</div>`;
             } else if (diffDays > 0) {
-                countdownHtml = `<div class="exam-countdown upcoming">Còn ${diffDays} ngày</div>`;
+                countdownHtml = `<div class="exam-countdown upcoming">${diffDays} days left</div>`;
             } else {
-                countdownHtml = `<div class="exam-countdown past">Đã kết thúc</div>`;
+                countdownHtml = `<div class="exam-countdown past">Ended</div>`;
             }
         }
         
@@ -613,21 +613,21 @@ function renderExamCards(exams: Exam[]) {
         html += `
             <div class="exam-card" style="--c1: ${escapeHtml(c1)};">
                 ${countdownHtml}
-                <div class="exam-course-code">Mã MH: ${escapeHtml(exam.course_code)}</div>
+                <div class="exam-course-code">Course code: ${escapeHtml(exam.course_code)}</div>
                 <h4>${escapeHtml(exam.subject_name)}</h4>
                 
                 <div class="exam-info-container">
                     <div class="exam-info-row">
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
-                        <span><strong>Ngày thi:</strong> ${escapeHtml(exam.exam_date)}</span>
+                        <span><strong>Exam date:</strong> ${escapeHtml(exam.exam_date)}</span>
                     </div>
                     <div class="exam-info-row">
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
-                        <span><strong>Giờ bắt đầu:</strong> <span class="highlight-time">${escapeHtml(exam.exam_time)}</span></span>
+                        <span><strong>Start time:</strong> <span class="highlight-time">${escapeHtml(exam.exam_time)}</span></span>
                     </div>
                     <div class="exam-info-row">
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>
-                        <span><strong>Phòng thi:</strong> <span class="highlight-room">${escapeHtml(exam.room)}</span></span>
+                        <span><strong>Exam room:</strong> <span class="highlight-room">${escapeHtml(exam.room)}</span></span>
                     </div>
                 </div>
             </div>
