@@ -54,7 +54,7 @@ window.logout = async function() {
 
 // Tiêu đề header theo từng tab (trước đây khai báo riêng trong applyTargetTabInstant, còn switchTab
 // nhận từ onclick của HTML -> 2 nguồn có thể lệch nhau).
-const TAB_TITLES = { timetable: 'Thời Khóa Biểu', exams: 'Lịch Thi Học Kỳ', settings: 'Cài Đặt Workspace', planner: 'Kế Hoạch Ngày' };
+const TAB_TITLES = { timetable: 'Timetable', exams: 'Semester Exams', settings: 'Workspace Settings', planner: 'Daily Planner' };
 
 // Áp trạng thái giao diện của 1 tab (active nav, pane, tiêu đề, nút Nhập, khởi tạo Kế Hoạch).
 // Dùng chung cho chuyển tab bằng tay (switchTab) và nhảy tab lúc mở trang (applyTargetTabInstant) —

@@ -33,13 +33,13 @@ const actions: Record<string, Action> = {
     toggleTrash: call('toggleTrash', (el) => [arg(el), el.dataset.arg2]),
     handleEnter: call('handleEnter', (el, e) => [e, arg(el)]),
     savePlannerNotifLead: call('savePlannerNotifLead', (el) => [(el as HTMLInputElement).value]),
-    openSettings: () => w.switchTab('settings', document.querySelector(`.nav-links li[title='Cài Đặt Workspace']`)
-        || document.querySelector(`.nav-links li[title='Cài Đặt']`), 'Cài Đặt Workspace'),
+    openSettings: () => w.switchTab('settings', document.querySelector(`.nav-links li[title='Workspace Settings']`)
+        || document.querySelector(`.nav-links li[title='Settings']`), 'Workspace Settings'),
     togglePassword: (el) => {
         const input = byId('auth-password') as HTMLInputElement;
         const show = input.type === 'password';
         input.type = show ? 'text' : 'password';
-        el.textContent = show ? 'Ẩn' : 'Hiện';
+        el.textContent = show ? 'Hide' : 'Show';
     },
     plannerFitEditor: () => plannerFitEditor(),
     focusInput: (el) => el.querySelector('input')?.focus(),

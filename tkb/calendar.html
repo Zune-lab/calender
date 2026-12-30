@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="vi">
+<html lang="en">
 <head>
     <meta charset="UTF-8">
     <!-- Chưa biết theme thì chưa tải ảnh nền (xem core/default-bg.css); script đầu <body> gỡ cờ này -->
@@ -76,26 +76,26 @@
             </div>
             <div class="logo-area" style="text-align: center; margin-bottom: 25px;">
                 <h3 style="font-size: 1.8rem; margin: 0; background: linear-gradient(135deg, #fff, #DFB6B2); background-clip: text; -webkit-background-clip: text; -webkit-text-fill-color: transparent; font-weight: 600;">SGU Workspace</h3>
-                <p id="auth-greeting" style="color: rgba(255,255,255,0.5); font-size: 0.9rem; margin-top: 5px;">Mừng bạn quay trở lại</p>
+                <p id="auth-greeting" style="color: rgba(255,255,255,0.5); font-size: 0.9rem; margin-top: 5px;">Welcome back</p>
             </div>
             <div class="auth-tabs">
                 <div class="tab-slider" id="tab-slider"></div>
-                <button id="tab-login" class="active" data-on-click="switchAuthTab" data-arg="login">Đăng Nhập</button>
-                <button id="tab-register" data-on-click="switchAuthTab" data-arg="register">Đăng Ký</button>
+                <button id="tab-login" class="active" data-on-click="switchAuthTab" data-arg="login">Log In</button>
+                <button id="tab-register" data-on-click="switchAuthTab" data-arg="register">Sign Up</button>
             </div>
             <form id="auth-form" data-on-submit="handleAuth">
                 <div class="auth-form-content" id="auth-form-content">
                     <div class="input-mac-style auth-input">
                         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="color: rgba(255,255,255,0.5); margin-right: 10px;"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path><polyline points="22,6 12,13 2,6"></polyline></svg>
-                        <input type="email" id="auth-email" placeholder="Email của bạn" aria-label="Email" autocomplete="email" required>
+                        <input type="email" id="auth-email" placeholder="Your email" aria-label="Email" autocomplete="email" required>
                     </div>
                     <div class="input-mac-style auth-input" style="margin-top: 15px;">
                         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="color: rgba(255,255,255,0.5); margin-right: 10px;"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
-                        <input type="password" id="auth-password" placeholder="Mật khẩu" aria-label="Mật khẩu" autocomplete="current-password" required>
-                        <button type="button" class="auth-eye" data-on-click="togglePassword">Hiện</button>
+                        <input type="password" id="auth-password" placeholder="Password" aria-label="Password" autocomplete="current-password" required>
+                        <button type="button" class="auth-eye" data-on-click="togglePassword">Show</button>
                     </div>
                 </div>
-                <button type="submit" id="auth-submit-btn" class="glass-btn" style="width: 100%; margin-top: 20px; box-sizing: border-box;">Đăng Nhập</button>
+                <button type="submit" id="auth-submit-btn" class="glass-btn" style="width: 100%; margin-top: 20px; box-sizing: border-box;">Log In</button>
                 <p id="auth-error" class="auth-error-msg"></p>
             </form>
         </div>
@@ -103,71 +103,71 @@
 
     <div class="desktop-environment" id="main-app" style="opacity: 0; pointer-events: none; transition: opacity 0.5s;">
 
-        <nav class="floating-left-dock glass-panel-3d" aria-label="Dock chính">
-            <button class="dock-search" type="button" aria-label="Tìm kiếm">
+        <nav class="floating-left-dock glass-panel-3d" aria-label="Main dock">
+            <button class="dock-search" type="button" aria-label="Search">
                 <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
             </button>
             <ul class="nav-links">
-            <li title="Trang Chủ" data-on-click="navigateWithFade" data-arg="../index.html">
+            <li title="Home" data-on-click="navigateWithFade" data-arg="../index.html">
                 <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>
             </li>
             
-            <li class="active" data-tab="timetable" title="Thời Khóa Biểu" data-on-click="switchTab" data-arg="timetable" data-arg2="Thời Khóa Biểu">
+            <li class="active" data-tab="timetable" title="Timetable" data-on-click="switchTab" data-arg="timetable" data-arg2="Timetable">
                 <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
             </li>
             
-            <li data-tab="exams" data-on-click="switchTab" data-arg="exams" data-arg2="Lịch Thi Học Kỳ" title="Lịch Thi">
+            <li data-tab="exams" data-on-click="switchTab" data-arg="exams" data-arg2="Semester Exams" title="Exams">
                 <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><path d="M9 15l2 2 4-4"></path></svg>
             </li>
 
-            <li data-tab="planner" data-on-click="switchTab" data-arg="planner" data-arg2="Kế Hoạch Ngày" title="Kế Hoạch Ngày">
+            <li data-tab="planner" data-on-click="switchTab" data-arg="planner" data-arg2="Daily Planner" title="Daily Planner">
                 <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><polyline points="12 7 12 12 15 14"></polyline></svg>
             </li>
             
-            <li data-tab="settings" title="Cài Đặt" data-on-click="switchTab" data-arg="settings" data-arg2="Cài Đặt Workspace">
+            <li data-tab="settings" title="Settings" data-on-click="switchTab" data-arg="settings" data-arg2="Workspace Settings">
                 <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
             </li>
             
-            <li title="Đăng xuất" data-on-click="logout" style="margin-top: auto; color: rgba(255, 70, 85, 0.8);">
+            <li title="Log out" data-on-click="logout" style="margin-top: auto; color: rgba(255, 70, 85, 0.8);">
                 <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 17l5-5-5-5"></path><path d="M15 12H3"></path><path d="M21 3v18"></path></svg>
             </li>
         </ul>
         </nav>
 
-        <nav class="mobile-bottom-nav glass-panel-3d" aria-label="Dock di động (mobile)">
-            <button type="button" title="Trang Chủ" data-on-click="navigateWithFade" data-arg="../index.html" aria-label="Trang Chủ">
+        <nav class="mobile-bottom-nav glass-panel-3d" aria-label="Mobile dock">
+            <button type="button" title="Home" data-on-click="navigateWithFade" data-arg="../index.html" aria-label="Home">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>
-            <span class="mobile-nav-label">Trang chủ</span></button>
-            <button type="button" class="active" data-tab="timetable" title="Thời Khóa Biểu" data-on-click="switchTab" data-arg="timetable" data-arg2="Thời Khóa Biểu" aria-label="Thời Khóa Biểu">
+            <span class="mobile-nav-label">Home</span></button>
+            <button type="button" class="active" data-tab="timetable" title="Timetable" data-on-click="switchTab" data-arg="timetable" data-arg2="Timetable" aria-label="Timetable">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
-            <span class="mobile-nav-label">Lịch</span></button>
-            <button type="button" data-tab="exams" title="Lịch Thi" data-on-click="switchTab" data-arg="exams" data-arg2="Lịch Thi Học Kỳ" aria-label="Lịch Thi">
+            <span class="mobile-nav-label">Timetable</span></button>
+            <button type="button" data-tab="exams" title="Exams" data-on-click="switchTab" data-arg="exams" data-arg2="Semester Exams" aria-label="Exams">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><path d="M9 15l2 2 4-4"></path></svg>
-            <span class="mobile-nav-label">Lịch thi</span></button>
-            <button type="button" data-tab="planner" title="Kế Hoạch Ngày" data-on-click="switchTab" data-arg="planner" data-arg2="Kế Hoạch Ngày" aria-label="Kế Hoạch Ngày">
+            <span class="mobile-nav-label">Exams</span></button>
+            <button type="button" data-tab="planner" title="Daily Planner" data-on-click="switchTab" data-arg="planner" data-arg2="Daily Planner" aria-label="Daily Planner">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><polyline points="12 7 12 12 15 14"></polyline></svg>
-            <span class="mobile-nav-label">Kế hoạch</span></button>
-            <button type="button" data-tab="settings" title="Cài Đặt" data-on-click="switchTab" data-arg="settings" data-arg2="Cài Đặt Workspace" aria-label="Cài Đặt">
+            <span class="mobile-nav-label">Planner</span></button>
+            <button type="button" data-tab="settings" title="Settings" data-on-click="switchTab" data-arg="settings" data-arg2="Workspace Settings" aria-label="Settings">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
-            <span class="mobile-nav-label">Cài đặt</span></button>
-            <button type="button" title="Đăng xuất" data-on-click="logout" style="color: rgba(255, 70, 85, 0.85);" aria-label="Đăng xuất">
+            <span class="mobile-nav-label">Settings</span></button>
+            <button type="button" title="Log out" data-on-click="logout" style="color: rgba(255, 70, 85, 0.85);" aria-label="Log out">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 17l5-5-5-5"></path><path d="M15 12H3"></path><path d="M21 3v18"></path></svg>
-            <span class="mobile-nav-label">Thoát</span></button>
+            <span class="mobile-nav-label">Log out</span></button>
         </nav>
 
         <main class="main-glass-dashboard">
             <header class="dashboard-topbar">
                 <div class="clock-widget">
                     <h1 id="live-time">00:00</h1>
-                    <p id="live-date">Thứ Hai, 27/05</p>
+                    <p id="live-date">Monday, 27/05</p>
                 </div>
                 <div class="center-title">
                     <span>SGU Workspace</span>
                     <div class="topbar-title-row">
-                        <span id="topbar-title-icon" class="topbar-title-icon" style="display: none;" title="Kéo trên lưới để tạo việc — kéo dời hoặc co giãn để chỉnh giờ">
+                        <span id="topbar-title-icon" class="topbar-title-icon" style="display: none;" title="Drag on the grid to create a task. Move or resize it to change the time">
                             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><polyline points="12 7 12 12 15 14"></polyline></svg>
                         </span>
-                        <h2 id="topbar-title">Thời Khóa Biểu</h2>
+                        <h2 id="topbar-title">Timetable</h2>
                     </div>
                 </div>
                 <div class="top-actions">
@@ -178,21 +178,21 @@
                     <!-- Nút nạp thông minh (Sẽ được JS tự động đổi tên và đổi chức năng) -->
                     <label for="excel-file" id="top-import-label" class="glass-btn import-btn">
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-                        <span id="top-import-text">Nhập TKB</span>
+                        <span id="top-import-text">Import timetable</span>
                     </label>
 
                     <!-- Chụp toàn bộ TKB thành ảnh PNG: tự thu nhỏ bảng vừa đủ để hiện hết mọi cột/tiết
                          (không còn phải cuộn ngang/dọc) rồi mới chụp - xem captureFullTimetable()
                          trong calendar-6-export-capture.js -->
-                    <button type="button" id="capture-timetable-btn" class="glass-btn import-btn" data-on-click="captureFullTimetable" title="Thu nhỏ và chụp toàn bộ thời khóa biểu thành ảnh">
+                    <button type="button" id="capture-timetable-btn" class="glass-btn import-btn" data-on-click="captureFullTimetable" title="Capture the whole timetable as an image">
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path><circle cx="12" cy="13" r="4"></circle></svg>
-                        <span id="capture-timetable-text">Chụp TKB</span>
+                        <span id="capture-timetable-text">Capture</span>
                     </button>
 
                     <!-- Bọc lại Profile Pill để hỗ trợ Dropdown -->
 <div class="profile-pill custom-select-container" id="profile-dropdown-container" data-on-click="toggleProfileDropdown" style="cursor: pointer; position: relative; overflow: visible;">
     <div class="profile-display" id="profile-display-area" style="display: flex; align-items: center; gap: 8px;">
-        <span id="user-email-display">Đang tải...</span>
+        <span id="user-email-display">Loading...</span>
         <svg class="select-arrow" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="position: static; transform: none;"><polyline points="6 9 12 15 18 9"></polyline></svg>
     </div>
     
@@ -200,16 +200,16 @@
     <ul class="custom-dropdown-list hidden-dropdown" id="profile-dropdown-list" style="top: calc(100% + 15px); right: 0; left: auto; transform: translateY(0); width: 220px;">
         <li data-on-click="goToProfileFromTkb" style="display: flex; align-items: center; justify-content: flex-start; gap: 10px;">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg> 
-            Hồ sơ của bạn
+            Your profile
         </li>
         <li data-on-click="openSettings" style="display: flex; align-items: center; justify-content: flex-start; gap: 10px;">
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg> 
-    Cài đặt giao diện
+    Appearance settings
 </li>
         <hr style="border-color: rgba(255,255,255,0.08); margin: 6px 0;">
         <li data-on-click="logout" style="color: #ff5858; display: flex; align-items: center; justify-content: flex-start; gap: 10px;">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 17l5-5-5-5"></path><path d="M15 12H3"></path><path d="M21 3v18"></path></svg> 
-            Đăng xuất
+            Log out
         </li>
     </ul>
 </div>
@@ -221,17 +221,17 @@
                 <div class="timetable-controls glass-panel-3d">
                     <div class="week-controls-row">
                         <svg class="week-label-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
-                        <span class="week-label-text" style="font-weight: 600; color: var(--text-main);">Chọn tuần học:</span>
+                        <span class="week-label-text" style="font-weight: 600; color: var(--text-main);">Week:</span>
                         <!-- CỤM CHỌN TUẦN CAO CẤP (CUSTOM DROPDOWN) -->
                         <div class="week-selector-wrapper glass-panel-3d">
                             <!-- Nút Lùi Tuần -->
-                            <button id="prev-week-btn" class="week-nav-btn" data-on-click="changeWeek" data-arg="-1" title="Tuần trước">
+                            <button id="prev-week-btn" class="week-nav-btn" data-on-click="changeWeek" data-arg="-1" title="Previous week">
                                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
                             </button>
                             <!-- Dropdown Custom -->
                             <div class="custom-select-container" id="week-dropdown-container">
                                 <div class="custom-select-display" data-on-click="toggleWeekDropdown">
-                                    <span id="current-week-text">Đang tải dữ liệu...</span>
+                                    <span id="current-week-text">Loading data...</span>
                                 </div>
                                 <div class="select-arrow">
                                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
@@ -246,7 +246,7 @@
                                 <select id="week-selector" style="display: none;"></select>
                             </div>
                             <!-- Nút Tiến Tuần -->
-                            <button id="next-week-btn" class="week-nav-btn" data-on-click="changeWeek" data-arg="1" title="Tuần sau">
+                            <button id="next-week-btn" class="week-nav-btn" data-on-click="changeWeek" data-arg="1" title="Next week">
                                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
                             </button>
                         </div>
@@ -281,8 +281,8 @@
                             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><path d="M9 15l2 2 4-4"></path></svg>
                         </div>
                         <div>
-                            <h3 style="margin: 0; font-size: 1.6rem; font-weight: 600; color: var(--text-main); letter-spacing: -0.5px;">Danh Sách Môn Thi</h3>
-                            <p style="margin: 4px 0 0 0; font-size: 0.95rem; color: var(--text-muted);">Kiểm tra chính xác giờ giấc và phòng thi để chuẩn bị thật tốt</p>
+                            <h3 style="margin: 0; font-size: 1.6rem; font-weight: 600; color: var(--text-main); letter-spacing: -0.5px;">Exam List</h3>
+                            <p style="margin: 4px 0 0 0; font-size: 0.95rem; color: var(--text-muted);">Check exam times and rooms to prepare well</p>
                         </div>
                     </div>
                     <div style="height: 1px; width: 100%; background: linear-gradient(90deg, rgba(150,150,150,0.25) 0%, rgba(150,150,150,0) 100%);"></div>
@@ -295,8 +295,8 @@
                         <div style="width: 100px; height: 100px; border-radius: 50%; background: rgba(150,150,150,0.05); display: flex; align-items: center; justify-content: center; margin-bottom: 20px; box-shadow: inset 0 0 20px rgba(150,150,150,0.05);">
                             <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line><path d="M9 16l2 2 4-4"></path></svg>
                         </div>
-                        <h5 style="font-size: 1.2rem; font-weight: 500; margin-bottom: 8px; color: var(--text-main);">Chưa có lịch thi nào</h5>
-                        <p style="font-size: 0.95rem; color: var(--text-muted);">Nhấn nút <strong style="color:var(--text-main);">"Nhập Lịch Thi" ở góc trên bên phải</strong> để đồng bộ dữ liệu.</p>
+                        <h5 style="font-size: 1.2rem; font-weight: 500; margin-bottom: 8px; color: var(--text-main);">No exams yet</h5>
+                        <p style="font-size: 0.95rem; color: var(--text-muted);">Press <strong style="color:var(--text-main);">"Import exams" in the top right</strong> to sync your data.</p>
                     </div>
                 </div>
 
@@ -309,7 +309,7 @@
 
                 <!-- Tiêu đề chỉ hiện trên màn hẹp (<=1180px), nơi chữ "Kế Hoạch Ngày" ở topbar chung
                      đã tự ẩn (xem .center-title) — mặc định ẩn trên desktop để khỏi lặp lại tiêu đề. -->
-                <h3 class="planner-mobile-title" style="display: none; margin: 0 25px 10px; font-size: 1.3rem; font-weight: 600; color: var(--text-main); letter-spacing: -0.5px;">Kế Hoạch Ngày</h3>
+                <h3 class="planner-mobile-title" style="display: none; margin: 0 25px 10px; font-size: 1.3rem; font-weight: 600; color: var(--text-main); letter-spacing: -0.5px;">Daily Planner</h3>
 
                 <div style="padding: 0 25px; margin-bottom: 14px; flex-shrink: 0;">
                     <!-- FIX: theo ý muốn là đưa icon + dòng "Kéo trên lưới..." xuống NGAY DƯỚI CHÂN
@@ -323,45 +323,45 @@
                             <!-- Icon đồng hồ này CHỈ hiện ở desktop/PC/laptop (>1180px, xem .planner-header-icon
                                  trong calendar.css) — ở màn hình hẹp hơn, icon tương tự đã có sẵn kế bên chữ
                                  "Kế Hoạch Ngày" trên topbar (#topbar-title-icon), tránh lặp icon 2 chỗ cùng lúc. -->
-                            <span class="planner-header-icon" title="Kéo trên lưới để tạo việc — kéo dời hoặc co giãn để chỉnh giờ">
+                            <span class="planner-header-icon" title="Drag on the grid to create a task. Move or resize it to change the time">
                                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><polyline points="12 7 12 12 15 14"></polyline></svg>
                             </span>
                             <div class="planner-header-text" style="min-width: 0;">
-                                <p style="margin: 0; font-size: 0.82rem; line-height: 1.3; color: var(--text-muted);">Kéo trên lưới để tạo việc — kéo dời (kể cả sang ngày khác) hoặc co giãn để chỉnh giờ</p>
+                                <p style="margin: 0; font-size: 0.82rem; line-height: 1.3; color: var(--text-muted);">Drag on the grid to create a task. Move it (even to another day) or resize it to change the time</p>
                             </div>
                         </div>
 
                         <!-- Thêm nhanh: mở popup sẵn giờ HIỆN TẠI, không cần cuộn/canh ngón tay trên lưới -->
                         <div class="planner-quick-actions" style="display: flex; gap: 8px; flex-shrink: 0;">
-                            <button type="button" class="glass-btn small planner-quick-add-btn" data-on-click="openPlannerQuickAdd" title="Thêm việc bắt đầu từ bây giờ">
-                                <i class="fas fa-plus"></i><span>Thêm việc</span>
+                            <button type="button" class="glass-btn small planner-quick-add-btn" data-on-click="openPlannerQuickAdd" title="Add a task starting now">
+                                <i class="fas fa-plus"></i><span>Add task</span>
                             </button>
-                            <button type="button" class="glass-btn small planner-now-btn" data-on-click="goToPlannerNow" title="Cuộn tới giờ hiện tại">
-                                <i class="fas fa-crosshairs"></i><span>Bây giờ</span>
+                            <button type="button" class="glass-btn small planner-now-btn" data-on-click="goToPlannerNow" title="Scroll to the current time">
+                                <i class="fas fa-crosshairs"></i><span>Now</span>
                             </button>
                         </div>
 
                         <div class="planner-view-switch glass-panel-3d" style="flex-shrink: 0;">
-                            <button type="button" class="planner-view-btn" data-mode="grid" data-on-click="setPlannerViewMode" data-arg="grid" title="Lưới giờ theo tuần">
-                                <i class="fas fa-table-cells-large"></i><span>Lưới giờ</span>
+                            <button type="button" class="planner-view-btn" data-mode="grid" data-on-click="setPlannerViewMode" data-arg="grid" title="Weekly time grid">
+                                <i class="fas fa-table-cells-large"></i><span>Grid</span>
                             </button>
-                            <button type="button" class="planner-view-btn" data-mode="overview" data-on-click="setPlannerViewMode" data-arg="overview" title="Tổng quan gọn nhiều tuần">
-                                <i class="fas fa-calendar-days"></i><span>Tổng quan</span>
+                            <button type="button" class="planner-view-btn" data-mode="overview" data-on-click="setPlannerViewMode" data-arg="overview" title="Compact multi-week overview">
+                                <i class="fas fa-calendar-days"></i><span>Overview</span>
                             </button>
                         </div>
 
                         <div class="day-selector-wrapper glass-panel-3d compact" style="flex-shrink: 0;">
-                            <button id="prev-week-planner-btn" class="day-nav-btn" data-on-click="changePlannerWeek" data-arg="-1" title="Tuần trước" type="button">
+                            <button id="prev-week-planner-btn" class="day-nav-btn" data-on-click="changePlannerWeek" data-arg="-1" title="Previous week" type="button">
                                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
                             </button>
                             <div class="day-selector-display" style="cursor: default;">
                                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
-                                <span id="planner-week-text">Tuần này</span>
+                                <span id="planner-week-text">This week</span>
                             </div>
-                            <button id="next-week-planner-btn" class="day-nav-btn" data-on-click="changePlannerWeek" data-arg="1" title="Tuần sau" type="button">
+                            <button id="next-week-planner-btn" class="day-nav-btn" data-on-click="changePlannerWeek" data-arg="1" title="Next week" type="button">
                                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
                             </button>
-                            <button class="glass-btn small" style="margin-left: 4px;" data-on-click="goToPlannerThisWeek" type="button">Tuần này</button>
+                            <button class="glass-btn small" style="margin-left: 4px;" data-on-click="goToPlannerThisWeek" type="button">This week</button>
                         </div>
                     </div>
                     <div style="height: 1px; width: 100%; background: linear-gradient(90deg, rgba(150,150,150,0.25) 0%, rgba(150,150,150,0) 100%);"></div>
@@ -398,7 +398,7 @@
                         </div>
                         <div class="planner-empty-hint" id="planner-empty-hint">
                             <i class="fas fa-hand-pointer"></i>
-                            <p>Kéo chuột trên cột ngày để tạo việc (điện thoại: chạm 1 lần). Giữ 1 việc để kéo đổi giờ.</p>
+                            <p>Drag on a day column to create a task (phone: tap once). Hold a task to drag it.</p>
                         </div>
                     </div>
                 </div>
@@ -416,11 +416,11 @@
                         <!-- Chọn nhanh độ dài: giờ kết thúc = giờ bắt đầu + N phút -->
                         <div class="planner-editor-dur-row" id="planner-editor-dur">
                             <button type="button" data-min="30">30p</button>
-                            <button type="button" data-min="60">1 giờ</button>
-                            <button type="button" data-min="90">1,5 giờ</button>
-                            <button type="button" data-min="120">2 giờ</button>
+                            <button type="button" data-min="60">1 hour</button>
+                            <button type="button" data-min="90">1.5 hours</button>
+                            <button type="button" data-min="120">2 hours</button>
                         </div>
-                        <input type="text" id="planner-editor-title" class="planner-editor-input" placeholder="Việc cần làm..." maxlength="60" autocomplete="off">
+                        <input type="text" id="planner-editor-title" class="planner-editor-input" placeholder="What to do..." maxlength="60" autocomplete="off">
                         
                         <!-- MỨC ĐỘ QUAN TRỌNG: quyết định thời gian báo trước theo NGÀY (dựa trên
                              ngày của việc này) — Quan trọng: báo trước 1 tuần, Bình thường: 5 ngày,
@@ -428,19 +428,19 @@
                         
                         
                         <div class="priority-selector" id="planner-editor-priority">
-                            <button type="button" class="priority-btn" data-priority="high" style="--p-color:#ff4d4f">Quan trọng</button>
-                            <button type="button" class="priority-btn active" data-priority="normal" style="--p-color:#ffb020">Bình thường</button>
-                            <button type="button" class="priority-btn" data-priority="low" style="--p-color:#8b96a5">Không quan trọng lắm</button>
+                            <button type="button" class="priority-btn" data-priority="high" style="--p-color:#ff4d4f">Important</button>
+                            <button type="button" class="priority-btn active" data-priority="normal" style="--p-color:#ffb020">Normal</button>
+                            <button type="button" class="priority-btn" data-priority="low" style="--p-color:#8b96a5">Low priority</button>
                         </div>
                         <!-- LẶP LẠI (chỉ hiện khi tạo việc mới): mỗi lần lặp là 1 việc riêng, cùng series_id -->
                         <div class="planner-editor-repeat" id="planner-editor-repeat">
                             <button type="button" class="planner-repeat-summary" id="planner-repeat-summary" hidden>
-                                <span id="planner-repeat-summary-text"></span><span class="planner-repeat-summary-action">Đổi</span>
+                                <span id="planner-repeat-summary-text"></span><span class="planner-repeat-summary-action">Change</span>
                             </button>
                             <div class="planner-editor-dur-row" id="planner-repeat-mode">
-                                <button type="button" data-mode="none" class="active">Không lặp</button>
-                                <button type="button" data-mode="daily">Hằng ngày</button>
-                                <button type="button" data-mode="weekly">Theo thứ</button>
+                                <button type="button" data-mode="none" class="active">No repeat</button>
+                                <button type="button" data-mode="daily">Daily</button>
+                                <button type="button" data-mode="weekly">Weekdays</button>
                             </div>
                             <div class="planner-editor-dur-row planner-repeat-days" id="planner-repeat-days" hidden>
                                 <button type="button" data-dow="1">T2</button>
@@ -452,53 +452,53 @@
                                 <button type="button" data-dow="7">CN</button>
                             </div>
                             <label class="planner-repeat-weeks" id="planner-repeat-weeks-row" hidden>
-                                <span>Lặp trong</span>
+                                <span>Repeat for</span>
                                 <select id="planner-repeat-weeks" class="planner-editor-time-input">
-                                    <option value="2">2 tuần</option>
-                                    <option value="4" selected>4 tuần</option>
-                                    <option value="8">8 tuần</option>
-                                    <option value="12">12 tuần</option>
-                                    <option value="16">16 tuần</option>
-                                    <option value="26">26 tuần</option>
-                                    <option value="forever">Đến khi tôi đổi</option>
+                                    <option value="2">2 weeks</option>
+                                    <option value="4" selected>4 weeks</option>
+                                    <option value="8">8 weeks</option>
+                                    <option value="12">12 weeks</option>
+                                    <option value="16">16 weeks</option>
+                                    <option value="26">26 weeks</option>
+                                    <option value="forever">Until I change it</option>
                                 </select>
                             </label>
-                            <div class="planner-repeat-hint" id="planner-repeat-hint" hidden>Chỉ áp dụng từ ô này trở đi.</div>
+                            <div class="planner-repeat-hint" id="planner-repeat-hint" hidden>Applies from this block onward.</div>
                         </div>
                         <!-- Việc thuộc 1 chuỗi lặp: sửa/xoá có thể áp cho cả các lần sau -->
                         <label class="planner-series-apply" id="planner-series-apply" hidden>
                             <input type="checkbox" id="planner-apply-series">
-                            <span>Áp dụng cho các lần lặp sau</span>
+                            <span>Apply to later repeats</span>
                         </label>
             <details class="planner-editor-more" id="planner-editor-more" data-on-toggle="plannerFitEditor">
-                <summary>Màu và nhắc việc</summary>
+                <summary>Color and reminder</summary>
                 <div class="planner-editor-colors" id="planner-editor-colors"></div>
-                <select class="planner-editor-time-input" id="planner-editor-remind" aria-label="Nhắc trước">
-                            <option value="">Nhắc: theo cài đặt chung</option>
-                            <option value="0">Chỉ báo đúng giờ</option>
-                            <option value="5">Nhắc trước 5 phút</option>
-                            <option value="10">Nhắc trước 10 phút</option>
-                            <option value="15">Nhắc trước 15 phút</option>
-                            <option value="30">Nhắc trước 30 phút</option>
-                            <option value="60">Nhắc trước 1 giờ</option>
-                            <option value="120">Nhắc trước 2 giờ</option>
+                <select class="planner-editor-time-input" id="planner-editor-remind" aria-label="Remind me">
+                            <option value="">Reminder: use default</option>
+                            <option value="0">Only at start time</option>
+                            <option value="5">5 minutes before</option>
+                            <option value="10">10 minutes before</option>
+                            <option value="15">15 minutes before</option>
+                            <option value="30">30 minutes before</option>
+                            <option value="60">1 hour before</option>
+                            <option value="120">2 hours before</option>
                         </select>
                 <details id="planner-editor-extra" data-on-toggle="plannerFitEditor">
-                            <summary>Nhắc thêm (việc lặp: áp cho cả chuỗi)</summary>
-                            <label><input type="checkbox" value="5"> 5 phút</label>
-                            <label><input type="checkbox" value="15"> 15 phút</label>
-                            <label><input type="checkbox" value="30"> 30 phút</label>
-                            <label><input type="checkbox" value="60"> 1 giờ</label>
-                            <label><input type="checkbox" value="120"> 2 giờ</label>
-                            <label><input type="checkbox" value="1440"> 1 ngày</label>
+                            <summary>Extra reminders (repeats: whole series)</summary>
+                            <label><input type="checkbox" value="5"> 5 min</label>
+                            <label><input type="checkbox" value="15"> 15 min</label>
+                            <label><input type="checkbox" value="30"> 30 min</label>
+                            <label><input type="checkbox" value="60"> 1 hour</label>
+                            <label><input type="checkbox" value="120"> 2 hours</label>
+                            <label><input type="checkbox" value="1440"> 1 day</label>
                         </details>
             </details>
             </div>
             <div class="planner-editor-actions">
-                            <button type="button" class="planner-editor-delete" id="planner-editor-delete" title="Xóa việc này">
+                            <button type="button" class="planner-editor-delete" id="planner-editor-delete" title="Delete task">
                                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path><path d="M10 11v6M14 11v6"></path></svg>
                             </button>
-                            <button type="button" class="glass-btn small" id="planner-editor-save">Lưu</button>
+                            <button type="button" class="glass-btn small" id="planner-editor-save">Save</button>
                         </div>
                     </div>
                 </div>
@@ -506,10 +506,10 @@
 
             <section id="tab-settings" class="tab-pane">
                 <div class="settings-wrapper glass-panel-3d" style="padding: 30px; height: 100%; overflow-y: auto;">
-                    <h3 style="font-weight: 500; margin-bottom: 30px;">Cá Nhân Hóa Giao Diện</h3>
+                    <h3 style="font-weight: 500; margin-bottom: 30px;">Personalization</h3>
 
                     <div class="setting-group">
-                        <h4>Môi trường làm việc (Sáng/Tối)</h4>
+                        <h4>Theme (light/dark)</h4>
                         <div style="margin-top: 15px; display: flex; align-items: center; gap: 20px; flex-wrap: wrap;">
                             <input type="checkbox" id="theme-toggle" class="switch">
                             <!-- Bật lựa chọn này -> app tự đọc theme của máy (HĐH/trình duyệt) thay vì
@@ -517,17 +517,17 @@
                                  đổi theme hệ thống lúc đang mở app, không cần tải lại trang. -->
                             <label class="theme-system-option" for="theme-system-toggle">
                                 <input type="checkbox" id="theme-system-toggle">
-                                <span>Theo giao diện hệ thống</span>
+                                <span>Follow system</span>
                             </label>
                         </div>
                     </div>
 
                     <div class="setting-group" style="margin-top: 30px;">
-                        <h4>Thông báo trình duyệt</h4>
+                        <h4>Browser notifications</h4>
                         <p style="color: var(--text-muted); font-size: 0.85rem; margin-top: 6px; max-width: 480px;">
-                            Bật 1 lần, dùng chung cho <b>2 nơi</b>: báo trước khi sắp tới giờ 1 việc trong tab
-                            <b>Kế Hoạch Ngày</b> (theo thời gian bạn chọn ở mục dưới), và báo trước <b>Hạn</b>
-                            của Ghi chú/Công việc trong từng môn học (theo mức Quan trọng đã đặt: 1 tuần / 5 ngày / 3 ngày).
+                            Turn on once for <b>both</b>: reminders before a task in the
+                            <b>Daily Planner</b> tab (lead time set below), and before the <b>due date</b>
+                            of notes and tasks in each subject (by priority: 1 week / 5 days / 3 days).
                         </p>
                         <div style="margin-top: 15px; display: flex; align-items: center; gap: 14px; flex-wrap: wrap;">
                             <input type="checkbox" id="planner-notif-toggle" class="rocker-toggle">
@@ -535,7 +535,7 @@
                         </div>
                         <div style="margin-top: 12px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
                             <button type="button" id="planner-push-test-btn" class="import-btn" data-on-click="sendTestPush" style="min-height: 36px; padding: 0 14px;">
-                                <span>Gửi thông báo thử</span>
+                                <span>Send test notification</span>
                             </button>
                             <span id="planner-push-test-result" style="color: var(--text-muted); font-size: 0.82rem; max-width: 460px;"></span>
                         </div>
@@ -543,66 +543,66 @@
 
                     <!-- ẢNH NỀN MÀN HÌNH KHOÁ TỰ CẬP NHẬT (calendar-7-wallpaper.js + Edge Function `wallpaper`) -->
                     <div class="setting-group" style="margin-top: 30px;">
-                        <h4>Ảnh nền màn hình khoá tự cập nhật</h4>
+                        <h4>Auto-updating lock screen wallpaper</h4>
                         <p style="color: var(--text-muted); font-size: 0.85rem; margin-top: 6px; max-width: 480px;">
-                            Tạo ảnh kiểu màn hình khoá: thẻ tiến độ năm + lịch 5 tuần với các việc/hạn của bạn. Dùng link bên dưới trong
-                            Phím tắt (iPhone) hoặc Tasker (Android) để điện thoại tự đổi ảnh nền mỗi ngày.
+                            Creates a lock screen image: a year progress card and a 5-week calendar with your tasks and due dates. Use the link below in
+                            Shortcuts (iPhone) or Tasker (Android) so your phone updates its wallpaper daily.
                         </p>
                         <div id="wallpaper-box"></div>
                     </div>
 
                     <div class="setting-group" style="margin-top: 30px;">
-                        <h4>Đổi hình nền Desktop (Link URL hoặc Tải từ máy)</h4>
+                        <h4>Desktop background (URL or upload)</h4>
                         
                         <div class="bg-upload-row" style="display: flex; gap: 15px; margin-top: 15px; align-items: center; flex-wrap: wrap;">
                             <!-- Ô nhập Link URL -->
                             <div class="input-mac-style bg-url-group" style="flex: 1; max-width: 450px; margin-top: 0;">
-                                <input type="text" id="custom-bg-url" placeholder="Nhập địa chỉ URL hình ảnh...">
-                                <button data-on-click="applyCustomBG" class="glass-btn small">Áp dụng</button>
+                                <input type="text" id="custom-bg-url" placeholder="Enter an image URL...">
+                                <button data-on-click="applyCustomBG" class="glass-btn small">Apply</button>
                             </div>
                             
-                            <span class="bg-upload-or" style="color: var(--text-muted); font-size: 0.85rem; font-weight: 700; letter-spacing: 1px;">HOẶC</span>
+                            <span class="bg-upload-or" style="color: var(--text-muted); font-size: 0.85rem; font-weight: 700; letter-spacing: 1px;">OR</span>
                             
                             <!-- Nút Tải ảnh lên ẩn đi, dùng label để làm nút bấm -->
                             <input type="file" id="custom-bg-file" accept="image/png, image/jpeg, image/gif, image/webp" hidden>
                             <label for="custom-bg-file" class="glass-btn small" style="cursor: pointer; margin: 0; padding: 8px 20px;">
                                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right: 6px;"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
-                                Tải ảnh lên
+                                Upload image
                             </label>
 
                             <!-- Khôi phục về không có ảnh nền tuỳ chỉnh (xoá customBg, quay lại
                                  gradient/màu nền mặc định của theme) — dùng chung clearCustomBackground()
                                  từ bg-sync.js nên Dashboard/Hồ Sơ cũng tự cập nhật theo ngay. -->
-                            <button data-on-click="resetCustomBG" class="glass-btn small btn-danger-soft">Khôi phục mặc định</button>
+                            <button data-on-click="resetCustomBG" class="glass-btn small btn-danger-soft">Restore default</button>
                         </div>
                     </div>
 
                     <div class="setting-group" style="margin-top: 30px;">
-                        <h4>Đổi màu Môn học (Card)</h4>
+                        <h4>Subject card color</h4>
                         <div id="neon-color-presets" style="display: flex; gap: 10px; margin: 15px 0;"></div>
                         <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
                             <div class="input-mac-style" style="padding: 2px 6px;">
                                 <select id="subject-color-select" style="background: transparent; border: none; padding: 8px; color: var(--text-main); outline: none;">
-                                    <option value="" style="color: black;">-- Chọn môn học --</option>
+                                    <option value="" style="color: black;">-- Choose a subject --</option>
                                 </select>
                             </div>
                             <input type="color" id="custom-subject-color" value="#FF3366" class="mac-color-picker">
-                            <button data-on-click="applySubjectColor" class="glass-btn small">Áp màu tự pha</button>
-                            <button data-on-click="resetSubjectColors" class="glass-btn small btn-danger-soft">Khôi phục màu Môn</button>
+                            <button data-on-click="applySubjectColor" class="glass-btn small">Apply custom color</button>
+                            <button data-on-click="resetSubjectColors" class="glass-btn small btn-danger-soft">Reset subject colors</button>
                         </div>
                     </div>
 
                     <div class="setting-group" style="margin-top: 30px;">
-                        <h4>Đổi màu Accent hệ thống</h4>
+                        <h4>Accent color</h4>
                         <p style="color: var(--text-muted); font-size: 0.85rem; margin-top: 6px; max-width: 480px;">
-                            Mỗi tài khoản mặc định được gán 1 màu cố định (Dashboard, TKB, trang Hồ Sơ đều dùng chung). Bạn có thể tự chọn màu khác hoặc bấm Random bên dưới.
+                            Each account gets a fixed default color (used on the Dashboard, Timetable and Profile pages). You can pick another or press Random below.
                         </p>
                         <div id="accent-color-presets" style="display: flex; gap: 10px; margin: 15px 0;"></div>
                         <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
                             <input type="color" id="custom-accent-color" value="#FF3366" class="mac-color-picker">
-                            <button data-on-click="applyCustomAccentColor" class="glass-btn small">Áp màu tự pha</button>
+                            <button data-on-click="applyCustomAccentColor" class="glass-btn small">Apply custom color</button>
                             <button data-on-click="randomizeAccentColor" class="glass-btn small"><i class="fas fa-dice"></i> Random</button>
-                            <button data-on-click="resetAccentColor" class="glass-btn small btn-danger-soft">Dùng màu mặc định theo tài khoản</button>
+                            <button data-on-click="resetAccentColor" class="glass-btn small btn-danger-soft">Use the account default color</button>
                         </div>
                     </div>
 
@@ -612,30 +612,30 @@
                          dùng tự chọn, lưu vào localStorage, calendar.js đọc lại giá trị này thay vì
                          dùng số cứng. -->
                     <div class="setting-group" style="margin-top: 30px;">
-                        <h4>Thời gian báo trước — Kế Hoạch Ngày</h4>
+                        <h4>Reminder lead time: Daily Planner</h4>
                         <p style="color: var(--text-muted); font-size: 0.85rem; margin-top: 6px; max-width: 480px;">
-                            Báo thông báo trước bao lâu so với giờ bắt đầu 1 việc trong Kế Hoạch Ngày.
+                            How long before a Daily Planner task starts you get notified.
                         </p>
                         <div class="custom-select-container notif-lead-select-container" id="notif-lead-dropdown-container" data-on-click="toggleNotifLeadDropdown" style="margin-top: 12px; max-width: 260px;">
                             <div class="custom-select-display notif-lead-display">
-                                <span id="notif-lead-current-text">1 giờ trước</span>
+                                <span id="notif-lead-current-text">1 hour before</span>
                             </div>
                             <div class="select-arrow">
                                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
                             </div>
                             <ul class="custom-dropdown-list hidden-dropdown notif-lead-dropdown-list" id="notif-lead-options-list"></ul>
                             <select id="planner-notif-lead-select" style="display: none;" data-on-change="savePlannerNotifLead">
-                                <option value="5">5 phút trước</option>
-                                <option value="10">10 phút trước</option>
-                                <option value="15">15 phút trước</option>
-                                <option value="30">30 phút trước</option>
-                                <option value="60">1 giờ trước</option>
+                                <option value="5">5 minutes before</option>
+                                <option value="10">10 minutes before</option>
+                                <option value="15">15 minutes before</option>
+                                <option value="30">30 minutes before</option>
+                                <option value="60">1 hour before</option>
                             </select>
                         </div>
                     </div>
 
                     <hr style="border-color: rgba(255,255,255,0.1); margin: 40px 0 20px 0;">
-                    <button data-on-click="resetPersonalization" class="glass-btn btn-danger-soft" style="border-color: rgba(255,88,88,0.22);">Khôi phục giao diện mặc định</button>
+                    <button data-on-click="resetPersonalization" class="glass-btn btn-danger-soft" style="border-color: rgba(255,88,88,0.22);">Restore default appearance</button>
                 </div>
             </section>
         </main>
@@ -656,8 +656,8 @@
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
             </button>
             <div class="modal-header">
-                <span class="modal-subtitle">Workspace / Chi tiết môn học</span>
-                <h3 id="modal-subject-name">Tên môn học</h3>
+                <span class="modal-subtitle">Workspace / Subject details</span>
+                <h3 id="modal-subject-name">Subject name</h3>
                 <div id="modal-subject-meta" class="subject-meta-grid"></div>
             </div>
 
@@ -665,7 +665,7 @@
 
                 <div class="section" id="note-section" style="display: flex; flex-direction: column; height: 100%;">
                     <div class="section-header" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
-                        <h4 style="margin: 0;">Ghi chú & Thông báo</h4>
+                        <h4 style="margin: 0;">Notes & Notifications</h4>
 
                         <div style="display: flex; gap: 10px; align-items: center;">
 
@@ -675,16 +675,16 @@
                                     <rect class="trash-paper" x="10" y="0" width="4" height="6" rx="1" fill="currentColor" stroke="none"></rect>
                                     <path class="trash-bin" d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"></path>
                                 </svg>
-                                <span>Xóa hết</span>
+                                <span>Delete all</span>
                             </button>
 
                             <div id="notes-trash-actions" class="hidden-trash" style="display: flex; gap: 8px; align-items: center;">
                                 <button id="notes-empty-btn" class="fancy-delete-btn header-trash-btn" type="button" data-on-click="emptyTrashBin" data-arg="note">
                                     <div class="trash" aria-hidden="true"><div class="trash__lid"><div class="trash__paper"></div></div><div class="trash__bin"></div><div class="trash__check"><svg viewBox="0 0 8 6"><polyline points="1 3.4 2.71428571 5 7 1"></polyline></svg></div></div>
-                                    <span class="fancy-delete-btn__label">Dọn rác</span>
+                                    <span class="fancy-delete-btn__label">Empty trash</span>
                                 </button>
 
-                                <button class="restore-all-btn" type="button" title="Khôi phục tất cả" data-on-click="restoreAllTrashItems" data-arg="note">
+                                <button class="restore-all-btn" type="button" title="Restore all" data-on-click="restoreAllTrashItems" data-arg="note">
                                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 109-9 9.75 9.75 0 00-6.74 2.74L3 8"></path><path d="M3 3v5h5"></path></svg>
                                 </button>
                             </div>
@@ -708,15 +708,15 @@
                          ngày (vẫn thêm bình thường, chỉ là không đếm ngược hạn). -->
                     <div class="detail-meta-row">
                         <div class="priority-selector mini" id="note-priority-selector">
-                            <button type="button" class="priority-btn" data-priority="high" style="--p-color:#ff4d4f" title="Quan trọng — báo trước 1 tuần"></button>
-                            <button type="button" class="priority-btn active" data-priority="normal" style="--p-color:#ffb020" title="Bình thường — báo trước 5 ngày"></button>
-                            <button type="button" class="priority-btn" data-priority="low" style="--p-color:#8b96a5" title="Không quan trọng lắm — báo trước 3 ngày"></button>
+                            <button type="button" class="priority-btn" data-priority="high" style="--p-color:#ff4d4f" title="Important: remind 1 week before"></button>
+                            <button type="button" class="priority-btn active" data-priority="normal" style="--p-color:#ffb020" title="Normal: remind 5 days before"></button>
+                            <button type="button" class="priority-btn" data-priority="low" style="--p-color:#8b96a5" title="Low: remind 3 days before"></button>
                         </div>
-                        <input type="date" id="note-due-date" class="due-date-input" title="Hạn (không bắt buộc)">
+                        <input type="date" id="note-due-date" class="due-date-input" title="Due date (optional)">
                     </div>
                     <div class="input-mac-style" data-on-mouseenter="focusInput">
-                        <input type="text" id="new-note" placeholder="Nhập ghi chú mới..." data-on-keypress="handleEnter" data-arg="note">
-                        <button data-on-click="addDetail" data-arg="note" class="send-btn" title="Gửi (Enter)" type="button">
+                        <input type="text" id="new-note" placeholder="New note..." data-on-keypress="handleEnter" data-arg="note">
+                        <button data-on-click="addDetail" data-arg="note" class="send-btn" title="Send (Enter)" type="button">
                             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>
                         </button>
                     </div>
@@ -724,17 +724,17 @@
 
                 <div class="section" id="task-section" style="display: flex; flex-direction: column; height: 100%;">
                     <div class="section-header" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
-                        <h4 style="margin: 0;">Tiến độ công việc</h4>
+                        <h4 style="margin: 0;">Task progress</h4>
 
                         <div style="display: flex; gap: 10px; align-items: center;">
 
                             <div id="tasks-trash-actions" class="hidden-trash" style="display: flex; gap: 8px; align-items: center;">
                                 <button id="tasks-empty-btn" class="fancy-delete-btn header-trash-btn" type="button" data-on-click="emptyTrashBin" data-arg="task">
                                     <div class="trash" aria-hidden="true"><div class="trash__lid"><div class="trash__paper"></div></div><div class="trash__bin"></div><div class="trash__check"><svg viewBox="0 0 8 6"><polyline points="1 3.4 2.71428571 5 7 1"></polyline></svg></div></div>
-                                    <span class="fancy-delete-btn__label">Dọn rác</span>
+                                    <span class="fancy-delete-btn__label">Empty trash</span>
                                 </button>
 
-                                <button class="restore-all-btn" type="button" title="Khôi phục tất cả" data-on-click="restoreAllTrashItems" data-arg="task">
+                                <button class="restore-all-btn" type="button" title="Restore all" data-on-click="restoreAllTrashItems" data-arg="task">
                                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 109-9 9.75 9.75 0 00-6.74 2.74L3 8"></path><path d="M3 3v5h5"></path></svg>
                                 </button>
                             </div>
@@ -748,11 +748,11 @@
 
                     <div class="scrollable">
                         <div class="task-category">
-                            <h5>Sắp tới</h5>
+                            <h5>Upcoming</h5>
                             <ul id="tasks-upcoming" class="glass-list"></ul>
                         </div>
                         <div class="task-category" style="margin-top: 15px;">
-                            <h5>Đã hoàn thành</h5>
+                            <h5>Completed</h5>
                             <ul id="tasks-done" class="glass-list done-list"></ul>
                         </div>
 
@@ -764,15 +764,15 @@
                     <!-- MỨC ĐỘ QUAN TRỌNG + HẠN (không bắt buộc) — xem giải thích ở phần Ghi chú ở trên -->
                     <div class="detail-meta-row">
                         <div class="priority-selector mini" id="task-priority-selector">
-                            <button type="button" class="priority-btn" data-priority="high" style="--p-color:#ff4d4f" title="Quan trọng — báo trước 1 tuần"></button>
-                            <button type="button" class="priority-btn active" data-priority="normal" style="--p-color:#ffb020" title="Bình thường — báo trước 5 ngày"></button>
-                            <button type="button" class="priority-btn" data-priority="low" style="--p-color:#8b96a5" title="Không quan trọng lắm — báo trước 3 ngày"></button>
+                            <button type="button" class="priority-btn" data-priority="high" style="--p-color:#ff4d4f" title="Important: remind 1 week before"></button>
+                            <button type="button" class="priority-btn active" data-priority="normal" style="--p-color:#ffb020" title="Normal: remind 5 days before"></button>
+                            <button type="button" class="priority-btn" data-priority="low" style="--p-color:#8b96a5" title="Low: remind 3 days before"></button>
                         </div>
-                        <input type="date" id="task-due-date" class="due-date-input" title="Hạn (không bắt buộc)">
+                        <input type="date" id="task-due-date" class="due-date-input" title="Due date (optional)">
                     </div>
                     <div class="input-mac-style" data-on-mouseenter="focusInput">
-                        <input type="text" id="new-task" placeholder="Thêm công việc mới..." data-on-keypress="handleEnter" data-arg="task">
-                        <button data-on-click="addDetail" data-arg="task" class="send-btn" title="Gửi (Enter)" type="button">
+                        <input type="text" id="new-task" placeholder="New task..." data-on-keypress="handleEnter" data-arg="task">
+                        <button data-on-click="addDetail" data-arg="task" class="send-btn" title="Send (Enter)" type="button">
                             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>
                         </button>
                     </div>
@@ -790,12 +790,12 @@
                 <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
             </div>
             <div class="dialog-content">
-                <h3 id="custom-dialog-title">Thông báo</h3>
-                <p id="custom-dialog-msg">Nội dung thông báo...</p>
+                <h3 id="custom-dialog-title">Notice</h3>
+                <p id="custom-dialog-msg">Message...</p>
             </div>
             <div class="dialog-actions">
-                <button id="custom-dialog-cancel" class="glass-btn" type="button">Hủy bỏ</button>
-                <button id="custom-dialog-ok" class="glass-btn" type="button">Đồng ý</button>
+                <button id="custom-dialog-cancel" class="glass-btn" type="button">Cancel</button>
+                <button id="custom-dialog-ok" class="glass-btn" type="button">OK</button>
             </div>
         </div>
     </div>
@@ -808,13 +808,13 @@
     <div id="capture-preview-overlay" class="custom-dialog-overlay capture-preview-overlay hidden">
         <!-- Nút X cố định theo MÀN HÌNH (không theo khung ảnh) - lớp an toàn thứ 2 để luôn thoát
              được modal này, phòng trường hợp lỡ zoom/cuộn lệch đi đâu đó vẫn còn cách bấm ra. -->
-        <button type="button" id="capture-preview-close-x" class="capture-preview-close-x hidden" data-on-click="_cancelCapturePreview" aria-label="Đóng xem trước">
+        <button type="button" id="capture-preview-close-x" class="capture-preview-close-x hidden" data-on-click="_cancelCapturePreview" aria-label="Close preview">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
         </button>
         <div class="custom-dialog-box capture-preview-box">
             <div class="dialog-content capture-preview-header">
-                <h3>Xem trước ảnh TKB</h3>
-                <p>Ưng ý thì tải về, không thì huỷ - chưa lưu gì cả.</p>
+                <h3>Image preview</h3>
+                <p>Download it if you like it, or cancel. Nothing is saved yet.</p>
                 <!-- LƯU Ý QUAN TRỌNG (đặc biệt với Safari iOS - đúng máy/trình duyệt bạn đang dùng
                      để test tính năng này): thuộc tính "download" của thẻ <a> với ảnh dạng data
                      URI (như canvas.toDataURL() xuất ra) có lịch sử hỗ trợ khá phập phù trên
@@ -824,16 +824,16 @@
                      kiểm chứng 100% hành vi mới nhất, thêm dòng hướng dẫn dự phòng LUÔN CHẮC ĂN
                      100% trên mọi trình duyệt: giữ tay lên ảnh xem trước rồi chọn lưu - đã kiểm
                      tra không có CSS nào (touch-callout/user-select) chặn thao tác này. -->
-                <p class="capture-preview-hint">Trên iPhone, nếu bấm "Tải ảnh về" mà không thấy lưu, hãy giữ tay lên ảnh bên dưới rồi chọn "Lưu vào Ảnh".</p>
+                <p class="capture-preview-hint">On iPhone, if "Download image" saves nothing, hold the image below and choose "Save to Photos".</p>
             </div>
             <div class="capture-preview-scroll">
-                <img id="capture-preview-img" alt="Ảnh xem trước" src="">
+                <img id="capture-preview-img" alt="Preview image" src="">
             </div>
             <div class="dialog-actions">
-                <button id="capture-preview-cancel" class="glass-btn" type="button">Huỷ</button>
+                <button id="capture-preview-cancel" class="glass-btn" type="button">Cancel</button>
                 <button id="capture-preview-download" class="glass-btn" type="button">
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-                    <span>Tải ảnh về</span>
+                    <span>Download image</span>
                 </button>
             </div>
         </div>

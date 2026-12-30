@@ -41,5 +41,10 @@
 ## English translation
 - [x] README, TODO, profile page
 - [x] Home page
-- [ ] Timetable page
+- [x] Timetable page: static HTML
+- [ ] Timetable page: text set by the scripts (messages, dialogs, buttons)
+- [ ] Shared text in `core/` (weekday names, priority labels, errors)
+- [ ] Push notifications and server functions (`sw.js`, `supabase/`)
+- [ ] Mobile apps (`mobile/`)
+- [ ] Build and test messages
 - [ ] Code comments
