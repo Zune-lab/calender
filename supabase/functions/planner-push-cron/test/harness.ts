@@ -11,7 +11,7 @@ const call = async (body: any = {}, jwt?: string) => (await handler(new Request(
 let fails = 0; const ok = (c: boolean, m: string) => { console.log((c ? "PASS " : "FAIL ") + m); if (!c) fails++; };
 const all: any[] = []; const take = () => { const s = sentLog.splice(0); all.push(...s); return s; };
 
-DB.push_subscriptions = [{ id: "s1", user_id: "u1", endpoint: "https://push/ok", p256dh: "a", auth: "b" }];
+DB.push_subscriptions = [{ id: "s1", user_id: "u1", endpoint: "https://fcm.googleapis.com/ok", p256dh: "a", auth: "b" }];
 DB.user_settings = [{ user_id: "u1", notif_lead_min: 15 }];
 DB.daily_plans = [
   { id: "p1", user_id: "u1", title: "Học bài", start_min: 480, plan_date: "2026-11-02", is_done: false, push_notified: false, push_alarm_notified: false, priority: "normal" },
@@ -55,7 +55,7 @@ vn(16, 41); await call(); s = take(); ok(s.filter((x) => x.tag === "evt_2026-11-
 vn(23, 50); await call(); s = take();
 ok(s.some((x) => x.tag === "evt_2026-11-03_p3" && x.body.includes("Còn 15 phút")), "23:50 báo việc 00:05 ngày mai (qua nửa đêm)");
 // subscription chết bị dọn
-DB.push_subscriptions.push({ id: "s2", user_id: "u1", endpoint: "https://push/dead", p256dh: "a", auth: "b" });
+DB.push_subscriptions.push({ id: "s2", user_id: "u1", endpoint: "https://fcm.googleapis.com/dead", p256dh: "a", auth: "b" });
 DB.daily_plans.push({ id: "p5", user_id: "u1", title: "X", start_min: 1435, plan_date: "2026-11-02", is_done: false, push_notified: false, push_alarm_notified: false, priority: "normal" });
 vn(23, 45); await call(); take();
 ok(!DB.push_subscriptions.some((x) => x.id === "s2"), "subscription 410 bị xoá khỏi DB");
@@ -64,4 +64,6 @@ let r = await call({ test: true }, "user-jwt");
 ok(r.ok === true && r.delivered === 1, "gửi thử cho đúng người gọi");
 ok((await call({ test: true }, "bad")).reason === "not_signed_in", "gửi thử không JWT hợp lệ bị từ chối");
 ok(take().every((x) => x.tag === "sgu-test"), "chỉ gửi tag sgu-test");
+DB.push_subscriptions = [{ id: "s9", user_id: "u1", endpoint: "https://evil.example/x", p256dh: "a", auth: "b" }];
+ok((await call({ test: true }, "user-jwt")).reason === "no_subscription" && take().length === 0, "không gửi tới endpoint ngoài danh sách push");
 console.log(fails ? `${fails} FAILED` : "ALL PASSED"); Deno.exit(fails ? 1 : 0);

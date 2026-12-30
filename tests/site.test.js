@@ -52,6 +52,16 @@ test('bản deploy: JS/CSS của app được minify nhưng giữ tên hàm toà
     assert.deepStrictEqual(missing, []);
 });
 
+test('bản deploy: mọi trang có CSP và script inline đều được cấp hash', () => {
+    for (const page of ['index.html', 'tkb/calendar.html', 'profile/profile.html']) {
+        const html = fs.readFileSync(path.join(site, page), 'utf8');
+        const csp = html.match(/Content-Security-Policy" content="([^"]+)"/)[1];
+        for (const [, code] of html.matchAll(/<script>([\s\S]*?)<\/script>/g)) {
+            assert.ok(csp.includes(require('node:crypto').createHash('sha256').update(code).digest('base64')), `${page}: thiếu hash`);
+        }
+    }
+});
+
 test('bản deploy: manifest, icon thông báo và url() trong CSS đều trỏ tới file có thật', () => {
     const missing = [];
     const manifest = JSON.parse(fs.readFileSync(path.join(site, 'manifest.json'), 'utf8'));

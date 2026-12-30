@@ -17,6 +17,8 @@ const SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const VAPID_PUBLIC_KEY = Deno.env.get("VAPID_PUBLIC_KEY")!;
 const VAPID_PRIVATE_KEY = Deno.env.get("VAPID_PRIVATE_KEY")!;
 // QUAN TRỌNG cho iPhone: Apple (APNs web push) từ chối VAPID subject giả. Hãy `supabase secrets set VAPID_SUBJECT=mailto:<email thật của bạn>`.
+// Có đặt CRON_SECRET thì chỉ lời gọi mang đúng header x-cron-secret mới được chạy phần nhắc (xem cron_secret_setup.sql).
+const CRON_SECRET = Deno.env.get("CRON_SECRET");
 const VAPID_SUBJECT = Deno.env.get("VAPID_SUBJECT") ?? "mailto:admin@example.com";
 
 webpush.setVapidDetails(VAPID_SUBJECT, VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY);
@@ -53,6 +55,17 @@ const addDaysStr = (dateStr: string, n: number) =>
 const dayDiff = (a: string, b: string) => Math.round((Date.parse(a + "T00:00:00Z") - Date.parse(b + "T00:00:00Z")) / 86400000);
 const hm = (m: number) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
 
+// Chỉ gửi tới máy chủ push của trình duyệt: endpoint do người dùng ghi vào DB, không để server gọi tới URL bất kỳ.
+const PUSH_HOSTS = /^(fcm\.googleapis\.com|jmt17\.google\.com|([a-z0-9-]+\.)*(push\.apple\.com|push\.services\.mozilla\.com|notify\.windows\.com))$/;
+function isPushEndpoint(endpoint: string) {
+    try {
+        const u = new URL(endpoint);
+        const ok = u.protocol === "https:" && u.port === "" && PUSH_HOSTS.test(u.hostname);
+        if (!ok) console.warn("[push] bỏ qua endpoint lạ:", u.hostname);
+        return ok;
+    } catch { return false; }
+}
+
 type Sub = { id: string; user_id: string; endpoint: string; p256dh: string; auth: string };
 type Outcome = { delivered: number; transient: boolean; errors: number[] };
 
@@ -80,7 +93,7 @@ async function loadSubs(supabase: any, userIds: string[]): Promise<Map<string, S
     if (!userIds.length) return map;
     const { data, error } = await supabase.from("push_subscriptions").select("id, user_id, endpoint, p256dh, auth").in("user_id", userIds);
     if (error) throw new Error("push_subscriptions: " + error.message);
-    for (const s of data ?? []) { const l = map.get(s.user_id) ?? []; l.push(s); map.set(s.user_id, l); }
+    for (const s of (data ?? []).filter((x: Sub) => isPushEndpoint(x.endpoint))) { const l = map.get(s.user_id) ?? []; l.push(s); map.set(s.user_id, l); }
     return map;
 }
 
@@ -325,12 +338,13 @@ Deno.serve(async (req) => {
 
     try {
         if (body?.test) return await handleTest(supabase, req);
+        if (CRON_SECRET && req.headers.get("x-cron-secret") !== CRON_SECRET) return json({ error: "unauthorized" }, 401);
 
         const { dateStr: todayStr, minutes: nowMin } = vnClock();
         const out: Record<string, unknown> = {};
         out.plans = await planReminders(supabase, todayStr, nowMin);
         // lỗi phần hoãn (vd chưa chạy migration) không được chặn các thông báo khác
-        out.snoozes = await snoozeReminders(supabase).catch((e) => { console.error("[planner-push-cron]", e); return { error: e.message }; });
+        out.snoozes = await snoozeReminders(supabase).catch((e) => { console.error("[planner-push-cron]", e); return { error: "failed" }; });
         out.ends = await endChecks(supabase, todayStr, nowMin);
         // Khung giờ ban ngày + mỗi 5 phút
         if (nowMin >= DEADLINE_FROM_MIN && nowMin < DEADLINE_TO_MIN && nowMin % 5 === 0) {
@@ -343,6 +357,6 @@ Deno.serve(async (req) => {
         return json(out);
     } catch (e) {
         console.error("[planner-push-cron]", e);
-        return json({ error: (e as Error).message }, 500);
+        return json({ error: "internal_error" }, 500); // chi tiết chỉ nằm trong log
     }
 });
