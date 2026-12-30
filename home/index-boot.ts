@@ -3,7 +3,7 @@ import { signOutAndClear, STORAGE_KEYS, lsSet, appUrl, readNotifClick, registerA
 import { dash } from './index';
 import { initDashboard } from './index-shell';
 // ===== index-boot.js ===== nhảy tab vào Workspace + đăng ký Service Worker
-// Tách ra từ index.js (giữ nguyên thứ tự nạp; xem thẻ <script> trong HTML).
+// Tách ra từ index.ts.
 
 // ==========================================
 // CẦU NỐI NHẢY TAB TỪ DASHBOARD VÀO WORKSPACE

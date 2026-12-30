@@ -4,7 +4,7 @@
 // Dùng chung cho index.html (Dashboard), tkb/calendar.html, profile/profile.html.
 // Mục đích: tránh copy-paste cùng 1 logic ra nhiều file rồi lệch nhau khi chỉ sửa 1 chỗ
 // (đã từng xảy ra với escapeHtml và parse ngày thi — có tới 4 bản khác nhau).
-// PHẢI include file này bằng <script src="...shared.js"></script> TRƯỚC index.js / calendar.js / profile.js.
+// ES module: trang nào cần hàm/hằng gì thì import từ file này.
 // =========================================================
 
 // ---------------------------------------------------------
@@ -21,8 +21,8 @@ export function escapeHtml(str: unknown) {
 }
 
 // ---------------------------------------------------------
-// RETRY CÓ BACKOFF CHO CÁC LỆNH GỌI SUPABASE — dùng chung cho index.js (Dashboard),
-// tkb/calendar-1-core.js và calendar-3-personalization.js.
+// RETRY CÓ BACKOFF CHO CÁC LỆNH GỌI SUPABASE — dùng chung cho index.ts (Dashboard),
+// tkb/calendar-1-core.ts và calendar-3-personalization.ts.
 // Lý do cần: Supabase thỉnh thoảng có những đợt hạ tầng chập chờn ngắn (vài chục giây tới vài
 // phút) khiến PostgREST timeout nội bộ và trả lỗi 500/520 cho các request GET — trình duyệt lại
 // hiển thị nhầm thành "blocked by CORS policy" (vì response lỗi không kèm header CORS), dễ khiến
@@ -153,7 +153,7 @@ export function repeatDatesBetween(fromStr: string | undefined, toStr: string | 
 
 // Mốc bắt đầu học kỳ mặc định — 1 nơi duy nhất cho cả Dashboard và TKB. TRƯỚC ĐÂY cứng 18/05/2026 nên tài khoản
 // chưa có cài đặt bị tính tuần từ tháng 5 (đã quá 20 tuần). Giờ mặc định là THỨ HAI CỦA TUẦN HIỆN TẠI; khi nhập TKB,
-// mốc thật được dò từ file Excel và lưu vào user_settings (xem calendar-1-core.js).
+// mốc thật được dò từ file Excel và lưu vào user_settings (xem calendar-1-core.ts).
 export function defaultSemesterStartDate() {
     const d = new Date();
     d.setHours(0, 0, 0, 0);
@@ -203,7 +203,7 @@ export function loadScriptOnce(url: string, globalName?: string) {
 
 // ---------------------------------------------------------
 // Tính "tuần hiện tại của kỳ học" (1-indexed) theo NGÀY đã trôi qua kể từ semesterStartDate.
-// Dùng chung để Dashboard (index.js) và TKB (calendar.js) luôn ra CÙNG 1 kết quả — trước đây
+// Dùng chung để Dashboard (index.ts) và TKB (calendar.js) luôn ra CÙNG 1 kết quả — trước đây
 // mỗi nơi làm tròn kiểu khác nhau (Math.floor theo ngày vs Math.ceil theo mili-giây) nên có
 // thể lệch 1 tuần ngay tại thời điểm nửa đêm giao giữa 2 tuần.
 // ---------------------------------------------------------
@@ -226,7 +226,7 @@ export function calcCurrentWeekNumber(now: Date, semesterStartDate: Date, maxW?:
 // ---------------------------------------------------------
 // Đọc/ghi màu tuỳ chỉnh theo môn học (localStorage 'subjectCustomColors') — gom về đây
 // vì cả 3 trang đều cần ĐỌC giá trị này (calendar.js còn cần GHI ở tab Cài Đặt).
-// Trước đây index.js và profile.js tự JSON.parse trực tiếp, lệch khỏi bản try/catch an toàn
+// Trước đây index.ts và profile.ts tự JSON.parse trực tiếp, lệch khỏi bản try/catch an toàn
 // mà calendar.js đã có.
 // ---------------------------------------------------------
 export function getSavedSubjectColors() {
@@ -241,7 +241,7 @@ export function saveSubjectColor(subjectName: string, color: string) {
 }
 
 // ---------------------------------------------------------
-// TÊN HIỂN THỊ CỦA USER — dùng chung cho index.js (pill Dashboard) và calendar.js (pill TKB).
+// TÊN HIỂN THỊ CỦA USER — dùng chung cho index.ts (pill Dashboard) và calendar.js (pill TKB).
 // Trước đây calendar.js tự viết lại y hệt logic này bằng tay (if/else nội tuyến) thay vì gọi
 // hàm chung, nên rất dễ lệch nếu chỉ sửa 1 nơi. Ưu tiên: full_name đã đặt > "Người dùng SGU"
 // (nếu bật hide_email) > email thật.
@@ -267,7 +267,7 @@ export function parseClockMinutes(str: unknown) {
     return (h > 23 || mi > 59) ? null : h * 60 + mi;
 }
 
-// Phút trong ngày -> "HH:MM" (kẹp 0..1440). Trước đây index.js (fmtClock) và Kế Hoạch (plannerFmtHM) mỗi nơi 1 bản.
+// Phút trong ngày -> "HH:MM" (kẹp 0..1440). Trước đây index.ts (fmtClock) và Kế Hoạch (plannerFmtHM) mỗi nơi 1 bản.
 export function fmtMinutesHM(min: number) {
     min = Math.max(0, Math.min(1440, Math.round(min)));
     return `${pad2(Math.floor(min / 60))}:${pad2(min % 60)}`;
@@ -561,7 +561,7 @@ export async function isPasswordLeaked(password: string) {
 export const MAX_SEMESTER_WEEKS = 20;
 
 // LƯỚI TIẾT HỌC SGU — NGUỒN DUY NHẤT (Dashboard, bảng TKB và import Excel cùng dùng).
-// Trước đây có 3 bản chép tay (index.js: phút, calendar-1: chuỗi giờ bắt đầu/kết thúc,
+// Trước đây có 3 bản chép tay (index.ts: phút, calendar-1: chuỗi giờ bắt đầu/kết thúc,
 // calendar-2: chuỗi giờ bắt đầu) — đổi lưới giờ phải nhớ sửa cả 3 nơi.
 export const SGU_PERIOD_TIMES: Record<number, string[]> = {
     1: ['07:00', '07:50'],  2: ['07:50', '08:40'],  3: ['09:00', '09:50'],  4: ['09:50', '10:40'],
@@ -577,7 +577,7 @@ export function sguPeriodStartMin(p: number) { return SGU_PERIOD_TIMES[p] ? _hmT
 export function sguPeriodEndMin(p: number) { return SGU_PERIOD_TIMES[p] ? _hmToMinutes(SGU_PERIOD_TIMES[p][1]) : undefined; }
 
 // 3 MỨC ƯU TIÊN — dùng chung Dashboard, ghi chú/công việc, Kế Hoạch Ngày (trước đây màu bị chép
-// ở index.js lẫn calendar-4). Edge Function (Deno) không import được file này nên bản của nó
+// ở index.ts lẫn calendar-4). Edge Function (Deno) không import được file này nên bản của nó
 // (supabase/functions/wallpaper/index.ts) phải sửa tay khi đổi màu ở đây.
 export const PRIORITY_LEVELS = {
     high:   { label: 'Quan trọng',           color: '#ff4d4f', leadDays: 7, order: 0 },
@@ -619,7 +619,7 @@ export function daysBetweenDateStrings(fromStr: string | null | undefined, toStr
 }
 
 // ---------------------------------------------------------
-// MÀU: HSL <-> HEX (trước đây index.js có shiftHue(), calendar-3 có hslToHex() riêng)
+// MÀU: HSL <-> HEX (trước đây index.ts có shiftHue(), calendar-3 có hslToHex() riêng)
 // ---------------------------------------------------------
 export function hslToHex(h: number, s: number, l: number) {
     s /= 100; l /= 100;
@@ -659,7 +659,7 @@ export function clearSavedSubjectColors() {
 }
 
 
-// Đăng ký Service Worker — đường dẫn gốc app tính theo vị trí của chính shared.js (nằm trong core/, nên gốc
+// Đăng ký Service Worker — đường dẫn gốc app tính theo vị trí của chính shared.ts (nằm trong core/, nên gốc
 // = thư mục cha, nơi đặt sw.js) -> dùng được ở cả trang gốc lẫn tkb/, profile/ mà không phải gõ 'sw.js' / '../sw.js' từng nơi.
 export const APP_SCRIPT = (document.currentScript as HTMLScriptElement | null);
 export const APP_ROOT_URL = (APP_SCRIPT && APP_SCRIPT.src) ? new URL('../', APP_SCRIPT.src).href : '';

@@ -4,7 +4,7 @@ import { resolveAccentForUser } from '../core/theme';
 import { dash, heroSubjectId, heroSubjectIds, setHeroSubjects, daySessions, buildBlocks, blockForSession, heroBreakChips, setHeroBreaks, paintHeroBreaks, findNearestFutureSession } from './index';
 import { applyAmbientTint } from './index-shell';
 // ===== index-hero.js ===== hero: lịch thi hôm nay, đếm ngược, vẽ hero
-// Tách ra từ index.js (giữ nguyên thứ tự nạp; xem thẻ <script> trong HTML).
+// Tách ra từ index.ts.
 
 // ==========================================
 // LỊCH THI HÔM NAY -> ƯU TIÊN HIỆN Ở HERO DASHBOARD
@@ -14,7 +14,7 @@ function findTodayExam(examsData: Exam[], now: Date) {
 
     // FIX BUG "LỊCH THI HÔM NAY KHÔNG BAO GIỜ HIỆN VỚI NGÀY DẠNG DD/MM/YY (năm 2 số)":
     // trước đây ở đây có 1 bản parseExamDate() TỰ VIẾT RIÊNG, khác bản dùng chung
-    // parseVNExamDate() ở shared.js — bản riêng này chỉ nhận diện được năm khi p[0] HOẶC p[2]
+    // parseVNExamDate() ở shared.ts — bản riêng này chỉ nhận diện được năm khi p[0] HOẶC p[2]
     // dài đúng 4 ký tự, nên với "05/09/26" (DD/MM/YY, năm 2 số) cả 2 điều kiện đều sai ->
     // luôn trả về null -> exam hôm nay không bao giờ được phát hiện, dù đúng ngày, không có lỗi
     // hay cảnh báo gì để nhận ra. Dùng lại đúng parseVNExamDate() dùng chung (đã xử lý đúng cả
@@ -221,7 +221,7 @@ export function renderHero(now: Date, _ignoredWeekIndex: unknown, examsData: Exa
         byId('hero-status').innerText = "CHƯA CÓ DỮ LIỆU";
         
         // Màu accent khi chưa nhập TKB — ưu tiên màu người dùng tự chọn ở Cài Đặt,
-        // nếu chưa có thì rơi về hash ổn định theo tài khoản (xem shared.js)
+        // nếu chưa có thì rơi về hash ổn định theo tài khoản (xem shared.ts)
         const randomColor = resolveAccentForUser(dash.userId);
         document.documentElement.style.setProperty('--accent', randomColor);
         applyAmbientTint(randomColor);
@@ -307,7 +307,7 @@ export function renderHero(now: Date, _ignoredWeekIndex: unknown, examsData: Exa
         }
 
         // Màu accent khi chưa/đã hết kỳ học — ưu tiên màu người dùng tự chọn ở Cài Đặt,
-        // nếu chưa có thì rơi về hash ổn định theo tài khoản (xem shared.js)
+        // nếu chưa có thì rơi về hash ổn định theo tài khoản (xem shared.ts)
         const randomColor = resolveAccentForUser(dash.userId);
         document.documentElement.style.setProperty('--accent', randomColor);
         applyAmbientTint(randomColor);
@@ -345,7 +345,7 @@ export function renderHero(now: Date, _ignoredWeekIndex: unknown, examsData: Exa
         nextLineEl.style.display = 'flex';
     }
 
-    const colorMap = buildSubjectColorMap(dash.subjects); // cùng bảng màu + cùng thứ tự gán với trang TKB (shared.js)
+    const colorMap = buildSubjectColorMap(dash.subjects); // cùng bảng màu + cùng thứ tự gán với trang TKB (shared.ts)
 
     const savedColors = getSavedSubjectColors();
     // GIỮ NGUYÊN THEO YÊU CẦU: màu ở đây LUÔN theo đúng môn học đang hiển thị (không bị màu

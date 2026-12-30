@@ -5,8 +5,8 @@ import { openPlannerEditor } from './calendar-5a2-planner-editor';
 import { plannerIsPastDate } from './calendar-5-planner-ui';
 import { byId, fmtLocalDate } from '../../core/shared';
 import { plannerReflowDayWithDraft, positionPlannerBlockEl, renderPlannerBlocks, loadPlannerBlocks } from './calendar-5-planner-blocks';
-// ===== calendar-5a-planner-drag-editor.js ===== kéo thả khối, tự cuộn
-// Tách ra từ calendar-5-planner-ui.js (giữ nguyên thứ tự nạp; xem thẻ <script> trong HTML).
+// ===== calendar-5a-planner-drag-editor.ts ===== kéo thả khối, tự cuộn
+// Tách ra từ calendar-5-planner-ui.ts.
 
 // ---- Tự cuộn khung khi kéo gần sát mép (trên/dưới/trái/phải) ----
 const PLANNER_EDGE_ZONE = 46;      // px tính từ mép khung, vào vùng này là bắt đầu tự cuộn

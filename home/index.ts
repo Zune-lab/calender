@@ -1,12 +1,12 @@
 // @ts-check
 import { defaultSemesterStartDate, baseSubjectLabel, isSubjectActiveInWeek, fmtMinutesHM, SGU_PERIOD_TIMES, sguPeriodStartMin, sguPeriodEndMin } from '../core/shared';
 import { fmtHeroDuration } from './index-hero';
-// SUPABASE_URL / SUPABASE_KEY nằm ở supabase-config.js (nạp trước file này trong index.html).
+// SUPABASE_URL / SUPABASE_KEY nằm ở supabase-config.ts (nạp trước file này trong index.html).
 
 // Không tạo client ngay ở đây nữa — nếu CDN Supabase load lỗi/chậm (mạng yếu, bị chặn), gọi thẳng
 // window.supabase.createClient() ở top-level sẽ ném lỗi ngay lúc parse file và làm crash toàn bộ
-// index.js, khiến loader treo mãi mãi mà không có thông báo gì (bug y hệt đã từng xảy ra và được
-// sửa ở profile.js). Giờ khởi tạo có kiểm tra bên trong initDashboard(), đồng bộ cách xử lý.
+// index.ts, khiến loader treo mãi mãi mà không có thông báo gì (bug y hệt đã từng xảy ra và được
+// sửa ở profile.ts). Giờ khởi tạo có kiểm tra bên trong initDashboard(), đồng bộ cách xử lý.
 // Trạng thái dùng chung giữa các file home/: gom vào 1 object vì module không gán lại được biến import.
 export const dash = {
     client: null as any,
@@ -29,11 +29,11 @@ export function setHeroSubjects(subs: Subject[]) {
 }
 
 // escapeHtml(), parseVNExamDate() và toàn bộ logic màu accent (ACCENT_POOL,
-// hashStringToIndex, resolveAccentForUser...) giờ nằm ở shared.js
+// hashStringToIndex, resolveAccentForUser...) giờ nằm ở shared.ts
 // (load trước file này trong index.html)
 
 // ==========================================
-// LƯỚI GIỜ TIẾT HỌC SGU — nằm ở shared.js (SGU_PERIOD_TIMES), dùng chung với bảng TKB + import Excel.
+// LƯỚI GIỜ TIẾT HỌC SGU — nằm ở shared.ts (SGU_PERIOD_TIMES), dùng chung với bảng TKB + import Excel.
 // Dùng để biết CHÍNH XÁC một lớp đang diễn ra hay chưa, thay vì chỉ so "cùng ngày"
 // ==========================================
 function parsePeriodRange(sub: Subject) {
@@ -74,19 +74,19 @@ const GRID_GAPS = computeGridGaps();
 const GRID_BREAKS = GRID_GAPS.filter(g => !g.long);      // ra chơi (nằm trong 1 khối học)
 const GRID_LONG_BREAKS = GRID_GAPS.filter(g => g.long);  // nghỉ trưa (11:30–13:00 với lưới hiện tại)
 
-const fmtClock = fmtMinutesHM; // shared.js
+const fmtClock = fmtMinutesHM; // shared.ts
 
 function baseSubjectName(sub: Subject) {
     return baseSubjectLabel(sub.name) || 'Môn Ẩn';
 }
-// (khoá gộp môn viết thường dùng baseSubjectKey() ở shared.js — cùng quy tắc với trang TKB)
+// (khoá gộp môn viết thường dùng baseSubjectKey() ở shared.ts — cùng quy tắc với trang TKB)
 
 // Các buổi học của 1 ngày cụ thể (tuần weekIndex 0-indexed, thứ day theo quy ước 2..8), đã sắp theo giờ
 export function daySessions(week: number, day: number) {
     return (dash.subjects
         .filter(sub => {
             if (sub.day !== day) return false;
-            return isSubjectActiveInWeek(sub, week); // cùng quy tắc với bảng TKB (shared.js)
+            return isSubjectActiveInWeek(sub, week); // cùng quy tắc với bảng TKB (shared.ts)
         })
         .map(sub => ({ sub, range: parsePeriodRange(sub) }))
         .filter(x => x.range) as DaySession[])
@@ -206,7 +206,7 @@ export function paintHeroBreaks(d: Date) {
 export function findNearestFutureSession(afterWeek: number, afterDay: number) {
     const candidates: any[] = [];
     dash.subjects.forEach(sub => {
-        // Cùng quy tắc isSubjectActiveInWeek() (shared.js): buổi KHÔNG có chuỗi tuần = học mọi tuần
+        // Cùng quy tắc isSubjectActiveInWeek() (shared.ts): buổi KHÔNG có chuỗi tuần = học mọi tuần
         // (trước đây bị bỏ qua hẳn nên không bao giờ được chọn làm "lớp tiếp theo").
         const hasWeeks = !!(sub.weeks && String(sub.weeks).trim());
         const lastW = hasWeeks ? sub.weeks!.length - 1 : afterWeek + 1;
@@ -228,5 +228,5 @@ export function findNearestFutureSession(afterWeek: number, afterDay: number) {
     return candidates[0];
 }
 
-// resolveDisplayName() giờ nằm ở shared.js (dùng chung với calendar.js, tránh mỗi nơi
+// resolveDisplayName() giờ nằm ở shared.ts (dùng chung với calendar.js, tránh mỗi nơi
 // tự viết lại logic full_name/hide_email/email riêng)

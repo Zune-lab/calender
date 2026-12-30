@@ -9,8 +9,8 @@ import { tkbState } from './calendar-0-state';
 export const plannerPlansRead = (/** @type {string=} */ from: any, /** @type {string=} */ to: any) => sbClient.rpc('planner_plans', from && to ? { p_from: from, p_to: to } : {});
 export const plannerPlanUpdate = (id: number | string, patch: any) => sbClient.rpc('planner_plan_update', { p_id: id, p_patch: patch });
 export const plannerPlanDelete = (id: number | string) => sbClient.rpc('planner_plan_delete', { p_id: id });
-// ===== calendar-4-planner-notify.js =====
-// Phần 4/5 của calendar.js. Nạp SAU calendar-3-personalization.js.
+// ===== calendar-4-planner-notify.ts =====
+// Phần 4/5 của calendar.js.
 // Nội dung: hằng số Kế Hoạch Ngày (PLANNER_HOUR_PX, PRIORITY_LEVELS...), đăng ký thông báo
 // đẩy (push), thông báo theo phút (checkUpcomingPlannerNotifications), thông báo theo hạn
 // (checkUpcomingDeadlineNotifications). initDayPlanner() nằm ở file kế tiếp và dùng các
@@ -26,7 +26,7 @@ document.documentElement.style.setProperty('--planner-hour-px', PLANNER_HOUR_PX 
 export const PLANNER_SNAP_MIN = 15;      // bước làm tròn khi kéo (phút)
 export const PLANNER_MIN_DURATION = 15;  // độ dài tối thiểu 1 khối việc (phút)
 export const PLANNER_COLORS = ['#6C9BFF', '#4C7DFF', '#FF7A93', '#F5528C', '#3FC1A9', '#1DA88A', '#FFAE63', '#FF8A3D', '#B18AF5', '#8C5CF2', '#5FCBEB', '#2FA9D6', '#F5CC5C', '#E8A33D', '#8FE3A8', '#E86C6C', '#C9A0FF', '#7FD3C6'];
-// Tên thứ của 1 Date: dayLabelVN() (shared.js) dùng quy ước 2..8 (8 = Chủ Nhật), Date.getDay() là 0..6.
+// Tên thứ của 1 Date: dayLabelVN() (shared.ts) dùng quy ước 2..8 (8 = Chủ Nhật), Date.getDay() là 0..6.
 export function plannerDayName(d: Date) { return dayLabelVN(d.getDay() === 0 ? 8 : d.getDay() + 1); }
 
 
@@ -126,7 +126,7 @@ window.sendTestPush = async function() {
     }
 };
 
-// MỤC 3: 3 MỨC ĐỘ QUAN TRỌNG (PRIORITY_LEVELS + getPriorityInfo) giờ nằm ở shared.js, dùng chung với Dashboard.
+// MỤC 3: 3 MỨC ĐỘ QUAN TRỌNG (PRIORITY_LEVELS + getPriorityInfo) giờ nằm ở shared.ts, dùng chung với Dashboard.
 let plannerNotifTimer: any = null;
 // TIẾNG CHUÔNG BÁO ĐÚNG GIỜ (giống báo thức/Google Calendar) — xem chi tiết ở mục "CHUÔNG BÁO
 // ĐÚNG GIỜ" phía dưới. AudioContext phải được tạo/resume trong 1 cử chỉ bấm thật của người
@@ -172,7 +172,7 @@ function plannerUrlBase64ToUint8Array(base64String: string) {
     return Uint8Array.from([...rawData].map(c => c.charCodeAt(0)));
 }
 
-const plannerRegisterServiceWorker = registerAppServiceWorker; // shared.js
+const plannerRegisterServiceWorker = registerAppServiceWorker; // shared.ts
 
 async function plannerSubscribePush() {
     if (!('serviceWorker' in navigator) || !('PushManager' in window)) return false;
@@ -552,15 +552,15 @@ export function plannerGetMonday(date: any) {
     return d;
 }
 tkbState.plannerWeekStart = plannerGetMonday(new Date());
-export const plannerFmtHM = fmtMinutesHM; // shared.js
+export const plannerFmtHM = fmtMinutesHM; // shared.ts
 export function plannerIsSameDate(a: Date, b: Date) { return fmtLocalDate(a) === fmtLocalDate(b); }
 export function plannerSnap(min: number) { return Math.round(min / PLANNER_SNAP_MIN) * PLANNER_SNAP_MIN; }
 export function plannerPxToMin(px: number) { return Math.max(0, Math.min(1440, (px / PLANNER_HOUR_PX) * 60)); }
-// plannerEscapeText() đã bị xóa (dùng đúng escapeHtml() ở shared.js thay thế) — trước đây file
+// plannerEscapeText() đã bị xóa (dùng đúng escapeHtml() ở shared.ts thay thế) — trước đây file
 // này tự viết lại 1 bản escape HTML riêng (qua trick innerText -> innerHTML) làm CÙNG một việc
 // escapeHtml() đã làm, chỉ khác cách triển khai. 2 bản riêng biệt dễ lệch nhau nếu sau này chỉ
-// sửa đúng 1 chỗ (y hệt lý do escapeHtml/parseVNExamDate/ACCENT_POOL... đã được gom về shared.js
-// trước đó). shared.js được nạp TRƯỚC mọi file calendar-*.js trong calendar.html nên escapeHtml()
+// sửa đúng 1 chỗ (y hệt lý do escapeHtml/parseVNExamDate/ACCENT_POOL... đã được gom về shared.ts
+// trước đó). shared.ts được nạp TRƯỚC mọi file calendar-*.js trong calendar.html nên escapeHtml()
 // luôn có sẵn ở đây.
 export function plannerWeekDates() {
     const arr: any[] = [];

@@ -2,8 +2,8 @@
 import { tkbState } from './calendar-0-state';
 import { byId, fmtDMY, escapeHtml, baseSubjectKey, offlineRead, getPriorityInfo, dayLabelVN, fmtLocalDate } from '../../core/shared';
 import { sbClient, currentUser } from './calendar-1-core';
-// ===== calendar-2b-subject-modal.js ===== popup môn học, ghi chú/công việc, thùng rác
-// Tách ra từ calendar-2-timetable-modal.js (giữ nguyên thứ tự nạp; xem thẻ <script> trong HTML).
+// ===== calendar-2b-subject-modal.ts ===== popup môn học, ghi chú/công việc, thùng rác
+// Tách ra từ calendar-2-timetable-modal.ts.
 
 // =========================================
 // 3. POPUP, ĐỒNG BỘ DỮ LIỆU & LOGIC THÙNG RÁC

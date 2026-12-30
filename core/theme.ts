@@ -1,8 +1,8 @@
 import { STORAGE_KEYS, lsGet } from './shared';
-// Giao diện: màu nhấn, sáng/tối, màu thanh trạng thái (tách từ shared.js, nạp NGAY SAU shared.js)
+// Giao diện: màu nhấn, sáng/tối, màu thanh trạng thái (tách từ shared.ts, nạp NGAY SAU shared.ts)
 // ---------------------------------------------------------
-// MÀU ACCENT HỆ THỐNG — dùng chung cho index.js (Dashboard), tkb/calendar.js (khi ở
-// trạng thái chưa/đã hết lịch) và profile/profile.js (avatar accent).
+// MÀU ACCENT HỆ THỐNG — dùng chung cho index.ts (Dashboard), tkb/calendar.js (khi ở
+// trạng thái chưa/đã hết lịch) và profile/profile.ts (avatar accent).
 // Trước đây MỖI file có 1 bản ACCENT_POOL + hashStringToIndex() RIÊNG (dễ lệch nếu chỉ sửa
 // 1 chỗ) -> gộp về đây làm nguồn DUY NHẤT.
 //
@@ -42,7 +42,7 @@ export function resolveAccentForUser(userId: string) {
 
 // ---------------------------------------------------------
 // THEME (SÁNG/TỐI) — đọc localStorage('theme') và bật/tắt class 'light-mode' trên <body>.
-// Trước đây index.js và profile.js mỗi nơi tự viết lại y hệt đoạn if/else này (calendar.js
+// Trước đây index.ts và profile.ts mỗi nơi tự viết lại y hệt đoạn if/else này (calendar.js
 // còn có thêm phần ghi + toggle UI riêng ở tab Cài Đặt nên vẫn giữ lại phần đó ở calendar.js,
 // chỉ dùng chung hàm này cho phần ĐỌC/ÁP DỤNG lúc khởi trang).
 // Trả về true/false (đang ở light-mode hay không) để nơi gọi tự đồng bộ UI riêng nếu cần
@@ -93,7 +93,7 @@ if (window.matchMedia) {
 // Thanh trạng thái để "default" (iOS tự tô, không phủ dải mờ): màu lấy theo <html> và theme-color, nên
 // cập nhật cả 2 theo ảnh nền để thanh liền màu với trang.
 // Hàm này chỉ lo phần màu: theme-color + màu nền <html> theo chế độ sáng/tối, rồi theo MÀU TRUNG BÌNH dải trên cùng của
-// ảnh nền tuỳ chỉnh nếu có (bg-sync.js -> measureImageStats) để lúc ảnh chưa tải / khi kéo giãn vẫn liền màu với ảnh.
+// ảnh nền tuỳ chỉnh nếu có (bg-sync.ts -> measureImageStats) để lúc ảnh chưa tải / khi kéo giãn vẫn liền màu với ảnh.
 // KHÔNG còn lớp mờ riêng đè lên thanh trạng thái (lớp đó chính là "mảng" lạ ở trên).
 // ---------------------------------------------------------
 export const STATUS_BAR_THEME_COLOR = { dark: '#08090c', light: '#e2e8f0' }; // = --bg-color của 3 trang (manifest dùng #08090c)
@@ -144,7 +144,7 @@ export function syncStatusBarArea() {
         });
     }
 }
-window.addEventListener('customBackgroundChange', syncStatusBarArea); // bg-sync.js: đổi/xoá ảnh nền
+window.addEventListener('customBackgroundChange', syncStatusBarArea); // bg-sync.ts: đổi/xoá ảnh nền
 window.addEventListener('themeChanged', syncStatusBarArea);
 // KHÔNG gọi ngay: STORAGE_KEYS (const, khai báo phía dưới file này) chưa khởi tạo lúc đoạn này chạy -> đợi hết lượt nạp script.
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', syncStatusBarArea, { once: true });

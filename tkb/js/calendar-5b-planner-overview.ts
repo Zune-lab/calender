@@ -5,13 +5,13 @@ import { currentUser, sbClient } from './calendar-1-core';
 import { plannerPlansRead, PLANNER_COLORS, plannerIsSameDate, plannerGetMonday, plannerPlanUpdate } from './calendar-4-planner-notify';
 import { updatePlannerWeekHeader, updatePlannerWeekLabel } from './calendar-5-planner-ui';
 import { loadPlannerBlocks } from './calendar-5-planner-blocks';
-// ===== calendar-5b-planner-overview.js =====
-// Nạp SAU calendar-5-planner-ui.js. Chế độ xem "Tổng quan" gọn cho Kế Hoạch Ngày:
+// ===== calendar-5b-planner-overview.ts =====
+// Chế độ xem "Tổng quan" gọn cho Kế Hoạch Ngày:
 //   - Thẻ tiến độ năm (xx% năm đã trôi qua, còn N ngày)
 //   - Lưới 5 tuần, mỗi ngày tối đa 3 chip 1 dòng (thanh màu + icon tick/vòng tròn + tên),
 //     phần dư hiện "+N". Hôm nay được khoanh tròn.
 // Dùng lại: plannerWeekStart, plannerGetMonday, fmtLocalDate, plannerIsSameDate,
-// PRIORITY_LEVELS, PLANNER_COLORS (calendar-4) và escapeHtml (shared.js).
+// PRIORITY_LEVELS, PLANNER_COLORS (calendar-4) và escapeHtml (shared.ts).
 
 const PLANNER_OVERVIEW_WEEKS = 5;      // số tuần hiển thị
 const PLANNER_OVERVIEW_MAX_CHIPS = 3;  // số chip tối đa mỗi ngày (phần dư -> "+N")

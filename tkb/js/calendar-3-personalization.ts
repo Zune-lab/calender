@@ -5,8 +5,8 @@ import { currentUser, sbClient } from './calendar-1-core';
 import { renderTimetable, animateTimetableWeek } from './calendar-2-timetable';
 import { onExcelPicked } from './calendar-1b-tabs-week';
 import { tkbState } from './calendar-0-state';
-// ===== calendar-3-personalization.js =====
-// Phần 3/5 của calendar.js. Nạp SAU calendar-2-timetable-modal.js.
+// ===== calendar-3-personalization.ts =====
+// Phần 3/5 của calendar.js.
 // Nội dung: theme/ảnh nền tuỳ chỉnh, màu accent hệ thống, màu môn học, dropdown chọn tuần,
 // dropdown thời gian báo trước, custom date picker, loadExams() (Lịch Thi).
 
@@ -16,7 +16,7 @@ window.applyCustomBG = function() {
     if (window.applyBgFromUrlInput) window.applyBgFromUrlInput('custom-bg-url');
 }
 
-// Khôi phục ảnh nền mặc định: xoá customBg qua clearCustomBackground() (dùng chung bg-sync.js
+// Khôi phục ảnh nền mặc định: xoá customBg qua clearCustomBackground() (dùng chung bg-sync.ts
 // -> Dashboard/Hồ Sơ đang mở song song cũng tự cập nhật theo qua sự kiện 'storage'/'customBackgroundChange'),
 // đồng thời dọn sạch ô nhập URL và input file để UI không còn hiển thị giá trị cũ.
 window.resetCustomBG = function() {
@@ -55,7 +55,7 @@ export function renderNeonColorButtons() { renderColorPresetButtons('neon-color-
 // khoản") gọi 3 hàm applyCustomAccentColor() / randomizeAccentColor() / resetAccentColor(), nhưng
 // cả 3 hàm này (và việc đổ preset màu vào #accent-color-presets) chưa từng được viết -> bấm vào
 // không có gì xảy ra (lỗi "not defined" âm thầm trong console). Dùng chung 1 key localStorage
-// 'customAccent' — ĐÚNG với key mà shared.js (resolveAccentForUser) đã đọc, và index.js (trang
+// 'customAccent' — ĐÚNG với key mà shared.ts (resolveAccentForUser) đã đọc, và index.ts (trang
 // Dashboard) cũng đọc lại y hệt, nên đổi ở đây sẽ đồng bộ sang cả Dashboard/Hồ sơ.
 // =========================================
 export function renderAccentColorPresets() { renderColorPresetButtons('accent-color-presets', 'applyPresetAccentColor'); }
@@ -72,7 +72,7 @@ function applyAccentColorToUI(hexColor: string) {
 }
 
 // Áp dụng 1 màu accent DO NGƯỜI DÙNG TỰ CHỌN (preset / color-picker / random) — có lưu lại vào
-// 'customAccent' (qua setSavedAccentColor() ở shared.js, nguồn duy nhất đọc/ghi key này) để lần
+// 'customAccent' (qua setSavedAccentColor() ở shared.ts, nguồn duy nhất đọc/ghi key này) để lần
 // vào sau (và các trang khác) vẫn giữ đúng màu.
 function setAccentColor(hexColor: string) {
     applyAccentColorToUI(hexColor);
@@ -94,13 +94,13 @@ window.applyCustomAccentColor = function() {
 }
 
 window.randomizeAccentColor = function() {
-    // hslToHex() nằm ở shared.js: random theo HSL để màu luôn tươi/đủ sáng (random RGB thô dễ ra màu xỉn).
+    // hslToHex() nằm ở shared.ts: random theo HSL để màu luôn tươi/đủ sáng (random RGB thô dễ ra màu xỉn).
     const h = Math.floor(Math.random() * 360);
     const hexColor = hslToHex(h, 70, 58);
     setAccentColor(hexColor);
 }
 
-// QUAY VỀ mặc định theo tài khoản (hash ổn định ở shared.js) — gỡ hẳn 'customAccent' rồi chỉ vẽ
+// QUAY VỀ mặc định theo tài khoản (hash ổn định ở shared.ts) — gỡ hẳn 'customAccent' rồi chỉ vẽ
 // lại UI, KHÔNG gọi setAccentColor() (tránh ghi lại 'customAccent' rồi phải xoá lần 2 ngay sau).
 window.resetAccentColor = function() {
     clearSavedAccentColor();
@@ -576,7 +576,7 @@ function renderExamCards(exams: Exam[]) {
     const today = new Date();
     today.setHours(0,0,0,0);
     
-    // Cùng bảng màu + cùng thứ tự gán với bảng TKB/Dashboard (shared.js) -> môn thi cùng màu với môn học.
+    // Cùng bảng màu + cùng thứ tự gán với bảng TKB/Dashboard (shared.ts) -> môn thi cùng màu với môn học.
     const subjectColorMap = buildSubjectColorMap(tkbState.allLoadedSubjects);
     const savedSubjectColors = getSavedSubjectColors();
 

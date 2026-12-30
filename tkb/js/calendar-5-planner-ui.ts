@@ -7,11 +7,11 @@ import { onPlannerTracksPointerDown } from './calendar-5a-planner-drag-editor';
 import { plannerParseHM, plannerFitEditor, plannerSyncRepeatUi, plannerSyncSeriesApply, savePlannerEditor, deletePlannerEditorBlock, closePlannerEditor, openPlannerEditor } from './calendar-5a2-planner-editor';
 import { initPlannerViewMode, plannerViewMode } from './calendar-5b-planner-overview';
 import { currentUser, sbClient } from './calendar-1-core';
-// ===== calendar-5-planner-ui.js =====
-// Phần 5 của calendar.js. Nạp SAU calendar-4-planner-notify.js (dùng chung các hằng số/hàm
+// ===== calendar-5-planner-ui.ts =====
+// Phần 5 của calendar.js. (dùng chung các hằng số/hàm
 // khai báo ở đó, ví dụ PLANNER_HOUR_PX, fmtLocalDate...).
 // Nội dung: dựng lưới tuần Kế Hoạch Ngày, tải và vẽ các khối việc.
-// Kéo-thả tạo/sửa khối và popup sửa việc nằm ở calendar-5a2-planner-editor.js.
+// Kéo-thả tạo/sửa khối và popup sửa việc nằm ở calendar-5a2-planner-editor.ts.
 
 // ---- Không cho thêm/dời việc về NGÀY ĐÃ QUA (so chuỗi YYYY-MM-DD là đủ, vì cùng định dạng) ----
 // Việc đã có ở ngày cũ vẫn sửa/tick/xóa bình thường; chỉ chặn TẠO MỚI và DỜI SANG ngày cũ khác.
@@ -53,7 +53,7 @@ export function initDayPlanner() {
             }
             alldayRow.insertAdjacentHTML('beforeend', alldayHtml);
             // Bấm vào 1 thẻ "cả ngày" bất kỳ -> tick Hoàn thành (dùng lại đúng markTaskDone()
-            // đã có ở calendar-2-timetable-modal.js), rồi tải lại dải này để thẻ biến mất ngay.
+            // đã có ở calendar-2-timetable-modal.ts), rồi tải lại dải này để thẻ biến mất ngay.
             alldayRow.addEventListener('click', async (e) => {
                 const chip = ((e.target as Element).closest('.planner-allday-chip') as HTMLButtonElement);
                 if (!chip || chip.disabled) return;
@@ -369,7 +369,7 @@ export function plannerPrefetchNeighbors() {
 }
 
 // Tuần mới hiện dần + dịch nhẹ theo hướng bấm: khối việc + thẻ "cả ngày". Lưới, đường kẻ
-// giờ vẫn đứng yên. Dùng chung weekSlideIn() (core/shared.js) -> cùng cảm giác với TKB và chế độ Tổng quan.
+// giờ vẫn đứng yên. Dùng chung weekSlideIn() (core/shared.ts) -> cùng cảm giác với TKB và chế độ Tổng quan.
 export function plannerAnimateBlocksIn(dir: number) {
     if (!dir) return;
     // Nhẹ và đồng loạt (không trễ theo cột): chỉ khối việc/thẻ "cả ngày" dịch ~14px + hiện dần, để tuần mới "hiện ra" chứ không "bay qua".

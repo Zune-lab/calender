@@ -1,5 +1,5 @@
 // @ts-check
-// ===== calendar-8-events.js ===== gắn sự kiện cho calendar.html (thay onclick="..." trong HTML).
+// ===== calendar-8-events.ts ===== gắn sự kiện cho calendar.html (thay onclick="..." trong HTML).
 // HTML khai báo data-on-<sự kiện>="tên hành động", tham số ở data-arg / data-arg2.
 import { byId } from '../../core/shared';
 import { plannerFitEditor } from './calendar-5a2-planner-editor';

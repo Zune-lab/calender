@@ -6,7 +6,7 @@ import { STORAGE_KEYS, lsGet, lsSet, lsRemove, isSafeImageSrc } from './shared';
 // không qua lớp phủ/blur riêng nữa). Preload bằng Image() trước khi gán để tránh "vênh" khung
 // hình lúc ảnh còn đang tải qua mạng (nhất là dán link URL).
 //
-// CÁCH DÙNG: nạp file này SAU shared.js, TRƯỚC script riêng của từng trang. Mỗi trang chỉ cần:
+// CÁCH DÙNG: mỗi trang import '../core' (đã gồm file này). Mỗi trang chỉ cần:
 //   1. Gọi syncCustomBackground() một lần lúc khởi động để load lại ảnh đã lưu (nếu có). Hàm này
 //      trả về 1 Promise (cũng lưu vào window._customBgReadyPromise) để nơi nào cần đợi ảnh xong
 //      mới tắt màn hình loading (vd calendar.js) có thể tự await.
@@ -315,7 +315,7 @@ import { STORAGE_KEYS, lsGet, lsSet, lsRemove, isSafeImageSrc } from './shared';
     });
 
     // ==========================================
-    // CHUYỂN TRANG CÓ LOADER — trước đây bị copy-paste giống hệt nhau ở cả index.js VÀ
+    // CHUYỂN TRANG CÓ LOADER — trước đây bị copy-paste giống hệt nhau ở cả index.ts VÀ
     // calendar.js. Gộp về đây (file đã được nạp sẵn ở cả 3 trang) để sửa 1 chỗ là đủ.
     // ==========================================
     // Quay lại trang bằng nút Back (bfcache) — trang được khôi phục NGUYÊN TRẠNG kể cả loader đang

@@ -5,16 +5,16 @@ import { applyTheme } from '../core/theme';
 import { dash } from './index';
 import { currentWeekIndex, renderHero, refreshActiveWidget } from './index-hero';
 // ===== index-shell.js ===== theme, nền, hồ sơ, khởi tạo Dashboard
-// Tách ra từ index.js (giữ nguyên thứ tự nạp; xem thẻ <script> trong HTML).
+// Tách ra từ index.ts.
 
 // ==========================================
-// ÁP DỤNG THEME ĐÃ LƯU (đọc/áp dụng dùng chung qua applyTheme() ở shared.js; chỉnh theme
+// ÁP DỤNG THEME ĐÃ LƯU (đọc/áp dụng dùng chung qua applyTheme() ở shared.ts; chỉnh theme
 // chỉ còn 1 nơi duy nhất — tab Cài Đặt ở TKB — Dashboard chỉ đọc lại để hiển thị đúng)
 // ==========================================
 applyTheme();
 
 // ==========================================
-// ẢNH NỀN TUỲ CHỈNH — giờ dùng chung qua bg-sync.js (đồng bộ với TKB + Hồ Sơ, sửa 1 chỗ ở
+// ẢNH NỀN TUỲ CHỈNH — giờ dùng chung qua bg-sync.ts (đồng bộ với TKB + Hồ Sơ, sửa 1 chỗ ở
 // đó là cả 3 trang đổi theo, không còn 3 bản copy-paste khác nhau nữa).
 // ==========================================
 if (typeof window.syncCustomBackground === 'function') window.syncCustomBackground();
@@ -28,7 +28,7 @@ function applyCustomBgState(active: boolean, isLightBg: boolean) {
     if (scrim) scrim.classList.toggle('active', !!active);
     // FIX "CHỮ KHÓ ĐỌC TRÊN ẢNH NỀN TUỲ CHỈNH": trước đây chữ trên thẻ TKB chỉ đổi theo
     // light/dark mode, không quan tâm ẢNH NỀN thực tế sáng hay tối -> chữ trắng chìm vào ảnh
-    // trắng, hoặc chữ đen chìm vào ảnh tối. Giờ bg-sync.js tự ĐO độ sáng trung bình của ảnh
+    // trắng, hoặc chữ đen chìm vào ảnh tối. Giờ bg-sync.ts tự ĐO độ sáng trung bình của ảnh
     // (event.detail.isLightBg) và ở đây chỉ cần bật đúng class màu chữ tương ứng — không phụ
     // thuộc đang bật light hay dark mode nữa. Xem rule ở index.css (body.has-custom-bg /
     // body.has-custom-bg.bg-photo-light).
@@ -43,7 +43,7 @@ window.addEventListener('customBackgroundChange', (e) => applyCustomBgState((e a
 export function applyAmbientTint(hexColor: string) {
     if (window.hasCustomBackground()) {
         // Người dùng đã đặt ảnh nền tuỳ chỉnh (ở Cài Đặt TKB/Hồ Sơ) -> ẩn blob, bật lớp kính mờ.
-        // Hero có thể được render lại (đổi accent) TRƯỚC KHI bg-sync.js đo xong độ sáng ảnh lần
+        // Hero có thể được render lại (đổi accent) TRƯỚC KHI bg-sync.ts đo xong độ sáng ảnh lần
         // đầu — dùng cache đã đo được gần nhất (mặc định false = coi ảnh tối) thay vì bỏ trống.
         applyCustomBgState(true, window.isCustomBackgroundLight());
         return;
@@ -114,7 +114,7 @@ function renderProfilePill(user: any, meta: any) {
     };
 }
 
-// navigateWithFade() giờ nằm ở bg-sync.js (dùng chung với calendar.js, tránh lặp code)
+// navigateWithFade() giờ nằm ở bg-sync.ts (dùng chung với calendar.js, tránh lặp code)
 
 // Các thông báo lỗi nằm TRONG #main-dashboard-ui (opacity:0 + pointer-events:none lúc khởi động) —
 // nếu không bật lại thì người dùng chỉ thấy màn hình trống trơn dù đã có chữ báo lỗi.
@@ -146,7 +146,7 @@ export async function initDashboard() {
     if (loader) loader.classList.remove('hidden');
 
     // Kiểm tra thư viện Supabase (CDN) đã load thành công chưa TRƯỚC khi tạo client — tránh
-    // crash im lặng nếu mạng lỗi/CDN bị chặn (đồng bộ với cách profile.js đang xử lý).
+    // crash im lặng nếu mạng lỗi/CDN bị chặn (đồng bộ với cách profile.ts đang xử lý).
     if (typeof window.supabase === 'undefined' || !window.supabase.createClient) {
         showDashError("LỖI TẢI THƯ VIỆN", "Không tải được thư viện Supabase (vendor/supabase.js). Hãy tải lại trang; nếu vẫn lỗi, xoá cache của trang rồi mở lại khi có mạng.");
         return;
@@ -154,7 +154,7 @@ export async function initDashboard() {
     try {
         dash.client = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
     } catch (e: any) {
-        // supabase-config.js lỗi/thiếu biến -> trước đây ném lỗi ở ngoài try/catch làm loader kẹt mãi.
+        // supabase-config.ts lỗi/thiếu biến -> trước đây ném lỗi ở ngoài try/catch làm loader kẹt mãi.
         showDashError("LỖI CẤU HÌNH", "Không khởi tạo được Supabase: " + (e && e.message ? e.message : e));
         console.error('[Dashboard] createClient lỗi:', e);
         return;
@@ -165,13 +165,13 @@ export async function initDashboard() {
     // toàn không có try/catch, nên nếu 1 trong các lời gọi mạng đó bị reject (mất mạng giữa chừng,
     // Supabase timeout, RLS chặn...) thì lỗi rơi vào unhandled rejection: loader đứng hình mãi mãi,
     // không có bất kỳ thông báo nào cho người dùng biết chuyện gì đang xảy ra. Thêm watchdog (10s)
-    // + bọc try/catch quanh toàn bộ phần còn lại, đồng bộ đúng tinh thần đã áp dụng ở profile.js.
+    // + bọc try/catch quanh toàn bộ phần còn lại, đồng bộ đúng tinh thần đã áp dụng ở profile.ts.
     const dashWatchdog = setTimeout(() => {
         showDashError("TẢI QUÁ LÂU", "Kiểm tra kết nối mạng hoặc mở Console (F12) để xem lỗi chi tiết, rồi tải lại trang.");
     }, 10000);
 
     try {
-        // getSessionOrOffline (shared.js): offline / không làm mới được token -> dùng user đã nhớ để vẫn xem được dữ liệu đã lưu
+        // getSessionOrOffline (shared.ts): offline / không làm mới được token -> dùng user đã nhớ để vẫn xem được dữ liệu đã lưu
         const { session } = await getSessionOrOffline(dash.client);
         if (!session) { clearTimeout(dashWatchdog); return window.location.href = appUrl('calendar'); }
 

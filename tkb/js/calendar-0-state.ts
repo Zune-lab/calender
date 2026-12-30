@@ -1,11 +1,11 @@
 // @ts-check
 import { defaultSemesterStartDate } from '../../core/shared';
-// ===== calendar-0-state.js ===== trạng thái mà nhiều file tkb/ cùng gán lại.
+// ===== calendar-0-state.ts ===== trạng thái mà nhiều file tkb/ cùng gán lại.
 // Gom vào 1 object vì sau khi chuyển ES module sẽ không gán lại được biến import.
 export const tkbState = {
     currentSubjectId: null as any,
     allLoadedSubjects: [] as any[],
-    semesterStartDate: defaultSemesterStartDate(), // local midnight (shared.js)
+    semesterStartDate: defaultSemesterStartDate(), // local midnight (shared.ts)
     _stickyBarResizeObserver: null as any,         // huỷ bản cũ mỗi lần render lại bảng TKB (tránh rò rỉ)
 
     // Kế hoạch ngày

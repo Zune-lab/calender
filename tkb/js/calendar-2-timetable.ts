@@ -2,10 +2,10 @@
 import { weekSlideIn, MAX_SEMESTER_WEEKS, byId, SGU_PERIOD_COUNT, isSubjectActiveInWeek, fmtDM, dayLabelVN, buildSubjectColorMap, getSavedSubjectColors, sguPeriodStartText, baseSubjectKey, escapeHtml, baseSubjectLabel, sguPeriodStartMin, sguPeriodEndMin } from '../../core/shared';
 import { tkbState } from './calendar-0-state';
 import { initWeekSelector } from './calendar-1b-tabs-week';
-// ===== calendar-2-timetable.js (vẽ bảng TKB) — phần popup môn học nằm ở calendar-2b-subject-modal.js =====
-// Phần 2 của calendar.js. Nạp SAU calendar-1b-tabs-week.js.
+// ===== calendar-2-timetable.ts (vẽ bảng TKB) — phần popup môn học nằm ở calendar-2b-subject-modal.ts =====
+// Phần 2 của calendar.js.
 // Nội dung: tô màu tự động thanh sticky và renderTimetable().
-// Popup môn học, ghi chú/công việc, thùng rác, priority picker nằm ở calendar-2b-subject-modal.js.
+// Popup môn học, ghi chú/công việc, thùng rác, priority picker nằm ở calendar-2b-subject-modal.ts.
 
 function hexToRgba(hex: string, alpha: number) {
     // alpha 0.1: 0.32 vẫn còn rõ quá theo phản hồi thực tế -> hạ tiếp xuống rất nhẹ, chỉ đủ
@@ -228,7 +228,7 @@ export function renderTimetable() {
 
     const renderedCards = new Set();
     safeSubjects.forEach(sub => {
-        // Cùng quy tắc với Dashboard (shared.js). Trước đây chuỗi tuần NGẮN hơn tuần đang xem bị coi là
+        // Cùng quy tắc với Dashboard (shared.ts). Trước đây chuỗi tuần NGẮN hơn tuần đang xem bị coi là
         // "vẫn học" nên môn đã kết thúc từ lâu vẫn hiện ở mọi tuần sau.
         if (!isSubjectActiveInWeek(sub, weekIndex)) { return; }
         if (!(sub.day >= 2 && sub.day <= 8)) { return; } // dữ liệu thứ lạ -> bỏ qua thay vì làm sập cả bảng
@@ -283,7 +283,7 @@ export function renderTimetable() {
     }
     tableHtml += `</tr></thead><tbody>`;
 
-    // Bảng màu + thứ tự gán màu nằm ở shared.js (cùng Dashboard + Lịch Thi): màu môn không còn đổi theo tuần đang xem.
+    // Bảng màu + thứ tự gán màu nằm ở shared.ts (cùng Dashboard + Lịch Thi): màu môn không còn đổi theo tuần đang xem.
     const subjectColorMap = buildSubjectColorMap(safeSubjects);
     const savedSubjectColors = getSavedSubjectColors();
 
@@ -410,7 +410,7 @@ export function renderTimetable() {
             // Excel — do người dùng tự đưa vào, không đáng tin) nhưng trước đây bị nối thẳng vào
             // innerHTML mà KHÔNG escapeHtml() như mọi chỗ khác trong file này. Nếu tên môn học chứa
             // ký tự đặc biệt kiểu `"><img src=x onerror=...>` sẽ thực thi script ngay khi mở tab Cài
-            // Đặt. escapeHtml() đã có sẵn ở shared.js, dùng lại cho cả value và text hiển thị.
+            // Đặt. escapeHtml() đã có sẵn ở shared.ts, dùng lại cho cả value và text hiển thị.
             optionsHtml += `<option value="${escapeHtml(sub)}" style="color:#000;">${escapeHtml(displayName)}</option>`;
         });
         selectEl.innerHTML = optionsHtml; // gán 1 lần (trước đây += trong vòng lặp -> parse lại cả danh sách mỗi môn)

@@ -6,7 +6,7 @@ import { plannerWeekKey, _plannerWeekCache, plannerEmptyWeekMaps, plannerDatesOf
 import { plannerWeekDates, plannerIsSameDate, PLANNER_HOUR_PX, plannerFmtHM, plannerPlanUpdate } from './calendar-4-planner-notify';
 import { fmtLocalDate, getPriorityInfo, escapeHtml } from '../../core/shared';
 import { plannerArmedId, onPlannerBlockPointerDown } from './calendar-5a-planner-drag-editor';
-// ===== calendar-5-planner-blocks.js: tải dữ liệu tuần và vẽ khối việc (tách từ calendar-5-planner-ui.js) =====
+// ===== calendar-5-planner-blocks.ts: tải dữ liệu tuần và vẽ khối việc (tách từ calendar-5-planner-ui.ts) =====
 let _plannerLoadSeq = 0;
 export async function loadPlannerBlocks() {
     if (!currentUser) return;
@@ -15,7 +15,7 @@ export async function loadPlannerBlocks() {
     if (!tracksWrap) return;
     closePlannerEditor();
 
-    // Chế độ "Tổng quan" (calendar-5b-planner-overview.js) tự tải lưới 5 tuần của nó.
+    // Chế độ "Tổng quan" (calendar-5b-planner-overview.ts) tự tải lưới 5 tuần của nó.
     if (typeof plannerViewMode !== 'undefined' && plannerViewMode === 'overview') {
         loadPlannerOverview();
         return;

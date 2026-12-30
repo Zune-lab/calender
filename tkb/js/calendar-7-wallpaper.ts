@@ -184,6 +184,6 @@ async function wallpaperInit() {
     wallpaperRender();
 }
 
-// Gọi lại mỗi khi có người dùng MỚI đăng nhập (handleSession ở calendar-1-core.js) — trước đây chỉ chạy 1 lần lúc
+// Gọi lại mỗi khi có người dùng MỚI đăng nhập (handleSession ở calendar-1-core.ts) — trước đây chỉ chạy 1 lần lúc
 // mở trang: đăng nhập sau 10s thì hộp ảnh nền không bao giờ khởi tạo, đổi tài khoản thì hiện nhầm link của tài khoản cũ.
 window.onUserSessionStart = (window.onUserSessionStart || []).concat(wallpaperInit);

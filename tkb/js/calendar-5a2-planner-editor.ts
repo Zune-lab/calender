@@ -5,8 +5,8 @@ import { byId, fmtLocalDate, parseLocalDateStr, formatRepeatRule, repeatDatesBet
 import { plannerIsPastDate, plannerShowWeekOf, plannerScrollToMinute } from './calendar-5-planner-ui';
 import { plannerFmtHM, checkUpcomingPlannerNotifications, plannerGetMonday, PLANNER_MIN_DURATION, plannerPlanUpdate, plannerClearNotifiedFor, plannerPlanDelete } from './calendar-4-planner-notify';
 import { loadPlannerBlocks, renderPlannerBlocks } from './calendar-5-planner-blocks';
-// ===== calendar-5a2-planner-editor.js ===== hộp chỉnh sửa khối kế hoạch (mốc nhắc, lặp, lưu, xoá)
-// Tách ra từ calendar-5a-planner-drag-editor.js, nạp NGAY SAU file đó.
+// ===== calendar-5a2-planner-editor.ts ===== hộp chỉnh sửa khối kế hoạch (mốc nhắc, lặp, lưu, xoá)
+// Tách ra từ calendar-5a-planner-drag-editor.ts, nạp NGAY SAU file đó.
 
 // ---- Mốc nhắc thêm (bảng planner_extra_remind) ----
 const plannerExtraBoxes = () => ([...document.querySelectorAll('#planner-editor-extra input')] as HTMLInputElement[]);

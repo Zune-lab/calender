@@ -29,7 +29,7 @@
 - [x] `tkb/js/` (gói thành `tkb/js/main.js`)
 - [x] Thay `onclick="..."` trong HTML bằng `addEventListener` (trang lịch: `data-on-*` + `tkb/js/calendar-8-events.ts`)
 - [x] Bỏ cầu nối `Object.assign(window, ...)`, `core/bridge.d.ts` và bản build `core/core.js`
-- [ ] Cập nhật README và comment còn nói JS là script thường, dùng chung global scope
+- [x] Cập nhật README và comment còn nói JS là script thường, dùng chung global scope
 
 ## Kiểm tra bằng tay sau khi chuyển module (cần đăng nhập)
 - [ ] Đăng nhập, đăng xuất

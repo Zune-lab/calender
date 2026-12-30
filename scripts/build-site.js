@@ -82,8 +82,8 @@ for (const file of walk(out)) {
     merged.forEach((f) => fs.rmSync(path.join(out, f)));
 }
 
-// 1) Minify JS/CSS của app. Không đụng vendor/ (đã .min). Script thường (không module) nên esbuild
-//    KHÔNG đổi tên biến/hàm cấp cao nhất -> các file dùng chung global scope và onclick="..." trong HTML vẫn chạy.
+// 1) Minify JS/CSS của app. Không đụng vendor/ (đã .min). Các bundle là IIFE; HTML không gọi hàm qua onclick nữa,
+//    còn hàm dùng qua window.<tên> vẫn giữ tên vì là thuộc tính.
 let before = 0;
 let after = 0;
 for (const file of walk(out)) {

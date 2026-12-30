@@ -8,21 +8,18 @@ import { applyTheme, setThemePreference, bodyBackgroundImageUrl, resolveAccentFo
 import { applyTargetTabInstant, loadTimetable } from './calendar-1b-tabs-week';
 import { tkbState } from './calendar-0-state';
 import { plannerPrefetchCurrentWeek } from './calendar-5-planner-ui';
-// ===== calendar-1-core.js =====
+// ===== calendar-1-core.ts =====
 // Phần 1 của calendar.js (tách file để dễ bảo trì, mỗi file < 600 dòng).
 // Nội dung: biến trạng thái, custom dialog, khởi tạo trang, tương phản thanh đầu trang, xử lý phiên đăng nhập.
-// Tiếp theo là calendar-1b-tabs-week.js: menu hồ sơ, chuyển tab, chọn tuần, nhập Excel, loadTimetable().
-// LƯU Ý: các file được nạp bằng nhiều thẻ <script> KHÔNG dùng module, nên vẫn chia sẻ chung
-// 1 global scope — PHẢI giữ đúng thứ tự nạp trong calendar.html:
-// calendar-1-core -> 1b-tabs-week -> 2-timetable -> 2b-subject-modal -> 3-personalization
-// -> 4-planner-notify -> 5-planner-ui -> 5a-planner-drag-editor -> 5b-planner-overview -> 6 -> 7
+// Tiếp theo là calendar-1b-tabs-week.ts: menu hồ sơ, chuyển tab, chọn tuần, nhập Excel, loadTimetable().
+// Các file tkb/js/ là ES module, được nạp qua main.ts.
 
-// SUPABASE_URL / SUPABASE_KEY giờ nằm ở supabase-config.js (load trước file này trong
+// SUPABASE_URL / SUPABASE_KEY giờ nằm ở supabase-config.ts (load trước file này trong
 // calendar.html), không khai báo riêng ở đây nữa — sửa 1 chỗ là mọi trang đổi theo.
 // Không gọi window.supabase.createClient() ngay ở top-level nữa — nếu CDN Supabase load lỗi/chậm
 // (mạng yếu, bị chặn), việc này sẽ ném lỗi ngay lúc parse file và crash toàn bộ calendar.js trước
 // khi bất kỳ dòng nào khác kịp chạy. Dời việc khởi tạo có kiểm tra vào bên trong DOMContentLoaded
-// (đồng bộ với cách profile.js đang xử lý sự cố này).
+// (đồng bộ với cách profile.ts đang xử lý sự cố này).
 // URL thư viện nạp THEO NHU CẦU (không còn chặn trang lúc khởi động bằng ~1.2MB script ít khi dùng)
 export const XLSX_CDN_URL = new URL('vendor/xlsx.full.min.js', APP_ROOT_URL || new URL('../', location.href)).href;
 export const HTML2CANVAS_CDN_URL = new URL('vendor/html2canvas-pro.min.js', APP_ROOT_URL || new URL('../', location.href)).href;
@@ -32,8 +29,8 @@ export let currentUser: any = null;
 
  
 
-// getSavedSubjectColors() / saveSubjectColor() giờ nằm ở shared.js (dùng chung với
-// index.js và profile.js, tránh mỗi nơi tự JSON.parse localStorage riêng)
+// getSavedSubjectColors() / saveSubjectColor() giờ nằm ở shared.ts (dùng chung với
+// index.ts và profile.ts, tránh mỗi nơi tự JSON.parse localStorage riêng)
 
 
 
@@ -108,7 +105,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
-    // getSessionOrOffline (shared.js): mất mạng / token không làm mới được -> dùng user đã nhớ để vẫn xem được dữ liệu đã lưu
+    // getSessionOrOffline (shared.ts): mất mạng / token không làm mới được -> dùng user đã nhớ để vẫn xem được dữ liệu đã lưu
     getSessionOrOffline(sbClient).then(({ session }) => handleSession(session));
     sbClient.auth.onAuthStateChange((_event: string, session: AuthSession) => { handleSession(session); });
     if (navigator.onLine === false && OfflineStore.getUser()) showOfflineBadge();
@@ -183,7 +180,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     // HĐH/trình duyệt đổi theme NGAY LÚC đang mở trang, trong khi đang ở chế độ "Theo hệ thống"
-    // -> shared.js đã tự áp lại + bắn sự kiện 'themeChanged', ở đây chỉ cần đồng bộ lại UI công
+    // -> shared.ts đã tự áp lại + bắn sự kiện 'themeChanged', ở đây chỉ cần đồng bộ lại UI công
     // tắc thủ công (vẫn đang bị khoá) cho khớp với theme mới.
     window.addEventListener('themeChanged', function() {
         if (themeToggle && (themeToggle as HTMLInputElement).disabled) (themeToggle as HTMLInputElement).checked = applyTheme();
@@ -191,12 +188,12 @@ document.addEventListener('DOMContentLoaded', () => {
 
     initPlannerNotifications();
     
-    // ẢNH NỀN TUỲ CHỈNH — giờ dùng chung qua bg-sync.js (đồng bộ với Dashboard + Hồ Sơ, sửa
-    // 1 chỗ ở đó là cả 3 trang đổi theo). window._customBgReadyPromise được bg-sync.js tự set.
+    // ẢNH NỀN TUỲ CHỈNH — giờ dùng chung qua bg-sync.ts (đồng bộ với Dashboard + Hồ Sơ, sửa
+    // 1 chỗ ở đó là cả 3 trang đổi theo). window._customBgReadyPromise được bg-sync.ts tự set.
     if (window.syncCustomBackground) window.syncCustomBackground();
     else window._customBgReadyPromise = Promise.resolve();
 
-    // Đo độ sáng ảnh nền lần đầu SAU KHI bg-sync.js đã gán xong background-image cho <body>
+    // Đo độ sáng ảnh nền lần đầu SAU KHI bg-sync.ts đã gán xong background-image cho <body>
     // (nếu chờ luôn thì có thể đo phải ảnh nền mặc định cũ, chưa kịp đổi sang ảnh người dùng chọn).
     initAdaptiveHeaderContrast();
     (window._customBgReadyPromise || Promise.resolve()).then(scheduleTopbarContrastUpdate);
@@ -211,7 +208,7 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    // ẢNH NỀN TUỲ CHỈNH — input file cũng dùng chung qua bg-sync.js (xem attachBgFileInput):
+    // ẢNH NỀN TUỲ CHỈNH — input file cũng dùng chung qua bg-sync.ts (xem attachBgFileInput):
     // validate dung lượng + đọc base64 + lưu localStorage + gán vào body đều nằm ở đó.
     if (window.attachBgFileInput) window.attachBgFileInput('custom-bg-file');
 });
@@ -245,14 +242,14 @@ function scheduleTopbarContrastUpdate() {
 }
 
 function updateTopbarContrast() {
-    // bodyBackgroundImageUrl() (shared.js): lấy url() CUỐI CÙNG trong backgroundImage (có thể nhiều lớp).
+    // bodyBackgroundImageUrl() (shared.ts): lấy url() CUỐI CÙNG trong backgroundImage (có thể nhiều lớp).
     const url = bodyBackgroundImageUrl();
     if (!url) {
         document.body.classList.remove('bg-is-light');
         return;
     }
 
-    // Dùng chung bộ đo của bg-sync.js (chỉ lấy dải TRÊN CÙNG ~28% — đúng chỗ .dashboard-topbar nằm đè).
+    // Dùng chung bộ đo của bg-sync.ts (chỉ lấy dải TRÊN CÙNG ~28% — đúng chỗ .dashboard-topbar nằm đè).
     // Ảnh CORS không đọc được pixel / ảnh lỗi -> null -> giữ màu chữ mặc định.
     if (!window.measureImageStats) return;
     window.measureImageStats(url, 0.28).then((st) => {
@@ -262,14 +259,14 @@ function updateTopbarContrast() {
 
 function initAdaptiveHeaderContrast() {
     updateTopbarContrast();
-    // Theo dõi MỌI lần <body> đổi background-image (bg-sync.js gán trực tiếp qua style inline,
+    // Theo dõi MỌI lần <body> đổi background-image (bg-sync.ts gán trực tiếp qua style inline,
     // dù đổi bằng URL hay upload file) để tự đo lại độ sáng ngay khi ảnh nền thay đổi, không cần
-    // sửa gì trong bg-sync.js.
+    // sửa gì trong bg-sync.ts.
     const observer = new MutationObserver(scheduleTopbarContrastUpdate);
     observer.observe(document.body, { attributes: true, attributeFilter: ['style'] });
 }
 
-// escapeHtml() và parseVNExamDate() giờ nằm ở shared.js (load trước file này trong calendar.html)
+// escapeHtml() và parseVNExamDate() giờ nằm ở shared.ts (load trước file này trong calendar.html)
 
 function handleSession(session: AuthSession) {
     const loader = document.getElementById('global-loader');
@@ -294,8 +291,8 @@ function handleSession(session: AuthSession) {
         // --accent theo tài khoản hay theo màu tự chọn — luôn dùng đúng 1 màu mặc định cứng khai
         // báo trong CSS, nên nút "Áp màu tự pha" / "Random" ở Cài Đặt dù có hoạt động cũng không
         // thấy đổi gì trên giao diện thật. Set ngay khi đăng nhập xong, đồng bộ đúng logic ưu tiên
-        // với trang Dashboard (index.js): ưu tiên màu tự chọn ở Cài Đặt (customAccent), rơi về
-        // màu hash ổn định theo tài khoản nếu chưa từng tự chọn (xem resolveAccentForUser ở shared.js).
+        // với trang Dashboard (index.ts): ưu tiên màu tự chọn ở Cài Đặt (customAccent), rơi về
+        // màu hash ổn định theo tài khoản nếu chưa từng tự chọn (xem resolveAccentForUser ở shared.ts).
         if (typeof resolveAccentForUser === 'function') {
             document.documentElement.style.setProperty('--accent', resolveAccentForUser(currentUser.id));
         }
@@ -443,7 +440,7 @@ window.handleAuth = async function(e) {
     // ĐĂNG KÝ NHƯNG CHƯA CÓ SESSION: dự án đang bật "Confirm email" ở Supabase Auth ->
     // signUp() trả về THÀNH CÔNG (không có result.error) nhưng result.data.session vẫn là null,
     // vì tài khoản còn phải chờ người dùng bấm link xác nhận trong email mới thật sự đăng nhập
-    // được. Trước đây cứ thấy "không lỗi" là redirect thẳng sang index.html -> index.js kiểm
+    // được. Trước đây cứ thấy "không lỗi" là redirect thẳng sang index.html -> index.ts kiểm
     // tra session thấy null lại bắn NGƯỢC về calendar.html ngay lập tức, vòng vo vô nghĩa và dễ
     // gây hiểu lầm là lỗi. Giờ tách riêng case này: báo rõ cần kiểm tra email, rồi tự chuyển về
     // tab Đăng Nhập để họ quay lại đăng nhập sau khi đã xác nhận, KHÔNG redirect đi đâu cả.

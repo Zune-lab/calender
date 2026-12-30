@@ -17,9 +17,9 @@ Original repository: https://github.com/Zune-lab/calender
 
 ```
 index.html, sw.js, manifest.json   # phải nằm ở gốc: URL trang chủ + phạm vi (scope) của service worker
-core/      # dùng chung mọi trang: shared.ts, theme.ts, bg-sync.ts, supabase-config.js, fonts.css, loader.css (loader dùng chung), globals.d.ts (kiểu, chỉ để typecheck)
+core/      # dùng chung mọi trang: shared.ts, theme.ts, bg-sync.ts, supabase-config.ts, fonts.css, loader.css (loader dùng chung), globals.d.ts (kiểu, chỉ để typecheck)
 assets/    # icon ứng dụng (192/512/maskable)
-home/      # trang Dashboard: index.css + index*.js (chia theo mảng: schedule, shell, hero, boot)
+home/      # trang Dashboard: index.css + main.ts, index*.ts (chia theo mảng: dữ liệu, shell, hero, boot)
 tkb/       # trang Thời khóa biểu: calendar.html, js/, css/, assets/ (ảnh công tắc), 404-error-face.html
 profile/   # trang Hồ sơ
 vendor/    # thư viện + font tự host
@@ -31,15 +31,17 @@ supabase/  # SQL + Edge Functions;   mobile/  # bản Android / iOS
 
 Chạy thử trên máy: `npm run dev` rồi mở http://localhost:8000 (có file `.ts` nên không mở thẳng từ mã nguồn được; sửa code xong chạy lại lệnh).
 
-Các file JS của mỗi trang là **script thường (không phải module)** dùng chung 1 global scope, nên **thứ tự thẻ `<script>`
-trong HTML là thứ tự nạp** và phải giữ nguyên (tên có hậu tố `1`, `1b`, `2`, `2b`... đã xếp theo đúng thứ tự đó).
-Khi tách thêm file: cắt tại ranh giới giữa các khối cấp cao nhất, thêm vào HTML đúng vị trí, rồi thêm vào `config/tsconfig*.json`.
-Chỉ cần không có code chạy ngay lúc nạp tham chiếu tới hàm/biến khai báo ở file nạp sau (hàm khai báo chỉ được hoist trong cùng 1 file).
+Mã nguồn là **ES module** (`.ts`, dùng `import` / `export`). Mỗi trang có 1 điểm vào (`home/main.ts`, `tkb/js/main.ts`, `profile/profile.ts`), `npm run build` dùng esbuild gói điểm vào đó kèm những gì nó import thành 1 script.
+
+- Cần hàm/hằng của file khác thì `import`; không còn dùng chung global scope.
+- Biến import không gán lại được: trạng thái nhiều file cùng sửa nằm trong object (`dash` ở `home/index.ts`, `tkbState` ở `tkb/js/calendar-0-state.ts`).
+- Không viết `onclick="..."` trong HTML. Trang lịch khai báo `data-on-<sự kiện>` rồi thêm hành động vào `tkb/js/calendar-8-events.ts`; trang chủ và hồ sơ gắn bằng `addEventListener`.
+- Thêm file mới: import nó (trực tiếp hoặc qua `main.ts`) và thêm vào `config/tsconfig*.json`.
 
 ## Offline & thư viện tự host
 
 - Font Inter, Font Awesome, Supabase (bản rút gọn), xlsx, html2canvas nằm trong `vendor/` + `core/fonts.css` (không còn phụ thuộc CDN); service worker precache các file cần lúc mở app (xlsx, html2canvas chỉ tải khi dùng).
-- Xem lại TKB / Lịch thi / Ghi chú / Kế hoạch khi mất mạng: mỗi truy vấn đọc thành công được lưu bản sao (`OfflineStore` trong `shared.js`, theo tài khoản); mất mạng thì dùng bản đã lưu và hiện nhãn "Đang offline" (chỉ đọc). Đăng xuất xoá bản sao.
+- Xem lại TKB / Lịch thi / Ghi chú / Kế hoạch khi mất mạng: mỗi truy vấn đọc thành công được lưu bản sao (`OfflineStore` trong `shared.ts`, theo tài khoản); mất mạng thì dùng bản đã lưu và hiện nhãn "Đang offline" (chỉ đọc). Đăng xuất xoá bản sao.
 - Cần mở app ít nhất 1 lần có mạng (và đã đăng nhập) để có dữ liệu offline. Service worker không chạy trên `localhost` (xem `IS_LOCAL_DEV`) nên test offline trên bản deploy HTTPS.
 - Nâng phiên bản thư viện: tải lại file vào `vendor/` (riêng Supabase xem mục dưới). Danh sách precache và số version cache của `sw.js` do `npm run build` tự sinh, không cần sửa tay.
 

@@ -7,8 +7,8 @@ import { plannerGetMonday } from './calendar-4-planner-notify';
 import { loadPlannerBlocks } from './calendar-5-planner-blocks';
 import { openModal } from './calendar-2b-subject-modal';
 import { renderTimetable } from './calendar-2-timetable';
-// ===== calendar-1b-tabs-week.js ===== menu hồ sơ, chuyển tab, chọn tuần, nhập Excel, tải TKB
-// Tách ra từ calendar-1-core.js (giữ nguyên thứ tự nạp; xem thẻ <script> trong HTML).
+// ===== calendar-1b-tabs-week.ts ===== menu hồ sơ, chuyển tab, chọn tuần, nhập Excel, tải TKB
+// Tách ra từ calendar-1-core.ts.
 
 // =========================================
 // 1.2. LOGIC CHO DROPDOWN MENU KÍNH MỜ
@@ -122,7 +122,7 @@ export function applyTargetTabInstant() {
     applyTabState(target);
 }
 
-// navigateWithFade() giờ nằm ở bg-sync.js (dùng chung với index.js, tránh lặp code)
+// navigateWithFade() giờ nằm ở bg-sync.ts (dùng chung với index.ts, tránh lặp code)
 
 // =========================================
 // 1.6b. VÀO PROFILE TỪ TKB — nhớ điểm quay về
@@ -155,7 +155,7 @@ export function initWeekSelector(maxW = MAX_SEMESTER_WEEKS) {
     selector.innerHTML = '';
     if(customList) customList.innerHTML = '';
 
-    // Dùng hàm calcCurrentWeekNumber() ở shared.js — CHUNG công thức với index.js (Dashboard),
+    // Dùng hàm calcCurrentWeekNumber() ở shared.ts — CHUNG công thức với index.ts (Dashboard),
     // thay vì Math.ceil trực tiếp trên mili-giây (diffTime) như trước, vốn có thể lệch 1 tuần
     // với cách tính Math.floor theo ngày ở nơi khác, đúng vào lúc nửa đêm giao giữa 2 tuần.
     const now = new Date();
@@ -240,7 +240,7 @@ onExcelPicked('excel-file', 'Vui lòng đăng nhập trước khi tải lên TKB
     // theo mốc tháng 5 cũ -> lịch trống trơn dù đã import đúng file. Giờ quét toàn bộ cột
     // "Thời gian học" để tìm ngày sớm nhất, lùi về đúng thứ Hai của tuần đó làm mốc "Tuần 1" mới,
     // rồi lưu lại vào Supabase để các lần đăng nhập sau vẫn giữ đúng mốc này.
-    // parseVNExamDate() (shared.js): cùng 1 bộ phân tích ngày cho TKB + Lịch thi, có kiểm tra ngày
+    // parseVNExamDate() (shared.ts): cùng 1 bộ phân tích ngày cho TKB + Lịch thi, có kiểm tra ngày
     // thật (trước đây ở đây có 2 bản parse riêng không validate: "31/02" hay chuỗi rác -> Invalid Date).
     let earliestDate: any = null;
     for (let i = 0; i < jsonArray.length; i++) {

@@ -3,7 +3,7 @@ import '../core'; // phải đứng đầu: chạy phần khởi tạo của cor
 import { SUPABASE_URL, SUPABASE_KEY } from '../core/supabase-config';
 import { signOutAndClear, STORAGE_KEYS, lsGet, lsSet, lsRemove, appUrl, isSafeImageSrc, registerAppServiceWorker, byId } from '../core/shared';
 import { resolveAccentForUser, applyTheme, bodyBackgroundImageUrl } from '../core/theme';
-// SUPABASE_URL / SUPABASE_KEY giờ nằm ở supabase-config.js (import từ core/), không khai báo riêng ở đây nữa — sửa 1 chỗ là mọi trang đổi theo.
+// SUPABASE_URL / SUPABASE_KEY giờ nằm ở supabase-config.ts (import từ core/), không khai báo riêng ở đây nữa — sửa 1 chỗ là mọi trang đổi theo.
 
 let base64Image: string | null = null;
 
@@ -30,7 +30,7 @@ window.goBackFromProfile = function() {
 //    Ở light-mode: tự giảm sáng/giảm chói vì màu gốc được thiết kế cho nền tối.
 // ==========================================
 // ACCENT_POOL, hashStringToIndex(), getSavedAccentColor(), resolveAccentForUser()...
-// giờ nằm ở shared.js (import ở đầu file)
+// giờ nằm ở shared.ts (import ở đầu file)
 let currentAccentBase: string | null = null;
 
 function applyAccentColor(hex: string) {
@@ -59,21 +59,21 @@ function applyAccentColor(hex: string) {
 }
 
 function pickAccentForUser(userId: string) {
-    // resolveAccentForUser() (shared.js) = màu tự chọn ở Cài Đặt, nếu chưa có thì hash ổn định theo tài khoản.
+    // resolveAccentForUser() (shared.ts) = màu tự chọn ở Cài Đặt, nếu chưa có thì hash ổn định theo tài khoản.
     // Trước đây trang này tự lọc ACCENT_POOL theo màu môn học rồi mới hash -> cùng 1 tài khoản ra MÀU KHÁC với
-    // Dashboard/TKB dù comment ở shared.js nói 3 trang dùng chung 1 quy tắc.
+    // Dashboard/TKB dù comment ở shared.ts nói 3 trang dùng chung 1 quy tắc.
     applyAccentColor(resolveAccentForUser(userId));
 }
 
 // ==========================================
-// 1. THEME — applyTheme() giờ dùng chung ở shared.js
+// 1. THEME — applyTheme() giờ dùng chung ở shared.ts
 // ==========================================
 applyTheme();
 window.addEventListener('themeChanged', () => { if (currentAccentBase) applyAccentColor(currentAccentBase); });
 
 // ==========================================
 // ẢNH NỀN TUỲ CHỈNH — trang Hồ Sơ không còn UI tự đổi ảnh nữa (đã bỏ card riêng), chỉ CÒN
-// hiển thị lại đúng ảnh nền đã đổi từ Dashboard/TKB, qua bg-sync.js dùng chung. Lưu ý:
+// hiển thị lại đúng ảnh nền đã đổi từ Dashboard/TKB, qua bg-sync.ts dùng chung. Lưu ý:
 // applyAccentColor() ở trên đã tự kiểm tra hasCustomBackground() để KHÔNG ghi đè mất ảnh
 // (cả 2 đều dùng chung thuộc tính background-image của body).
 // ==========================================
@@ -90,7 +90,7 @@ window.addEventListener('customBackgroundChange', () => {
 
 // ==========================================
 // THANH TOPBAR LẤY ĐÚNG MÀU ẢNH NỀN — đọc chính background-image đang áp trên <body> (dù là
-// ảnh tuỳ chỉnh do bg-sync.js gán, hay gradient accent do applyAccentColor() gán), lấy màu
+// ảnh tuỳ chỉnh do bg-sync.ts gán, hay gradient accent do applyAccentColor() gán), lấy màu
 // trung bình của ảnh và dùng THẲNG màu đó làm --topbar-scrim, không pha trộn/kéo về đen-trắng
 // gì cả — thanh topbar phải đúng màu ảnh nền như yêu cầu. Phần cần đổi để dễ đọc là MÀU CHỮ
 // (--topbar-text / --topbar-muted): dựa vào độ sáng của đúng màu đó để chọn chữ trắng hay đen,
