@@ -66,7 +66,7 @@ async function plannerSyncLeadToServer() {
         if (typeof currentUser === 'undefined' || !currentUser || !sbClient) return;
         await sbClient.from('user_settings').upsert(
             { user_id: currentUser.id, notif_lead_min: getPlannerNotifLeadMin() }, { onConflict: 'user_id' });
-    } catch (e) { /* bỏ qua */ }
+    } catch (e) { /* ignore */ }
 }
 
 // Lúc mở app: số đã lưu trên server là bản đúng -> kéo về máy. Chỉ đẩy lên khi server chưa có mà máy này đã từng chọn,
@@ -78,7 +78,7 @@ async function plannerPullLeadFromServer() {
         if (error) return;
         if (data && data.notif_lead_min > 0) lsSet(STORAGE_KEYS.plannerNotifLeadMin, data.notif_lead_min);
         else if (lsGet(STORAGE_KEYS.plannerNotifLeadMin)) await plannerSyncLeadToServer();
-    } catch (e) { /* bỏ qua */ }
+    } catch (e) { /* ignore */ }
 }
 
 // iPhone chỉ cho web push khi app được "Thêm vào Màn hình chính" và mở từ icon đó (iOS 16.4+).
@@ -95,32 +95,32 @@ window.sendTestPush = async function() {
     const btn = document.getElementById('planner-push-test-btn');
     const say = (m: any) => { if (out) out.innerText = m; };
     if (plannerIsIOS() && !plannerIsStandalone()) {
-        say('Trên iPhone: bấm Chia sẻ → "Thêm vào Màn hình chính", rồi mở app TỪ ICON đó (không mở bằng Safari) và bật thông báo ở đó.');
+        say('On iPhone: tap Share → "Add to Home Screen", open the app FROM THAT ICON (not Safari) and turn notifications on there.');
         return;
     }
     if (typeof Notification === 'undefined' || Notification.permission !== 'granted' || !plannerNotifEnabled()) {
-        say('Hãy bật công tắc Thông báo ở trên trước.');
+        say('Turn on the Notifications switch above first.');
         return;
     }
     if (btn) (btn as HTMLInputElement).disabled = true;
-    say('Đang đăng ký thiết bị và gửi thử...');
+    say('Registering this device and sending a test...');
     try {
         const ok = await plannerSubscribePush(); // đảm bảo thiết bị này đã nằm trong push_subscriptions
-        if (!ok) { say('Không đăng ký được thiết bị nhận push (xem Console). Thử tắt rồi bật lại công tắc Thông báo.'); return; }
+        if (!ok) { say('Could not register this device for push (see Console). Turn the Notifications switch off and on again.'); return; }
         const { data, error } = await sbClient.functions.invoke('planner-push-cron', { body: { test: true } });
         if (error) {
-            say('Không gọi được máy chủ push: ' + (error.message || error) + '. Có thể chưa deploy function "planner-push-cron" (xem supabase/push_setup.sql).');
+            say('Could not reach the push server: ' + (error.message || error) + '. The "planner-push-cron" function may not be deployed (see supabase/push_setup.sql).');
         } else if (data && data.reason === 'no_subscription') {
-            say('Máy chủ chưa thấy thiết bị nào của bạn. Tắt rồi bật lại công tắc Thông báo.');
+            say('The server sees none of your devices. Turn the Notifications switch off and on again.');
         } else if (data && data.ok) {
-            say('Đã gửi. Nếu vài giây sau vẫn không thấy: iPhone Cài đặt → Thông báo → SGU Workspace → bật "Cho phép thông báo".');
+            say('Sent. If nothing appears in a few seconds: iPhone Settings → Notifications → SGU Workspace → turn on "Allow Notifications".');
         } else if (data && data.errors && data.errors.some((c: any) => c === 401 || c === 403)) {
-            say('Apple/Google từ chối khoá VAPID (mã ' + data.errors.join(',') + '). Kiểm tra secret VAPID_SUBJECT là email thật và cặp VAPID khớp khoá công khai trong app.');
+            say('Apple/Google rejected the VAPID key (code ' + data.errors.join(',') + '). Check that the VAPID_SUBJECT secret is a real email and the VAPID pair matches the public key in the app.');
         } else {
-            say('Gửi thất bại' + (data && data.errors ? ' (mã ' + data.errors.join(',') + ')' : '') + '. Thử tắt/bật lại công tắc Thông báo.');
+            say('Sending failed' + (data && data.errors ? ' (code ' + data.errors.join(',') + ')' : '') + '. Try turning the Notifications switch off and on again.');
         }
     } catch (e: any) {
-        say('Lỗi: ' + (e.message || e));
+        say('Error: ' + (e.message || e));
     } finally {
         if (btn) (btn as HTMLInputElement).disabled = false;
     }
@@ -162,7 +162,7 @@ async function plannerShowNotification(title: any, options: any) {
         }
     } catch (e) { /* rơi xuống nhánh dưới */ }
     try { new Notification(title, { ...options, actions: undefined }); return true; } // constructor không nhận actions
-    catch (e: any) { console.warn('[PlannerNotif] Không bắn được thông báo:', e.message); return false; }
+    catch (e: any) { console.warn('[PlannerNotif] Could not show the notification:', e.message); return false; }
 }
 
 function plannerUrlBase64ToUint8Array(base64String: string) {
@@ -187,7 +187,7 @@ async function plannerSubscribePush() {
             const have = new Uint8Array(sub.options.applicationServerKey);
             const want = plannerUrlBase64ToUint8Array(PLANNER_PUSH_VAPID_PUBLIC_KEY);
             if (have.length !== want.length || have.some((b, i) => b !== want[i])) {
-                try { await sbClient.from('push_subscriptions').delete().eq('endpoint', sub.endpoint); } catch (e) { /* bỏ qua */ }
+                try { await sbClient.from('push_subscriptions').delete().eq('endpoint', sub.endpoint); } catch (e) { /* ignore */ }
                 await sub.unsubscribe();
                 sub = null;
             }
@@ -205,11 +205,11 @@ async function plannerSubscribePush() {
             p256dh: (json.keys as Record<string, string>).p256dh,
             auth: (json.keys as Record<string, string>).auth,
         }, { onConflict: 'endpoint' });
-        if (error) { console.warn('[PlannerPush] Lỗi lưu subscription:', error.message); return false; }
+        if (error) { console.warn('[PlannerPush] Failed to save the subscription:', error.message); return false; }
         await plannerPullLeadFromServer();
         return true;
     } catch (e: any) {
-        console.warn('[PlannerPush] Không đăng ký được push:', e.message);
+        console.warn('[PlannerPush] Could not subscribe to push:', e.message);
         return false;
     }
 }
@@ -224,7 +224,7 @@ async function plannerUnsubscribePush() {
             await sbClient.from('push_subscriptions').delete().eq('endpoint', sub.endpoint);
             await sub.unsubscribe();
         }
-    } catch (e: any) { console.warn('[PlannerPush] Lỗi hủy đăng ký push:', e.message); }
+    } catch (e: any) { console.warn('[PlannerPush] Failed to unsubscribe from push:', e.message); }
 }
 
 // Tạo (hoặc resume) AudioContext dùng cho chuông báo — gọi trong cử chỉ bấm của người dùng thì mới phát được.
@@ -232,7 +232,7 @@ function ensurePlannerAudioCtx() {
     try {
         if (!plannerAlarmAudioCtx) plannerAlarmAudioCtx = new (window.AudioContext || window.webkitAudioContext)();
         else if (plannerAlarmAudioCtx.state === 'suspended') plannerAlarmAudioCtx.resume();
-    } catch (e: any) { console.warn('[PlannerAlarm] Trình duyệt không hỗ trợ Web Audio:', e.message); }
+    } catch (e: any) { console.warn('[PlannerAlarm] The browser does not support Web Audio:', e.message); }
 }
 
 // Điều kiện để được phép bắn thông báo (trước đây chép nguyên 3 lần ở 3 hàm check*)
@@ -245,11 +245,11 @@ function plannerNotifEnabled() {
 }
 
 function plannerNotifStatusText() {
-    if (typeof Notification === 'undefined') return 'Trình duyệt này không hỗ trợ thông báo.';
-    if (Notification.permission === 'denied') return 'Bạn đã chặn quyền thông báo — vào cài đặt trình duyệt để bật lại.';
-    if (plannerIsIOS() && !plannerIsStandalone()) return 'Trên iPhone: bấm Chia sẻ → "Thêm vào Màn hình chính", rồi mở app từ icon đó mới nhận được thông báo khi đã tắt app.';
-    if (Notification.permission === 'granted' && plannerNotifEnabled()) return 'Đang bật — báo Kế Hoạch trước ' + getPlannerNotifLeadMin() + ' phút, báo đúng giờ, và báo Hạn Ghi chú/Công việc theo mức ưu tiên. Máy chủ gửi nên nhận được kể cả khi đã tắt app.';
-    return 'Đang tắt.';
+    if (typeof Notification === 'undefined') return 'This browser does not support notifications.';
+    if (Notification.permission === 'denied') return 'Notifications are blocked. Turn them back on in your browser settings.';
+    if (plannerIsIOS() && !plannerIsStandalone()) return 'On iPhone: tap Share → "Add to Home Screen", then open the app from that icon to get notifications while it is closed.';
+    if (Notification.permission === 'granted' && plannerNotifEnabled()) return 'On. Planner reminders ' + getPlannerNotifLeadMin() + ' minutes early and on time, plus note and task due dates by priority. Sent by the server, so they arrive even when the app is closed.';
+    return 'Off.';
 }
 
 function renderPlannerNotifStatus(customMessage?: string) {
@@ -279,7 +279,7 @@ export function initPlannerNotifications() {
             // nhìn giống như "không bật được". Bọc try/catch để bắt đúng trường hợp này và báo rõ.
             if (window.self !== window.top) {
                 (this as HTMLInputElement).checked = false;
-                renderPlannerNotifStatus('Không thể xin quyền thông báo trong khung xem trước nhúng (iframe). Hãy mở trang này ở một tab trình duyệt bình thường (không qua VS Code/editor) rồi bật lại.');
+                renderPlannerNotifStatus('Notification permission cannot be requested inside an embedded preview (iframe). Open this page in a normal browser tab (not through VS Code or an editor) and turn it on again.');
                 return;
             }
             try {
@@ -298,7 +298,7 @@ export function initPlannerNotifications() {
                     // Thông báo xác nhận nhẹ để người dùng biết đã bật thành công
                     // Qua plannerShowNotification (Service Worker): `new Notification()` ném "Illegal constructor"
                     // trên Android Chrome/PWA iOS -> rơi vào catch bên dưới và công tắc tự tắt dù đã được cấp quyền.
-                    plannerShowNotification('Đã bật thông báo', { body: 'Mình sẽ báo trước ' + getPlannerNotifLeadMin() + ' phút cho việc trong Kế Hoạch Ngày, và báo Hạn cho Ghi chú/Công việc theo mức ưu tiên — kể cả khi bạn tắt trình duyệt.' });
+                    plannerShowNotification('Notifications on', { body: 'You will be reminded ' + getPlannerNotifLeadMin() + ' minutes before daily planner tasks, and about note and task due dates by priority, even when the browser is closed.' });
                 } else {
                     (this as HTMLInputElement).checked = false;
                     lsSet(STORAGE_KEYS.plannerNotifEnabled, '0');
@@ -306,7 +306,7 @@ export function initPlannerNotifications() {
             } catch (e: any) {
                 (this as HTMLInputElement).checked = false;
                 lsSet(STORAGE_KEYS.plannerNotifEnabled, '0');
-                renderPlannerNotifStatus('Không xin được quyền thông báo: ' + e.message + ' (thử mở trang ở tab trình duyệt bình thường thay vì khung xem trước nhúng)');
+                renderPlannerNotifStatus('Could not request notification permission: ' + e.message + ' (try a normal browser tab instead of an embedded preview)');
                 return;
             }
         } else {
@@ -382,7 +382,7 @@ function loadIdSet(storageKey: string) {
 }
 function saveIdSet(storageKey: string, set: any, keepKey: (key: string, todayStr: string) => any) {
     const todayStr = fmtLocalDate(new Date());
-    if (!lsSet(storageKey, JSON.stringify([...set].filter((k) => keepKey(k, todayStr))))) console.warn('[Notif] Không lưu được mốc đã báo (bộ nhớ đầy/bị chặn).');
+    if (!lsSet(storageKey, JSON.stringify([...set].filter((k) => keepKey(k, todayStr))))) console.warn('[Notif] Could not save the sent reminders (storage full or blocked).');
 }
 const startsWithToday = (key: string, todayStr: string) => key.startsWith(todayStr + '_');
 // Mốc báo Hạn có dạng detail_<ngày hạn>_<id>_<lead|due> / plan_<ngày>_<id>_lead: giữ tới khi ngày hạn qua (trước đây key chứa NGÀY HÔM NAY
@@ -467,7 +467,7 @@ export async function checkUpcomingPlannerNotifications(data?: any, todayStr?: s
     // Cùng tag nên đè lên thông báo từ server: phải mang đủ nút "Hoãn" + dữ liệu như sw.js
     const snoozeOptions = (id: number | string) => ({
         data: { snooze: { id, date: todayStr }, url: `${location.origin}${location.pathname}?snooze=${encodeURIComponent(id)}&date=${todayStr}` },
-        actions: [{ action: 'snooze', title: 'Hoãn 10 phút' }],
+        actions: [{ action: 'snooze', title: 'Snooze 10 min' }],
     });
 
     data.forEach((b: any) => {
@@ -475,17 +475,17 @@ export async function checkUpcomingPlannerNotifications(data?: any, todayStr?: s
         const minsUntil = b.start_min - nowMin;
         const lead = b.notify_lead_min ?? defaultLead; // việc có đặt riêng thì dùng số riêng
         const key = `${todayStr}_${b.id}`;
-        const title = b.title || 'Việc chưa đặt tên';
+        const title = b.title || 'Untitled task';
         const tag = `evt_${key}`;
 
         if (minsUntil <= 0 && minsUntil >= -5 && !fired.has(key)) {
             // Đúng giờ (cho trễ tối đa 5 phút vì tab nền bị giãn timer). Đánh dấu luôn mốc nhắc trước: không bao giờ báo "còn N phút" sau giờ bắt đầu.
-            plannerShowNotification('⏰ Đến giờ: ' + title, { body: `Bắt đầu lúc ${plannerFmtHM(b.start_min)}`, tag, requireInteraction: true, ...snoozeOptions(b.id) });
+            plannerShowNotification('⏰ Time for: ' + title, { body: `Starts at ${plannerFmtHM(b.start_min)}`, tag, requireInteraction: true, ...snoozeOptions(b.id) });
             playPlannerAlarmSound();
             fired.add(key); notified.add(key);
             changed = true;
         } else if (minsUntil > 0 && minsUntil <= lead && !notified.has(key)) {
-            plannerShowNotification(title, { body: `Còn ${minsUntil} phút nữa — bắt đầu lúc ${plannerFmtHM(b.start_min)}`, tag, ...snoozeOptions(b.id) });
+            plannerShowNotification(title, { body: `In ${minsUntil} minutes, starts at ${plannerFmtHM(b.start_min)}`, tag, ...snoozeOptions(b.id) });
             notified.add(key);
             changed = true;
         } else if (minsUntil < -5 && !notified.has(key)) {
@@ -527,11 +527,11 @@ async function checkUpcomingDeadlineNotifications() {
             const stage = daysUntil === 0 ? 'due' : 'lead';
             const key = `detail_${item.due_date}_${item.id}_${stage}`;
             if (daysUntil >= 0 && daysUntil <= leadDays && !notified.has(key)) {
-                const label = item.type === 'task' ? 'Công việc' : 'Ghi chú';
+                const label = item.type === 'task' ? 'Task' : 'Note';
                 const body = daysUntil === 0
-                    ? `Hôm nay là hạn chót! (${getPriorityInfo(item.priority).label})`
-                    : `Còn ${daysUntil} ngày nữa tới hạn — ${getPriorityInfo(item.priority).label}`;
-                plannerShowNotification(`${label}: ${item.content || '(không có nội dung)'}`, { body, tag: key });
+                    ? `Due today! (${getPriorityInfo(item.priority).label})`
+                    : `${daysUntil} days until due: ${getPriorityInfo(item.priority).label}`;
+                plannerShowNotification(`${label}: ${item.content || '(no content)'}`, { body, tag: key });
                 notified.add(key);
                 changed = true;
             }
