@@ -102,9 +102,9 @@ function _withTimeout(promise: any, ms: number) {
 
 // Nút chụp dùng chung cho 3 tab: đang đứng ở tab nào thì chụp đúng tab đó.
 const CAPTURE_TABS = {
-    timetable: { label: 'Chụp TKB', file: 'TKB', needs: 'table', empty: 'Chưa có dữ liệu thời khóa biểu để chụp.' },
-    exams: { label: 'Chụp lịch thi', file: 'LichThi', needs: '.exam-card', empty: 'Chưa có lịch thi để chụp.' },
-    planner: { label: 'Chụp kế hoạch', file: 'KeHoach', needs: null, empty: '' },
+    timetable: { label: 'Capture timetable', file: 'Timetable', needs: 'table', empty: 'There is no timetable data to capture yet.' },
+    exams: { label: 'Capture exams', file: 'Exams', needs: '.exam-card', empty: 'There is no exam schedule to capture yet.' },
+    planner: { label: 'Capture planner', file: 'Planner', needs: null, empty: '' },
 };
 
 function _activeCaptureTab() {
@@ -121,7 +121,7 @@ window.syncCaptureButton = function () {
     if (!btn) return;
     btn.style.display = tab ? '' : 'none';
     if (!tab) return;
-    btn.title = `${CAPTURE_TABS[tab as keyof typeof CAPTURE_TABS].label} thành ảnh`;
+    btn.title = `${CAPTURE_TABS[tab as keyof typeof CAPTURE_TABS].label} as an image`;
     if (text && !_isCapturingTimetable) text.textContent = CAPTURE_TABS[tab as keyof typeof CAPTURE_TABS].label;
 };
 
@@ -156,19 +156,19 @@ window.captureFullTimetable = async function () {
     if (!wrapper) return;
 
     if (config.needs && !wrapper.querySelector(config.needs)) {
-        showAlert(config.empty, 'Không có gì để chụp');
+        showAlert(config.empty, 'Nothing to capture');
         return;
     }
 
     // Đang đổi tuần: dữ liệu cũ đang bị ẩn/mờ, chụp lúc này sẽ ra lưới trống.
     if (tab === 'planner' && (wrapper.classList.contains('is-week-loading') || wrapper.querySelector('.is-week-loading'))) {
-        showAlert('Kế hoạch đang tải, bạn thử lại sau giây lát nhé.', 'Chưa chụp được');
+        showAlert('The planner is still loading. Please try again in a moment.', 'Not captured');
         return;
     }
 
     _isCapturingTimetable = true;
     if (btn) btn.classList.add('is-capturing');
-    if (btnText) btnText.textContent = 'Đang chụp...';
+    if (btnText) btnText.textContent = 'Capturing...';
 
     // BUG ĐÃ SỬA: trước đây try/catch/finally chỉ bọc từ đoạn đo/chụp trở đi - toàn bộ phần tạo
     // bản sao/chỉnh style phía trên nằm NGOÀI vùng bảo vệ. Lỡ có gì ném lỗi ở đó (dù hiếm) thì
@@ -183,7 +183,7 @@ window.captureFullTimetable = async function () {
         try {
             await loadScriptOnce(HTML2CANVAS_CDN_URL, 'html2canvas');
         } catch (loadErr) {
-            showAlert('Không tải được thư viện chụp ảnh (html2canvas) - có thể do mạng yếu hoặc bị chặn CDN. Vui lòng thử lại.', 'Lỗi chụp ảnh');
+            showAlert('Could not load the capture library (html2canvas). The network may be weak or the CDN blocked. Please try again.', 'Capture error');
             return; // finally bên dưới vẫn khôi phục nút
         }
         // Bề ngang khung đang hiển thị THẬT trên màn hình người dùng - dùng làm mốc "vừa khung" để
@@ -377,7 +377,7 @@ window.captureFullTimetable = async function () {
                         await _withTimeout(clonedDoc.fonts.ready, 3000);
                     }
                 } catch (cssErr) {
-                    console.warn('Không chèn được CSS vào bản chụp:', cssErr);
+                    console.warn('Could not inject CSS into the capture:', cssErr);
                 }
             },
         });
@@ -397,14 +397,14 @@ window.captureFullTimetable = async function () {
         // trả bộ nhớ ngay lập tức, không dồn cục với phần giải mã ảnh của modal xem trước.
         canvas.width = 0;
         canvas.height = 0;
-        if (!blob) throw new Error('canvas.toBlob trả về null');
+        if (!blob) throw new Error('canvas.toBlob returned null');
 
         _pendingCaptureUrl = URL.createObjectURL(blob as Blob);
         _pendingCaptureFilename = `${config.file}_${stamp}.png`;
         _openCapturePreview(_pendingCaptureUrl);
     } catch (err) {
-        console.error('Lỗi khi chụp ảnh:', err);
-        showAlert('Đã có lỗi xảy ra khi chụp ảnh. Vui lòng thử lại.', 'Lỗi chụp ảnh');
+        console.error('Capture failed:', err);
+        showAlert('Something went wrong while capturing. Please try again.', 'Capture error');
     } finally {
         // Dọn hẳn bản sao khỏi DOM - trang thật chưa từng bị đụng vào nên không cần khôi phục gì
         // cả, khác hẳn cách làm (rủi ro) của bản trước. Dùng "?." vì "stage" có thể vẫn chưa được

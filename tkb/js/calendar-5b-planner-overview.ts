@@ -7,7 +7,7 @@ import { updatePlannerWeekHeader, updatePlannerWeekLabel } from './calendar-5-pl
 import { loadPlannerBlocks } from './calendar-5-planner-blocks';
 // ===== calendar-5b-planner-overview.ts =====
 // Chế độ xem "Tổng quan" gọn cho Kế Hoạch Ngày:
-//   - Thẻ tiến độ năm (xx% năm đã trôi qua, còn N ngày)
+//   - Thẻ tiến độ năm (xx% of the year passed, còn N ngày)
 //   - Lưới 5 tuần, mỗi ngày tối đa 3 chip 1 dòng (thanh màu + icon tick/vòng tròn + tên),
 //     phần dư hiện "+N". Hôm nay được khoanh tròn.
 // Dùng lại: plannerWeekStart, plannerGetMonday, fmtLocalDate, plannerIsSameDate,
@@ -15,7 +15,7 @@ import { loadPlannerBlocks } from './calendar-5-planner-blocks';
 
 const PLANNER_OVERVIEW_WEEKS = 5;      // số tuần hiển thị
 const PLANNER_OVERVIEW_MAX_CHIPS = 3;  // số chip tối đa mỗi ngày (phần dư -> "+N")
-const PLANNER_OVERVIEW_DOW = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN']; // lưới bắt đầu từ Thứ 2
+const PLANNER_OVERVIEW_DOW = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']; // lưới bắt đầu từ Thứ 2
 
 export let plannerViewMode = (function () {
     try { return lsGet(STORAGE_KEYS.plannerViewMode) === 'overview' ? 'overview' : 'grid'; }
@@ -50,7 +50,7 @@ function renderPlannerYearCard() {
     el.innerHTML =
         `<div class="pov-year-top"><span class="pov-year-num">${y}</span><span class="pov-year-pct">${pct}%</span></div>` +
         `<div class="pov-year-bar"><div class="pov-year-bar-fill" style="width:${pct}%"></div></div>` +
-        `<div class="pov-year-bottom"><span>${pct}% năm đã trôi qua</span><span>còn ${left} ngày</span></div>`;
+        `<div class="pov-year-bottom"><span>${pct}% of the year passed</span><span>${left} days left</span></div>`;
 }
 
 // ---------- Tải dữ liệu 5 tuần ----------
@@ -86,24 +86,24 @@ export async function loadPlannerOverview() {
     dates.forEach(d => { plannerOverviewByDate[fmtLocalDate(d)] = []; });
 
     if (plansRes.error) {
-        console.error('[PlannerOverview] Lỗi tải kế hoạch:', plansRes.error.message);
+        console.error('[PlannerOverview] Failed to load plans:', plansRes.error.message);
     } else {
         (plansRes.data || []).forEach((r: any) => {
             if (!plannerOverviewByDate[r.plan_date]) return;
             plannerOverviewByDate[r.plan_date].push({
-                kind: 'plan', id: r.id, title: r.title || '(không tên)',
+                kind: 'plan', id: r.id, title: r.title || '(untitled)',
                 color: r.color || PLANNER_COLORS[0], done: !!r.is_done, sort: r.start_min || 0
             });
         });
     }
     if (dueRes.error) {
-        console.error('[PlannerOverview] Lỗi tải việc tới hạn:', dueRes.error.message);
+        console.error('[PlannerOverview] Failed to load due tasks:', dueRes.error.message);
     } else {
         (dueRes.data || []).forEach((it: any) => {
             if (!plannerOverviewByDate[it.due_date]) return;
             const info = getPriorityInfo(it.priority);
             plannerOverviewByDate[it.due_date].push({
-                kind: 'due', id: it.id, title: it.content || '(không tên)',
+                kind: 'due', id: it.id, title: it.content || '(untitled)',
                 color: info.color, done: false, sort: -1 // việc có hạn xếp trước
             });
         });
@@ -154,7 +154,7 @@ function renderPlannerOverview(dir?: number) {
             const dateLabel = (d.getDate() === 1 || (w === 0 && i === 0))
                 ? `${d.getDate()}<small>/${d.getMonth() + 1}</small>` : `${d.getDate()}`;
             html += `<div class="pov-day${isToday ? ' is-today' : ''}" data-date="${key}">` +
-                `<button type="button" class="pov-daynum" data-date="${key}" title="Mở tuần này ở lưới giờ">${dateLabel}</button>` +
+                `<button type="button" class="pov-daynum" data-date="${key}" title="Open this week in the time grid">${dateLabel}</button>` +
                 `<div class="pov-chips">${shown.map(plannerOverviewChipHtml).join('')}</div>` +
                 (extra > 0 ? `<button type="button" class="pov-more" data-date="${key}">+${extra}</button>` : '') +
                 `</div>`;
@@ -203,7 +203,7 @@ function bindPlannerOverviewEvents() {
         renderPlannerOverview(); // vẽ lại ngay (lạc quan), lỗi thì hoàn tác bên dưới
         const { error } = await plannerPlanUpdate(id, { is_done: next });
         if (error) {
-            console.error('[PlannerOverview] Lỗi lưu trạng thái xong:', error.message);
+            console.error('[PlannerOverview] Failed to save done state:', error.message);
             item.done = !next;
             renderPlannerOverview();
         }
@@ -214,8 +214,8 @@ function plannerApplyViewHint() {
     const hint = document.querySelector('.planner-header-text p');
     if (!hint) return;
     (hint as HTMLElement).innerText = plannerViewMode === 'overview'
-        ? 'Bấm chip để tick xong — bấm số ngày để mở lưới giờ của tuần đó'
-        : 'Kéo trên lưới để tạo việc — kéo dời (kể cả sang ngày khác) hoặc co giãn để chỉnh giờ';
+        ? 'Click a chip to mark it done. Click a date to open that week in the time grid'
+        : 'Drag on the grid to create a task. Drag to move it (even to another day) or resize it to change the time';
 }
 
 // Ẩn/hiện lưới và tổng quan, tô nút đang chọn theo plannerViewMode

@@ -50,7 +50,7 @@ export let currentUser: any = null;
 //    vào innerHTML là lỗ hổng XSS chỉ cần mở 1 file Excel được tạo sẵn. Chỉ đổi \n thành <br>.
 //  - Phím Esc đóng hộp thoại (Hủy với hộp xác nhận).
 let _dialogQueue: Promise<any> = Promise.resolve();
-window.showCustomDialog = function(message, isConfirm = false, title = "Thông báo") {
+window.showCustomDialog = function(message, isConfirm = false, title = "Notice") {
     const run = () => new Promise((resolve) => {
         const overlay = byId('custom-dialog-overlay');
         const titleEl = byId('custom-dialog-title');
@@ -97,10 +97,10 @@ document.addEventListener('DOMContentLoaded', () => {
         const loader = document.getElementById('global-loader');
         if (loader) loader.classList.add('hidden');
         window.showCustomDialog && window.showCustomDialog(
-            "Không tải được thư viện Supabase (CDN). Kiểm tra kết nối mạng rồi tải lại trang.",
-            false, "Lỗi kết nối"
+            "Could not load the Supabase library (CDN). Check your connection and reload the page.",
+            false, "Connection error"
         );
-        console.error('[TKB] Không tải được thư viện Supabase (CDN).');
+        console.error('[TKB] Could not load the Supabase library (CDN).');
         return;
     }
     sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
@@ -222,8 +222,8 @@ function updateDesktopClock() {
     // Tự format HH:MM — toLocaleTimeString('en-US', {hour12:false}) hiện "24:05" thay vì "00:05" ở Chrome.
     timeEl.innerText = `${pad2(now.getHours())}:${pad2(now.getMinutes())}`;
     // Hiển thị tiếng Việt, đúng thứ tự ngày/tháng: "Thứ Hai, 12/10"
-    const VN_WEEKDAYS = ['Chủ Nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'];
-    dateEl.innerText = `${VN_WEEKDAYS[now.getDay()]}, ${fmtDM(now)}`;
+    const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+    dateEl.innerText = `${WEEKDAYS[now.getDay()]}, ${fmtDM(now)}`;
 }
 
 // =========================================
@@ -285,7 +285,7 @@ function handleSession(session: AuthSession) {
         currentUser = session.user;
         const meta = currentUser.user_metadata;
         // Cho các module tách file (vd ảnh nền màn hình khoá) tự khởi tạo lại theo NGƯỜI DÙNG MỚI
-        (window.onUserSessionStart || []).forEach((fn) => { try { fn(); } catch (e: any) { console.warn('[Session] hook lỗi:', e.message); } });
+        (window.onUserSessionStart || []).forEach((fn) => { try { fn(); } catch (e: any) { console.warn('[Session] hook failed:', e.message); } });
 
         // FIX "ĐỔI MÀU ACCENT KHÔNG HOẠT ĐỘNG": trang TKB trước giờ CHƯA BAO GIỜ set biến CSS
         // --accent theo tài khoản hay theo màu tự chọn — luôn dùng đúng 1 màu mặc định cứng khai
@@ -338,7 +338,7 @@ function handleSession(session: AuthSession) {
                 if (error) {
                     // Không chặn cả trang chỉ vì lỗi mốc ngày bắt đầu kỳ học — dùng tạm giá trị mặc định
                     // (semesterStartDate khai báo sẵn ở đầu file) và vẫn tiếp tục tải TKB/Lịch thi bên dưới.
-                    console.error('Lỗi tải cài đặt học kỳ:', error);
+                    console.error('Failed to load semester settings:', error);
                 } else if (data && data.semester_start_date) {
                     tkbState.semesterStartDate = parseLocalDateStr(data.semester_start_date) || tkbState.semesterStartDate;
                 }
@@ -349,7 +349,7 @@ function handleSession(session: AuthSession) {
                 // Đợi thêm cả ảnh nền tuỳ chỉnh (nếu có) tải xong trước khi tắt loader.
                 await Promise.race([window._customBgReadyPromise, new Promise((r) => setTimeout(r, 4000))]);
             } catch (err) {
-                console.error('[TKB] Lỗi khi tải dữ liệu ban đầu:', err);
+                console.error('[TKB] Failed to load initial data:', err);
             } finally {
                 // finally: trước đây nếu loadTimetable() ném lỗi thì dòng tắt loader bị bỏ qua -> kẹt màn
                 // hình loading vĩnh viễn. 900ms để #main-app (fade-in 500ms) kịp hiện trọn vẹn trước khi
@@ -383,15 +383,15 @@ window.switchAuthTab = function(mode) {
     byId('tab-login').classList.toggle('active', mode === 'login');
     byId('tab-register').classList.toggle('active', mode === 'register');
     const authBtn = document.getElementById('auth-submit-btn');
-    if (authBtn) authBtn.textContent = mode === 'register' ? 'Đăng Ký' : 'Đăng Nhập';
+    if (authBtn) authBtn.textContent = mode === 'register' ? 'Sign Up' : 'Log In';
     const authPass = document.getElementById('auth-password');
     if (authPass) authPass.setAttribute('autocomplete', mode === 'register' ? 'new-password' : 'current-password');
     
     const formContent = byId('auth-form-content');
     formContent.classList.add('fade-out');
     setTimeout(() => {
-        byId('auth-submit-btn').innerText = mode === 'login' ? 'Bắt Đầu' : 'Tạo Tài Khoản';
-        byId('auth-greeting').innerText = mode === 'login' ? 'Mừng bạn quay trở lại' : 'Bắt đầu hành trình mới';
+        byId('auth-submit-btn').innerText = mode === 'login' ? 'Get Started' : 'Create Account';
+        byId('auth-greeting').innerText = mode === 'login' ? 'Welcome back' : 'Start a new journey';
         byId('auth-icon-login').style.display = mode === 'login' ? 'block' : 'none';
         byId('auth-icon-register').style.display = mode === 'register' ? 'block' : 'none';
         formContent.classList.remove('fade-out');
@@ -404,7 +404,7 @@ window.handleAuth = async function(e) {
     const email = (document.getElementById('auth-email') as HTMLInputElement).value;
     const password = (document.getElementById('auth-password') as HTMLInputElement).value;
     const errorEl = byId('auth-error');
-    errorEl.innerText = 'Đang xử lý...';
+    errorEl.innerText = 'Processing...';
     const submitBtn = document.getElementById('auth-submit-btn');
     if (submitBtn) (submitBtn as HTMLInputElement).disabled = true; // chống bấm đúp khi mạng chậm (đăng ký 2 lần / bị giới hạn tốc độ)
 
@@ -412,17 +412,17 @@ window.handleAuth = async function(e) {
     try {
         const cleanEmail = email.trim();
         if (authMode === 'register' && await isPasswordLeaked(password)) {
-            errorEl.innerText = 'Mật khẩu này đã từng bị lộ trên mạng. Hãy chọn mật khẩu khác.';
+            errorEl.innerText = 'This password has appeared in a data leak. Please choose another one.';
             return;
         }
         result = authMode === 'login' ? await sbClient.auth.signInWithPassword({ email: cleanEmail, password }) : await sbClient.auth.signUp({ email: cleanEmail, password, options: { emailRedirectTo: APP_ROOT_URL } });
     } catch (err) {
-        result = { error: { message: 'Không kết nối được máy chủ. Vui lòng kiểm tra mạng rồi thử lại.' } };
+        result = { error: { message: 'Could not reach the server. Check your connection and try again.' } };
     } finally {
         if (submitBtn) (submitBtn as HTMLInputElement).disabled = false;
     }
     if (result.error) {
-        console.error('[Auth] Lỗi', authMode === 'login' ? 'đăng nhập:' : 'đăng ký:', result.error.status, result.error.code, result.error.message);
+        console.error('[Auth] Failed to', authMode === 'login' ? 'log in:' : 'sign up:', result.error.status, result.error.code, result.error.message);
         errorEl.innerText = authErrorVN(result.error);
         return;
     }
@@ -432,7 +432,7 @@ window.handleAuth = async function(e) {
     // Email đã có tài khoản: Supabase vẫn trả "thành công" (không lỗi, không session) nên trước đây app báo nhầm "kiểm tra email" dù
     // sẽ không có thư nào gửi đi. Báo đúng và chuyển sang tab Đăng Nhập.
     if (authMode === 'register' && signUpEmailAlreadyExists(result)) {
-        await showAlert('Email này đã được đăng ký rồi. Hãy đăng nhập bằng email này.', 'Email đã tồn tại');
+        await showAlert('This email is already registered. Please log in with it.', 'Email already exists');
         switchAuthTab('login');
         return;
     }
@@ -445,13 +445,13 @@ window.handleAuth = async function(e) {
     // gây hiểu lầm là lỗi. Giờ tách riêng case này: báo rõ cần kiểm tra email, rồi tự chuyển về
     // tab Đăng Nhập để họ quay lại đăng nhập sau khi đã xác nhận, KHÔNG redirect đi đâu cả.
     if (authMode === 'register' && !(result.data && result.data.session)) {
-        await showAlert('Đăng ký thành công! Vui lòng kiểm tra email và bấm vào link xác nhận trước khi đăng nhập.', 'Xác nhận Email');
+        await showAlert('Sign-up successful! Check your email and click the confirmation link before logging in.', 'Confirm your email');
         switchAuthTab('login');
         return;
     }
 
     if (authMode === 'register') {
-        await showAlert('Đăng ký tài khoản thành công! Bạn có thể bắt đầu sử dụng.', 'Thành công');
+        await showAlert('Account created! You can start using it now.', 'Success');
     }
 
     // ĐĂNG NHẬP/ĐĂNG KÝ THÀNH CÔNG VÀ ĐÃ CÓ SESSION NGAY (đăng nhập bình thường, hoặc đăng ký mà
