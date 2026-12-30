@@ -1,8 +1,6 @@
-// Điểm vào duy nhất của core/. esbuild gói thành core/core.js (IIFE, script thường).
-// Các trang chưa phải module nên export được gắn lên window (cầu nối tạm thời).
-import * as config from './supabase-config';
-import * as shared from './shared';
-import * as theme from './theme';
+// Điểm vào của core/: mỗi trang import file này đầu tiên để chạy phần khởi tạo dùng chung,
+// còn hàm/hằng nào cần thì import thẳng từ module tương ứng.
+import './supabase-config';
+import './shared';
+import './theme';
 import './bg-sync';
-
-Object.assign(window, config, shared, theme);

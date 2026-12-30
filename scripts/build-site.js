@@ -28,14 +28,13 @@ for (const entry of ENTRIES) {
     fs.cpSync(path.join(root, entry), path.join(out, entry), { recursive: true, filter: (src) => !src.endsWith('.d.ts') });
 }
 
-// 0a) core/ là ES module: gói theo import thành 1 script thường core/core.js, rồi bỏ các file nguồn khỏi bản deploy.
-esbuild.buildSync({ entryPoints: [path.join(root, 'core/index.ts')], bundle: true, format: 'iife', target: 'es2022', charset: 'utf8', outfile: path.join(out, 'core/core.js') });
-// profile/ cũng là module: gói kèm core/ thành profile/profile.js (trang này không cần core.js riêng).
+// 0a) Mã nguồn là ES module: gói mỗi trang (kèm core/) thành 1 script thường, rồi bỏ các file nguồn khỏi bản deploy.
+// profile/: gói thành profile/profile.js.
 esbuild.buildSync({ entryPoints: [path.join(root, 'profile/profile.ts')], bundle: true, format: 'iife', target: 'es2022', charset: 'utf8', outfile: path.join(out, 'profile/profile.js') });
 fs.rmSync(path.join(out, 'profile/profile.ts'));
-// home/ cũng vậy: gói từ main.ts thành home/main.js.
+// home/: gói từ main.ts thành home/main.js.
 esbuild.buildSync({ entryPoints: [path.join(root, 'home/main.ts')], bundle: true, format: 'iife', target: 'es2022', charset: 'utf8', outfile: path.join(out, 'home/main.js') });
-// tkb/ cũng vậy: gói từ main.ts thành tkb/js/main.js.
+// tkb/: gói từ main.ts thành tkb/js/main.js.
 esbuild.buildSync({ entryPoints: [path.join(root, 'tkb/js/main.ts')], bundle: true, format: 'iife', target: 'es2022', charset: 'utf8', outfile: path.join(out, 'tkb/js/main.js') });
 for (const file of [...walk(path.join(out, 'home')), ...walk(path.join(out, 'tkb/js'))]) if (file.endsWith('.ts')) fs.rmSync(file);
 for (const file of walk(path.join(out, 'core'))) if (file.endsWith('.ts')) fs.rmSync(file);

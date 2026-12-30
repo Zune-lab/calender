@@ -19,7 +19,6 @@
   },
   "files": [
     "../core/globals.d.ts",
-    "../core/bridge.d.ts",
     "../core/index.ts",
     "../profile/profile.ts"
   ]
