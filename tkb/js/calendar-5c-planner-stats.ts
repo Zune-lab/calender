@@ -15,7 +15,7 @@ function colorNames(): Record<string, string> {
     try { return JSON.parse(localStorage.getItem(NAMES_KEY) || '{}'); } catch { return {}; }
 }
 const colorRows = (rows: [string, number][], total: number) => rows.map(([color, min]) =>
-    bar(`<input data-color="${escapeHtml(color)}" value="${escapeHtml(colorNames()[color] || '')}" placeholder="Name" style="width:100%">`, min, total, hours(min), color)).join('');
+    bar(`<input data-color="${escapeHtml(color)}" value="${escapeHtml(colorNames()[color] || '')}" placeholder="Name">`, min, total, hours(min), color)).join('');
 
 // 30 ngày / cả học kỳ: đọc bảng tổng theo ngày (supabase/planner_daily_stats.sql), tính đến hôm qua
 async function renderLong(box: HTMLElement, from: Date) {
@@ -34,15 +34,19 @@ async function renderLong(box: HTMLElement, from: Date) {
     const add = (k: string) => rows.reduce((t, r) => t + r[k], 0);
     const colors = new Map<string, number>();
     rows.forEach(r => colors.set(r.color, (colors.get(r.color) || 0) + r.planned_min));
-    box.innerHTML = `<p><b>${hours(add('planned_min'))}</b> planned · <b>${hours(add('done_min'))}</b> done · <b>${add('done_tasks')}/${add('tasks')}</b> tasks</p>` +
-        '<p>Up to yesterday.</p><h4>By color</h4>' + colorRows([...colors].sort((a, b) => b[1] - a[1]), add('planned_min'));
+    box.innerHTML = '<div class="pst-tiles">' +
+        tile(hours(add('planned_min')), 'planned') + tile(hours(add('done_min')), 'done') +
+        tile(`${add('done_tasks')}/${add('tasks')}`, 'tasks') + '</div>' +
+        '<p class="pst-note">Up to yesterday.</p><h4>By color</h4>' + colorRows([...colors].sort((a, b) => b[1] - a[1]), add('planned_min'));
 }
 
 function bar(label: string, value: number, max: number, text: string, color = 'var(--accent-color, #3b82f6)') {
-    return `<div style="display:flex;align-items:center;gap:8px;margin:4px 0"><span style="width:70px">${label}</span>` +
-        `<span style="flex:1;height:10px;border-radius:5px;background:rgba(128,128,128,.2)"><span style="display:block;height:100%;border-radius:5px;width:${max ? value / max * 100 : 0}%;background:${escapeHtml(color)}"></span></span>` +
-        `<span style="width:80px;text-align:right">${text}</span></div>`;
+    return `<div class="pst-row"><span class="pst-label">${label}</span>` +
+        `<span class="pst-track"><span class="pst-fill" style="width:${max ? value / max * 100 : 0}%;background:${escapeHtml(color)}"></span></span>` +
+        `<span class="pst-value">${text}</span></div>`;
 }
+
+const tile = (value: string, label: string) => `<div class="pst-tile"><b>${value}</b><span>${label}</span></div>`;
 
 async function renderStats(box: HTMLElement, offset: number) {
     const mine = ++seq;
@@ -68,7 +72,9 @@ async function renderStats(box: HTMLElement, offset: number) {
     const classTotal = classes.reduce((a: number, b: number) => a + b, 0);
     const names = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
     const exams: number = dates.reduce((t: number, d: Date) => t + plannerExamMinutes(d), 0);
-    const dueText = due.error ? 'not available' : `${due.data.filter((x: any) => x.status === 'done').length} done, ${due.data.filter((x: any) => x.status !== 'done').length} left`;
+    const dueDone = due.error ? 0 : due.data.filter((x: any) => x.status === 'done').length;
+    const dueText = due.error ? '<span>not available</span>'
+        : `<b>${dueDone}</b> <span>done</span>, <b>${due.data.length - dueDone}</b> <span>left</span>`;
     const dayMax = Math.max(0, ...days.map(sum), ...classes);
     const group = (key: (b: PlannerBlock) => string) => {
         const m = new Map<string, number>();
@@ -77,8 +83,11 @@ async function renderStats(box: HTMLElement, offset: number) {
     };
 
     box.innerHTML =
-        `<p><b>${hours(sum(all))}</b> planned · <b>${hours(sum(done))}</b> done · <b>${done.length}/${all.length}</b> tasks (${all.length ? Math.round(done.length / all.length * 100) : 0}%) · <b>${hours(classTotal)}</b> in class · <b>${hours(exams)}</b> in exams</p>` +
-        `<p>Subject deadlines: ${dueText}</p>` +
+        '<div class="pst-tiles">' +
+        tile(hours(sum(all)), 'planned') + tile(hours(sum(done)), 'done') +
+        tile(`${done.length}/${all.length}`, 'tasks') + tile(`${all.length ? Math.round(done.length / all.length * 100) : 0}%`, 'completed') +
+        tile(hours(classTotal), 'in class') + tile(hours(exams), 'in exams') + '</div>' +
+        `<p class="pst-note"><span>Subject deadlines</span>: ${dueText}</p>` +
         '<h4>My tasks per day (done / planned)</h4>' +
         days.map((list, i) => bar(names[i], sum(list), dayMax, `${hours(sum(list.filter(b => b.is_done)))} / ${hours(sum(list))}`)).join('') +
         '<h4>Class hours per day</h4>' +
@@ -91,9 +100,10 @@ async function renderStats(box: HTMLElement, offset: number) {
 
 export function openPlannerStats() {
     const dlg = document.createElement('dialog');
-    dlg.style.cssText = 'width:min(520px,92vw);max-height:85vh;overflow:auto;border:1px solid rgba(128,128,128,.4);border-radius:16px;padding:16px;background:Canvas;color:CanvasText;color-scheme:light dark';
-    dlg.innerHTML = '<form method="dialog" style="text-align:right"><button>Close</button></form>' +
-        '<div><button type="button" data-w="0">This week</button> <button type="button" data-w="-1">Last week</button> <button type="button" data-d="30">30 days</button> <button type="button" data-d="sem">Semester</button></div><div></div>';
+    dlg.className = 'pst';
+    dlg.setAttribute('aria-label', 'Statistics');
+    dlg.innerHTML = '<form method="dialog" class="pst-head"><h3>Statistics</h3><button aria-label="Close">×</button></form>' +
+        '<div class="pst-tabs"><button type="button" data-w="0" aria-pressed="true">This week</button><button type="button" data-w="-1">Last week</button><button type="button" data-d="30">30 days</button><button type="button" data-d="sem">Semester</button></div><div class="pst-body"></div>';
     const box = dlg.lastElementChild as HTMLElement;
     dlg.querySelectorAll<HTMLElement>('[data-w]').forEach(b => b.addEventListener('click', () => renderStats(box, Number(b.dataset.w))));
     dlg.querySelectorAll<HTMLElement>('[data-d]').forEach(b => b.addEventListener('click', () => {
@@ -101,6 +111,8 @@ export function openPlannerStats() {
         from.setDate(from.getDate() - 30);
         renderLong(box, b.dataset.d === 'sem' ? tkbState.semesterStartDate : from);
     }));
+    const tabs = dlg.querySelectorAll<HTMLElement>('.pst-tabs button');
+    tabs.forEach(b => b.addEventListener('click', () => tabs.forEach(o => o.setAttribute('aria-pressed', String(o === b)))));
     box.addEventListener('change', e => {
         const input = e.target as HTMLInputElement;
         if (!input.dataset.color) return;
