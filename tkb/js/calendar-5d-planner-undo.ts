@@ -3,10 +3,11 @@
 import { t } from '../../core/i18n';
 import { sbClient, currentUser } from './calendar-1-core';
 import { plannerPlansRead, plannerPlanUpdate, plannerClearNotifiedFor } from './calendar-4-planner-notify';
-import { loadPlannerBlocks } from './calendar-5-planner-blocks';
+import { tkbState } from './calendar-0-state';
+import { loadPlannerBlocks, renderPlannerBlocks } from './calendar-5-planner-blocks';
 import { plannerReadExtra, plannerSaveExtra } from './calendar-5a2-planner-editor';
 
-let timer: any, bar: HTMLElement | null = null, pending: null | (() => Promise<any>) = null;
+let timer: any, bar: HTMLElement | null = null, pending: null | (() => Promise<any>) = null, preview: null | (() => void) = null;
 
 // Chụp dòng đầy đủ + danh sách ngày bị bỏ qua của chuỗi, TRƯỚC khi thay đổi. null = đọc lỗi.
 export async function plannerSnapshot(id: number | string, dateStr: string) {
@@ -22,33 +23,65 @@ export async function plannerSnapshot(id: number | string, dateStr: string) {
     return { row, skip, extra };
 }
 
+// Vẽ lại việc ngay trên lưới, không chờ server; loadPlannerBlocks() sau đó đồng bộ lại.
+function restoreLocal(row: any) {
+    const days: any = tkbState.plannerBlocksByDate;
+    let local: any;
+    for (const d of Object.keys(days)) {
+        local = days[d].find((b: any) => b.id === row.id) || local;
+        days[d] = days[d].filter((b: any) => b.id !== row.id);
+    }
+    days[row.plan_date]?.push({ ...local, ...row });
+    renderPlannerBlocks();
+}
+
 async function restoreSkip(snap: any) {
     if (!snap.skip) return {};
     return sbClient.from('plan_series').update({ skip_dates: snap.skip }).eq('id', snap.row.series_id);
 }
 
-export function plannerOfferUndoDelete(snap: any) {
+export function plannerOfferUndoDelete(snap: any, job: Promise<any> = Promise.resolve(snap)) {
     if (!snap) return;
     show('Task deleted', async () => {
-        const { repeat_rule, repeat_note, ...row } = snap.row;
+        const full = await job;
+        if (!full) return { error: { message: 'Nothing to restore' } };
+        const { repeat_rule, repeat_note, ...row } = full.row;
         const { error } = await sbClient.from('daily_plans').insert([row]);
         if (error) return { error };
-        if (snap.extra?.length) await plannerSaveExtra(row.id, snap.extra);
-        return restoreSkip(snap);
-    });
+        if (full.extra?.length) await plannerSaveExtra(row.id, full.extra);
+        return restoreSkip(full);
+    }, () => restoreLocal(snap.row));
 }
 
-export function plannerOfferUndoChange(snap: any) {
+export function plannerOfferUndoChange(snap: any, job: Promise<any> = Promise.resolve(snap)) {
     if (!snap) return;
-    const r = snap.row;
+    let r = snap.row;
     show('Task updated', async () => {
+        const full = await job;
+        if (!full) return { error: { message: 'Nothing to restore' } };
+        r = full.row;
         plannerClearNotifiedFor(r.plan_date, r.id);
         const { error } = await plannerPlanUpdate(r.id, {
             plan_date: r.plan_date, start_min: r.start_min, end_min: r.end_min, title: r.title,
             color: r.color, priority: r.priority, notify_lead_min: r.notify_lead_min
         });
-        return error ? { error } : restoreSkip(snap); // trigger ghi thêm ngày vào skip_dates khi dời ngày -> trả lại như cũ
-    });
+        return error ? { error } : restoreSkip(full); // trigger ghi thêm ngày vào skip_dates khi dời ngày -> trả lại như cũ
+    }, () => restoreLocal(r));
+}
+
+// Hiện thanh Hoàn tác NGAY, còn chụp dữ liệu cũ rồi mới ghi thì chạy phía sau. local = việc trước khi đổi (để vẽ lại liền).
+export async function plannerWithUndo(kind: 'delete' | 'change', id: number | string, dateStr: string, local: any, mutate: () => PromiseLike<any>) {
+    let result: any;
+    const job = (async () => {
+        const snap = await plannerSnapshot(id, dateStr);
+        result = await mutate();
+        return result.error ? null : snap;
+    })();
+    const offer = kind === 'delete' ? plannerOfferUndoDelete : plannerOfferUndoChange;
+    offer({ row: { ...local, id, plan_date: dateStr } }, job);
+    const mine = bar;
+    if (!(await job) && bar === mine) plannerHideUndo(); // không chụp được hoặc ghi lỗi -> không có gì để hoàn tác
+    return result;
 }
 
 export function plannerHideUndo() {
@@ -56,12 +89,14 @@ export function plannerHideUndo() {
     bar?.remove();
     bar = null;
     pending = null;
+    preview = null;
 }
 
 async function run() {
-    const undo = pending;
+    const undo = pending, draw = preview;
     if (!undo) return;
     plannerHideUndo();
+    draw?.();
     const res: any = await undo();
     if (res?.error) {
         console.error('[Planner] Undo failed:', res.error.message);
@@ -70,9 +105,10 @@ async function run() {
     loadPlannerBlocks();
 }
 
-function show(label: string, undo: () => Promise<any>) {
+function show(label: string, undo: () => Promise<any>, draw: () => void) {
     plannerHideUndo();
     pending = undo;
+    preview = draw;
     bar = document.createElement('div');
     bar.className = 'planner-undo';
     bar.setAttribute('role', 'status');

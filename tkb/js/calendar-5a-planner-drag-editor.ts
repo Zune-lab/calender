@@ -1,5 +1,5 @@
 // @ts-check
-import { plannerSnapshot, plannerOfferUndoDelete, plannerOfferUndoChange } from './calendar-5d-planner-undo';
+import { plannerWithUndo } from './calendar-5d-planner-undo';
 import { tkbState } from './calendar-0-state';
 import { plannerSnap, plannerPxToMin, PLANNER_COLORS, PLANNER_SNAP_MIN, plannerWeekDates, PLANNER_MIN_DURATION, plannerFmtHM, plannerClearNotifiedFor, plannerPlanUpdate } from './calendar-4-planner-notify';
 import { openPlannerEditor } from './calendar-5a2-planner-editor';
@@ -327,6 +327,7 @@ async function onPlannerBlockPointerUp(e: PointerEvent) {
     tkbState.plannerDrag = null;
     if (!block) return;
 
+    const original = { ...block };
     block.start_min = start;
     block.end_min = end;
 
@@ -346,9 +347,7 @@ async function onPlannerBlockPointerUp(e: PointerEvent) {
     if (dateChanged) updatePayload.plan_date = finalDateStr;
     plannerClearNotifiedFor(dateStr, blockId);
 
-    const before = await plannerSnapshot(blockId, dateStr);
-    const { error } = await plannerPlanUpdate(blockId, updatePayload);
-    if (!error) plannerOfferUndoChange(before);
+    const { error } = await plannerWithUndo('change', blockId, dateStr, original, () => plannerPlanUpdate(blockId, updatePayload));
     if (error) {
         console.error('[Planner] Task update failed:', error.message);
         if (typeof showAlert === 'function') showAlert('Could not save the new time or date of this task. Reloading data.', 'Connection error');

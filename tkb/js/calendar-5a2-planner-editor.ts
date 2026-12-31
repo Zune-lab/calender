@@ -1,5 +1,5 @@
 // @ts-check
-import { plannerSnapshot, plannerOfferUndoDelete, plannerOfferUndoChange } from './calendar-5d-planner-undo';
+import { plannerWithUndo } from './calendar-5d-planner-undo';
 import { sbClient, currentUser } from './calendar-1-core';
 import { tkbState } from './calendar-0-state';
 import { byId, fmtLocalDate, parseLocalDateStr, formatRepeatRule, repeatDatesBetween, PLANNER_OPEN_AHEAD_DAYS, expandRepeatDates, parseRepeatRule } from '../../core/shared';
@@ -495,6 +495,7 @@ export async function savePlannerEditor() {
 
     if (draft.id) {
         const local = (tkbState.plannerBlocksByDate[draft.dateStr] || []).find((b: PlannerBlock) => b.id === draft.id);
+        const original = local && { ...local };
         if (local) { local.title = title; local.color = color; local.start_min = start; local.end_min = end; local.priority = priority; local.notify_lead_min = notify_lead_min; }
         if (dateChanged && local) { // đổi sang ngày khác -> dời khối sang mảng của ngày mới (nếu ngày đó đang hiện)
             tkbState.plannerBlocksByDate[draft.dateStr] = (tkbState.plannerBlocksByDate[draft.dateStr] || []).filter((b: PlannerBlock) => b.id !== draft.id);
@@ -504,10 +505,10 @@ export async function savePlannerEditor() {
         const updatePayload: any = { title, color, start_min: start, end_min: end, priority, notify_lead_min };
         if (dateChanged) updatePayload.plan_date = newDate;
         // Chỉ hoàn tác được khi sửa đúng một việc (không áp dụng cho chuỗi, không đổi kiểu lặp)
-        const before = (!(applySeries && draft.series_id) && !seriesRepeat && !convertRepeat?.rule && !extraChanged)
-            ? await plannerSnapshot(draft.id, draft.dateStr) : null;
-        const { error } = await plannerPlanUpdate(draft.id, updatePayload);
-        if (!error && before && (before.row.plan_date !== newDate || before.row.start_min !== start || before.row.end_min !== end)) plannerOfferUndoChange(before);
+        const undoable = !(applySeries && draft.series_id) && !seriesRepeat && !convertRepeat?.rule && !extraChanged
+            && (dateChanged || start !== draft.start_min || end !== draft.end_min);
+        const write = () => plannerPlanUpdate(draft.id, updatePayload);
+        const { error } = undoable && original ? await plannerWithUndo('change', draft.id, draft.dateStr, original, write) : await write();
         if (error) {
             console.error('[Planner] Lỗi lưu việc:', error.message);
             if (typeof showAlert === 'function') showAlert('Could not save this task. Reloading data.', 'Connection error');
@@ -636,13 +637,13 @@ export async function deletePlannerEditorBlock() {
         return;
     }
 
+    const original = (tkbState.plannerBlocksByDate[dateStr] || []).find((b: PlannerBlock) => b.id === id);
     if (tkbState.plannerBlocksByDate[dateStr]) {
         tkbState.plannerBlocksByDate[dateStr] = tkbState.plannerBlocksByDate[dateStr].filter((b: PlannerBlock) => b.id !== id);
     }
     renderPlannerBlocks();
-    const before = await plannerSnapshot(id, dateStr);
-    const { error } = await plannerPlanDelete(id);
-    if (!error) plannerOfferUndoDelete(before);
+    const remove = () => plannerPlanDelete(id);
+    const { error } = original ? await plannerWithUndo('delete', id, dateStr, original, remove) : await remove();
     if (error) {
         console.error('[Planner] Lỗi xóa việc:', error.message);
         if (typeof showAlert === 'function') showAlert('Could not delete this task. Reloading data.', 'Connection error');
