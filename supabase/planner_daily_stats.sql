@@ -23,7 +23,7 @@ begin
   select user_id, plan_date, coalesce(color, '#0A84FF'),
          sum(end_min - start_min), coalesce(sum(end_min - start_min) filter (where is_done), 0),
          count(*), count(*) filter (where is_done)
-    from public.daily_plans_expanded
+    from planner.daily_plans_expanded
    where plan_date >= today - 13 and plan_date < today
    group by 1, 2, 3;
 end $$;
