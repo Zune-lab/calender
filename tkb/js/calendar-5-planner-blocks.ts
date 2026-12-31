@@ -4,7 +4,7 @@ import { plannerViewMode, loadPlannerOverview } from './calendar-5b-planner-over
 import { tkbState } from './calendar-0-state';
 import { plannerWeekKey, _plannerWeekCache, plannerEmptyWeekMaps, plannerDatesOf, plannerApplyInitialScroll, plannerFetchWeek, plannerSetWeekLoading, plannerWeekSignature, plannerRememberWeek, plannerAnimateBlocksIn, plannerPrefetchNeighbors } from './calendar-5-planner-ui';
 import { plannerWeekDates, plannerIsSameDate, PLANNER_HOUR_PX, plannerFmtHM, plannerPlanUpdate } from './calendar-4-planner-notify';
-import { fmtLocalDate, getPriorityInfo, escapeHtml } from '../../core/shared';
+import { fmtLocalDate, getPriorityInfo, escapeHtml, calendarDayDiff, isSubjectActiveInWeek, sguPeriodStartMin, sguPeriodEndMin } from '../../core/shared';
 import { plannerArmedId, onPlannerBlockPointerDown } from './calendar-5a-planner-drag-editor';
 // ===== calendar-5-planner-blocks.ts: tải dữ liệu tuần và vẽ khối việc (tách từ calendar-5-planner-ui.ts) =====
 let _plannerLoadSeq = 0;
@@ -218,6 +218,37 @@ function applyPlannerDayReflow(dateStr: string, colEl: HTMLElement) {
     });
 }
 
+// Giờ học lấy thẳng từ TKB, chỉ để hiển thị (không lưu vào daily_plans nên không sửa/xoá/tick được).
+function plannerClassRange(sub: Subject): [number, number] | null {
+    const t = (sub.exact_time || '').match(/(\d{1,2}):(\d{2})\D+?(\d{1,2}):(\d{2})/);
+    if (t) return [+t[1] * 60 + +t[2], +t[3] * 60 + +t[4]];
+    const p = (sub.time_slot || '').match(/Tiết\s*(\d+)\s*-\s*(\d+)/i);
+    if (!p) return null;
+    const start = sguPeriodStartMin(+p[1]), end = sguPeriodEndMin(+p[2]);
+    return start !== undefined && end !== undefined ? [start, end] : null;
+}
+
+function renderPlannerClasses(col: HTMLElement, date: Date): number {
+    col.querySelectorAll('.planner-class').forEach(el => el.remove());
+    const days = calendarDayDiff(date, tkbState.semesterStartDate);
+    if (days < 0) return 0;
+    const day = (date.getDay() + 6) % 7 + 2; // TKB: 2 = Thứ Hai ... 8 = Chủ Nhật
+    let count = 0;
+    (tkbState.allLoadedSubjects || []).forEach((s: Subject) => {
+        if (Number(s.day) !== day || !isSubjectActiveInWeek(s, Math.floor(days / 7))) return;
+        const range = plannerClassRange(s);
+        if (!range || range[1] <= range[0]) return;
+        const el = document.createElement('div');
+        el.className = 'planner-class';
+        el.style.top = (range[0] / 60) * PLANNER_HOUR_PX + 'px';
+        el.style.height = ((range[1] - range[0]) / 60) * PLANNER_HOUR_PX + 'px';
+        el.innerHTML = `<b>${escapeHtml(s.name)}</b><span>${plannerFmtHM(range[0])} - ${plannerFmtHM(range[1])}${s.room ? ' · ' + escapeHtml(s.room) : ''}</span>`;
+        col.prepend(el); // nằm dưới các khối việc
+        count++;
+    });
+    return count;
+}
+
 // loading = true: đang chờ dữ liệu tuần mới -> chưa hiện gợi ý "chưa có việc" (tránh nháy sai).
 export function renderPlannerBlocks(loading?: boolean) {
     if (!loading && typeof plannerPrefetchSeriesInfo === 'function') plannerPrefetchSeriesInfo();
@@ -228,7 +259,7 @@ export function renderPlannerBlocks(loading?: boolean) {
         col.querySelectorAll('.planner-block').forEach(el => el.remove());
         const dateStr = col.dataset.date!;
         const blocks = tkbState.plannerBlocksByDate[dateStr!] || [];
-        totalBlocks += blocks.length;
+        totalBlocks += blocks.length + renderPlannerClasses(col, plannerWeekDates()[i]);
         blocks.forEach((b: PlannerBlock) => col.appendChild(buildPlannerBlockEl(b, dateStr)));
         applyPlannerDayReflow(dateStr, col);
     }

@@ -1,4 +1,5 @@
 // @ts-check
+import { renderPlannerBlocks } from './calendar-5-planner-blocks';
 import { showSettingsSection } from './calendar-3e-profile';
 import { byId, lsSet, STORAGE_KEYS, signOutAndClear, lsGet, lsRemove, appUrl, MAX_SEMESTER_WEEKS, calcCurrentWeekNumber, fmtDM, loadScriptOnce, parseVNExamDate, sguPeriodStartText, sguPeriodEndText, calendarDayDiff, SGU_PERIOD_COUNT, planSubjectSync, buildSubjectIdRemap, baseSubjectLabel, fmtLocalDate, offlineRead, withRetry } from '../../core/shared';
 import { sbClient, currentUser, XLSX_CDN_URL } from './calendar-1-core';
@@ -469,6 +470,7 @@ export async function loadTimetable() {
 
     tkbState.allLoadedSubjects = subjects || [];
     renderTimetable();
+    if (tkbState.plannerWeekStart) renderPlannerBlocks(); // TKB về sau planner -> vẽ lại giờ học
 }
 
 // Vẽ lại bảng TKB + dropdown tuần + danh sách môn (dùng cho combobox màu) từ dữ liệu ĐÃ CÓ SẴN
