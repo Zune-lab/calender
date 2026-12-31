@@ -421,3 +421,6 @@ body.light-mode .sticky-glass-bar.scrolled ~ #timetable-table-container .timetab
 .lang-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; color: var(--text-main); }
 .lang-select { padding: 8px 12px; border-radius: 10px; border: 1px solid rgba(128,128,128,0.35); background: transparent; color: inherit; font: inherit; cursor: pointer; }
 .lang-select option { color: #000; }
+
+.planner-undo { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(84px + env(safe-area-inset-bottom, 0px)); z-index: 10000; display: flex; align-items: center; gap: 16px; padding: 10px 10px 10px 16px; border-radius: 12px; background: #1c1c1e; color: #fff; font-size: 14px; white-space: nowrap; box-shadow: 0 8px 24px rgba(0,0,0,.35); }
+.planner-undo button { border: 0; border-radius: 8px; padding: 8px 14px; background: #3a3a3c; color: #fff; font-weight: 600; cursor: pointer; }
