@@ -76,8 +76,8 @@ Manual checks (login required)
 - [x] Undo after deleting, dragging or changing the time of one task
 - [x] List of unfinished one-off tasks with "move to today"
 - [x] Quick add from Vietnamese text ("học toán 7h tối mai 2 tiếng"): type it in the title of a new task
-- [ ] Day / 3-day view on phones
-- [ ] Duplicate a task
+- [ ] Day / 3-day view on phones (on hold)
+- [x] Duplicate a task: button in the edit popup, suggests the next day
 - [ ] Morning summary notification (classes, exams, tasks)
 - [ ] Search
 - [ ] Keyboard shortcuts
@@ -87,3 +87,4 @@ Manual checks (login required)
 - [ ] Undo on desktop and phone, including a repeating task moved to another day
 - [ ] Unfinished list: move to today, then undo
 - [ ] Quick add on phone: type a sentence, check date and time, save
+- [ ] Duplicate a task (one-off and repeating), check the original is unchanged

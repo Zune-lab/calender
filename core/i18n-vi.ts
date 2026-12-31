@@ -87,6 +87,7 @@ export const VI: Record<string, string> = {
 "30 min": "30 phút",
 "1 day": "1 ngày",
 "Delete task": "Xóa việc này",
+"Duplicate": "Nhân đôi",
 "Save": "Lưu",
 "Personalization": "Cá Nhân Hóa Giao Diện",
 "Theme (light/dark)": "Môi trường làm việc (Sáng/Tối)",

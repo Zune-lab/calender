@@ -4,7 +4,7 @@ import { tkbState } from './calendar-0-state';
 import { PLANNER_HOUR_PX, plannerFmtHM, plannerIsSameDate, plannerGetMonday, PLANNER_MIN_DURATION, PLANNER_COLORS, plannerWeekDates, plannerDayName, plannerPlansRead } from './calendar-4-planner-notify';
 import { loadPlannerBlocks, renderPlannerNowLine, renderPlannerBlocks, renderPlannerAllDay } from './calendar-5-planner-blocks';
 import { onPlannerTracksPointerDown } from './calendar-5a-planner-drag-editor';
-import { plannerParseHM, plannerFitEditor, plannerSyncRepeatUi, plannerSyncSeriesApply, savePlannerEditor, deletePlannerEditorBlock, closePlannerEditor, openPlannerEditor } from './calendar-5a2-planner-editor';
+import { plannerParseHM, plannerFitEditor, plannerSyncRepeatUi, plannerSyncSeriesApply, savePlannerEditor, deletePlannerEditorBlock, duplicatePlannerEditorBlock, closePlannerEditor, openPlannerEditor } from './calendar-5a2-planner-editor';
 import { initPlannerViewMode, plannerViewMode } from './calendar-5b-planner-overview';
 import { currentUser, sbClient } from './calendar-1-core';
 // ===== calendar-5-planner-ui.ts =====
@@ -114,6 +114,7 @@ export function initDayPlanner() {
         const endInput = document.getElementById('planner-editor-end');
         if (saveBtn) saveBtn.addEventListener('click', savePlannerEditor);
         if (delBtn) delBtn.addEventListener('click', deletePlannerEditorBlock);
+        document.getElementById('planner-editor-duplicate')?.addEventListener('click', duplicatePlannerEditorBlock);
         [titleInput, startInput, endInput].forEach(inp => {
             if (!inp) return;
             inp.addEventListener('keydown', (e) => {

@@ -66,6 +66,7 @@ export function openPlannerEditor(block: any, e?: MouseEvent) {
     (endInput as HTMLInputElement).value = plannerFmtHM(block.end_min);
     (titleInput as HTMLInputElement).value = block.title || '';
     deleteBtn.style.display = block.id ? 'flex' : 'none';
+    byId('planner-editor-duplicate').style.display = block.id ? '' : 'none';
     (document.getElementById('planner-editor-remind') as HTMLSelectElement).value = String(block.notify_lead_min ?? '');
     plannerLoadExtra(block);
 
@@ -592,6 +593,29 @@ export async function savePlannerEditor() {
     checkUpcomingPlannerNotifications(); // báo ngay nếu việc vừa lưu đã lọt sẵn khung nhắc 5 phút
 }
 
+
+// Nhân đôi: mở form VIỆC MỚI, chép nội dung đang hiện trong form, ngày gợi ý là hôm sau (không lùi về quá khứ).
+// Bản sao luôn là việc đơn lẻ; việc gốc giữ nguyên, kể cả phần vừa sửa trong form mà chưa lưu.
+export function duplicatePlannerEditorBlock() {
+    const draft = tkbState.plannerEditingDraft;
+    if (!draft || !draft.id) return;
+    const value = (name: string) => (document.getElementById(`planner-editor-${name}`) as HTMLInputElement).value;
+    const color = (byId('planner-editor-colors').querySelector('.planner-color-swatch.active') as HTMLElement | null)?.dataset.color;
+    const priority = (document.querySelector('#planner-editor-priority .priority-btn.active') as HTMLElement | null)?.dataset.priority;
+    const extra = plannerExtraBoxes().filter((b) => b.checked).map((b) => b.value);
+    const remind = value('remind');
+    const day = parseLocalDateStr(value('date') || draft.dateStr) || new Date();
+    day.setDate(day.getDate() + 1);
+    const next = fmtLocalDate(day);
+    const copy = {
+        id: null, dateStr: plannerIsPastDate(next) ? fmtLocalDate(new Date()) : next, centered: true,
+        title: value('title'), start_min: plannerParseHM(value('start')) ?? draft.start_min, end_min: plannerParseHM(value('end')) ?? draft.end_min,
+        color: color || draft.color, priority: priority || draft.priority, notify_lead_min: remind === '' ? null : Number(remind),
+    };
+    closePlannerEditor();
+    openPlannerEditor(copy);
+    plannerExtraBoxes().forEach((b) => { b.checked = extra.includes(b.value); });
+}
 
 export async function deletePlannerEditorBlock() {
     if (!tkbState.plannerEditingDraft || !tkbState.plannerEditingDraft.id) { closePlannerEditor(); return; }
