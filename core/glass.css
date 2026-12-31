@@ -75,3 +75,10 @@ html body .mobile-bottom-nav button:active > svg { transform: scale(.82); }
 }
 html body .mobile-bottom-nav.glass-panel-3d { padding: 8px; gap: 0; }
 html body .mobile-bottom-nav .mobile-nav-label { white-space: nowrap; }
+
+/* 6 nút dock phải vừa màn hình 360px, không đè chữ */
+@media (max-width: 480px) {
+    html body .mobile-bottom-nav.glass-panel-3d { padding: 6px; }
+    html body .mobile-bottom-nav button { padding-left: 0; padding-right: 0; }
+    html body .mobile-bottom-nav .mobile-nav-label { font-size: 0.625rem; letter-spacing: 0; }
+}

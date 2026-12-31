@@ -1,4 +1,5 @@
 // @ts-check
+import { t } from '../../core/i18n';
 import { sbClient, currentUser } from './calendar-1-core';
 import { dayLabelVN, lsGet, STORAGE_KEYS, lsSet, registerAppServiceWorker, fmtLocalDate, daysBetweenDateStrings, getPriorityInfo, fmtMinutesHM } from '../../core/shared';
 import { tkbState } from './calendar-0-state';
@@ -155,6 +156,7 @@ export function plannerWaitForUser(timeoutMs = 10000) {
 // ném "Illegal constructor" ở đó nên trước đây thông báo cục bộ không bao giờ hiện trên điện thoại),
 // lỗi/không có SW thì rơi về `new Notification()`.
 async function plannerShowNotification(title: any, options: any) {
+    options = { ...options, body: options.body && t(options.body), actions: options.actions?.map((a: any) => ({ ...a, title: t(a.title) })) };
     try {
         if ('serviceWorker' in navigator) {
             const reg = await navigator.serviceWorker.getRegistration();
@@ -298,7 +300,7 @@ export function initPlannerNotifications() {
                     // Thông báo xác nhận nhẹ để người dùng biết đã bật thành công
                     // Qua plannerShowNotification (Service Worker): `new Notification()` ném "Illegal constructor"
                     // trên Android Chrome/PWA iOS -> rơi vào catch bên dưới và công tắc tự tắt dù đã được cấp quyền.
-                    plannerShowNotification('Notifications on', { body: 'You will be reminded ' + getPlannerNotifLeadMin() + ' minutes before daily planner tasks, and about note and task due dates by priority, even when the browser is closed.' });
+                    plannerShowNotification(t('Notifications on'), { body: 'You will be reminded ' + getPlannerNotifLeadMin() + ' minutes before daily planner tasks, and about note and task due dates by priority, even when the browser is closed.' });
                 } else {
                     (this as HTMLInputElement).checked = false;
                     lsSet(STORAGE_KEYS.plannerNotifEnabled, '0');

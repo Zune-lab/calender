@@ -1,4 +1,5 @@
 // @ts-check
+import { renderPlannerBlocks } from './calendar-5-planner-blocks';
 import { setSavedAccentColor, clearSavedAccentColor, resolveAccentForUser } from '../../core/theme';
 import { hslToHex, saveSubjectColor, clearSavedSubjectColors, byId, weekDirection, weekSlideIn, MAX_SEMESTER_WEEKS, fmtLocalDate, parseVNExamDate, fmtDMY, offlineRead, withRetry, calendarDayDiff, buildSubjectColorMap, getSavedSubjectColors, examStartDate, baseSubjectKey, SUBJECT_GRADIENTS, escapeHtml } from '../../core/shared';
 import { currentUser, sbClient } from './calendar-1-core';
@@ -541,6 +542,7 @@ window.loadExams = async function() {
     
     window._examsCache = exams || [];
     renderExamCards(window._examsCache);
+    if (tkbState.plannerWeekStart) renderPlannerBlocks(); // lịch thi về sau planner -> vẽ lại
 };
 
 // Vẽ lại danh sách từ dữ liệu đã tải (bộ đếm "Còn X phút" chỉ phụ thuộc đồng hồ, không cần gọi mạng)

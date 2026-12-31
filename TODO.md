@@ -53,3 +53,38 @@
 - [x] Timetable page: Vietnamese / English buttons in Settings (`core/i18n.ts`, `core/i18n-vi.ts`)
 - [x] Home and profile pages
 - [ ] Check both languages in the browser (login required)
+
+## Planner: timetable, exams, statistics
+On branch `license`, not yet on `main`.
+- [x] Show timetable classes in the week view
+- [x] Show exam blocks in the week view (90 minutes, red border)
+- [x] Stats dialog: this week, last week, 30 days, semester
+- [x] Stats: color names (saved per device), subject deadlines, exam hours
+- [x] Run `supabase/planner_daily_stats.sql` on Supabase
+- [ ] Stats dialog in Vietnamese
+- [ ] Count class hours in Overview and push notifications
+- [ ] Merge `license` into `main` to deploy
+
+Rule: blocks that come from the timetable or the exam schedule are fully locked. Change them by importing again.
+
+Manual checks (login required)
+- [ ] Class blocks match the timetable for the selected week
+- [ ] Class and exam blocks cannot be changed
+- [ ] Stats dialog on desktop and phone
+
+## Planner: ideas from Google Calendar
+- [x] Undo after deleting, dragging or changing the time of one task
+- [x] List of unfinished one-off tasks with "move to today"
+- [x] Quick add from Vietnamese text ("học toán 7h tối mai 2 tiếng"): type it in the title of a new task
+- [ ] Day / 3-day view on phones (on hold)
+- [x] Duplicate a task: button in the edit popup, suggests the next day
+- [ ] Morning summary notification (classes, exams, tasks)
+- [ ] Search
+- [ ] Keyboard shortcuts
+- [ ] Export to .ics
+
+Manual checks (login required)
+- [ ] Undo on desktop and phone, including a repeating task moved to another day
+- [ ] Unfinished list: move to today, then undo
+- [ ] Quick add on phone: type a sentence, check date and time, save
+- [ ] Duplicate a task (one-off and repeating), check the original is unchanged

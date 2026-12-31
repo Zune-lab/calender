@@ -624,3 +624,13 @@ body.has-custom-bg .bg-text { opacity: 0.14; }
    thành đám mây tối quanh chữ. Giờ dùng bóng sát (blur 3px) để giữ nét chữ + 1 lớp nhạt (22-25%) thay vì 1 lớp rộng và đậm. */
 
 body.light-mode .logout-btn { color: #b91c1c; border-color: rgba(185,28,28,0.45); }
+
+/* Điện thoại: tab và lối tắt không xuống dòng */
+@media (max-width: 600px) {
+    html body .widget-tabs { width: 100%; }
+    html body .widget-tabs button { flex: 1 1 auto; min-width: 0; padding: 10px 4px; font-size: 0.72rem; letter-spacing: 0; white-space: nowrap; }
+    html body .right-icons-container { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; width: 100%; }
+    html body .right-icons-container .icon-btn-group { display: flex; min-width: 0; }
+    html body .right-icons-container .icon-btn { width: 52px; height: 52px; }
+    html body .right-icons-container .icon-label { font-size: 0.65rem; white-space: nowrap; }
+}

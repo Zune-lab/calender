@@ -1,4 +1,5 @@
 // @ts-check
+import { plannerWithUndo } from './calendar-5d-planner-undo';
 import { sbClient, currentUser } from './calendar-1-core';
 import { tkbState } from './calendar-0-state';
 import { byId, fmtLocalDate, parseLocalDateStr, formatRepeatRule, repeatDatesBetween, PLANNER_OPEN_AHEAD_DAYS, expandRepeatDates, parseRepeatRule } from '../../core/shared';
@@ -65,6 +66,7 @@ export function openPlannerEditor(block: any, e?: MouseEvent) {
     (endInput as HTMLInputElement).value = plannerFmtHM(block.end_min);
     (titleInput as HTMLInputElement).value = block.title || '';
     deleteBtn.style.display = block.id ? 'flex' : 'none';
+    byId('planner-editor-duplicate').style.display = block.id ? '' : 'none';
     (document.getElementById('planner-editor-remind') as HTMLSelectElement).value = String(block.notify_lead_min ?? '');
     plannerLoadExtra(block);
 
@@ -74,7 +76,8 @@ export function openPlannerEditor(block: any, e?: MouseEvent) {
     const isSeriesBlock = !!(block.id && block.series_id);
     plannerRepeatSnapshot = null;
     // Việc thuộc chuỗi: ô Lặp lại cũng có (đổi kiểu/số tuần lặp TỪ ô này trở đi) nhưng ẩn tới khi đọc xong luật hiện tại của chuỗi
-    if (repeatBox) { repeatBox.hidden = isSeriesBlock; repeatBox.classList.remove('is-collapsed'); }
+    // Bản nhân đôi luôn là việc đơn lẻ -> ẩn ô Lặp lại
+    if (repeatBox) { repeatBox.hidden = isSeriesBlock || !!block.isCopy; repeatBox.classList.remove('is-collapsed'); }
     const repeatSummary = document.getElementById('planner-repeat-summary');
     if (repeatSummary) repeatSummary.hidden = true;
     if (seriesApply) seriesApply.hidden = !(block.id && block.series_id);
@@ -492,6 +495,7 @@ export async function savePlannerEditor() {
 
     if (draft.id) {
         const local = (tkbState.plannerBlocksByDate[draft.dateStr] || []).find((b: PlannerBlock) => b.id === draft.id);
+        const original = local && { ...local };
         if (local) { local.title = title; local.color = color; local.start_min = start; local.end_min = end; local.priority = priority; local.notify_lead_min = notify_lead_min; }
         if (dateChanged && local) { // đổi sang ngày khác -> dời khối sang mảng của ngày mới (nếu ngày đó đang hiện)
             tkbState.plannerBlocksByDate[draft.dateStr] = (tkbState.plannerBlocksByDate[draft.dateStr] || []).filter((b: PlannerBlock) => b.id !== draft.id);
@@ -500,7 +504,11 @@ export async function savePlannerEditor() {
         renderPlannerBlocks();
         const updatePayload: any = { title, color, start_min: start, end_min: end, priority, notify_lead_min };
         if (dateChanged) updatePayload.plan_date = newDate;
-        const { error } = await plannerPlanUpdate(draft.id, updatePayload);
+        // Chỉ hoàn tác được khi sửa đúng một việc (không áp dụng cho chuỗi, không đổi kiểu lặp)
+        const undoable = !(applySeries && draft.series_id) && !seriesRepeat && !convertRepeat?.rule && !extraChanged
+            && (dateChanged || start !== draft.start_min || end !== draft.end_min);
+        const write = () => plannerPlanUpdate(draft.id, updatePayload);
+        const { error } = undoable && original ? await plannerWithUndo('change', draft.id, draft.dateStr, original, write) : await write();
         if (error) {
             console.error('[Planner] Lỗi lưu việc:', error.message);
             if (typeof showAlert === 'function') showAlert('Could not save this task. Reloading data.', 'Connection error');
@@ -588,6 +596,29 @@ export async function savePlannerEditor() {
 }
 
 
+// Nhân đôi: mở form VIỆC MỚI, chép nội dung đang hiện trong form, ngày gợi ý là hôm sau (không lùi về quá khứ).
+// Bản sao luôn là việc đơn lẻ; việc gốc giữ nguyên, kể cả phần vừa sửa trong form mà chưa lưu.
+export function duplicatePlannerEditorBlock() {
+    const draft = tkbState.plannerEditingDraft;
+    if (!draft || !draft.id) return;
+    const value = (name: string) => (document.getElementById(`planner-editor-${name}`) as HTMLInputElement).value;
+    const color = (byId('planner-editor-colors').querySelector('.planner-color-swatch.active') as HTMLElement | null)?.dataset.color;
+    const priority = (document.querySelector('#planner-editor-priority .priority-btn.active') as HTMLElement | null)?.dataset.priority;
+    const extra = plannerExtraBoxes().filter((b) => b.checked).map((b) => b.value);
+    const remind = value('remind');
+    const day = parseLocalDateStr(value('date') || draft.dateStr) || new Date();
+    day.setDate(day.getDate() + 1);
+    const next = fmtLocalDate(day);
+    const copy = {
+        id: null, isCopy: true, dateStr: plannerIsPastDate(next) ? fmtLocalDate(new Date()) : next, centered: true,
+        title: value('title'), start_min: plannerParseHM(value('start')) ?? draft.start_min, end_min: plannerParseHM(value('end')) ?? draft.end_min,
+        color: color || draft.color, priority: priority || draft.priority, notify_lead_min: remind === '' ? null : Number(remind),
+    };
+    closePlannerEditor();
+    openPlannerEditor(copy);
+    plannerExtraBoxes().forEach((b) => { b.checked = extra.includes(b.value); });
+}
+
 export async function deletePlannerEditorBlock() {
     if (!tkbState.plannerEditingDraft || !tkbState.plannerEditingDraft.id) { closePlannerEditor(); return; }
     const id = tkbState.plannerEditingDraft.id;
@@ -606,11 +637,13 @@ export async function deletePlannerEditorBlock() {
         return;
     }
 
+    const original = (tkbState.plannerBlocksByDate[dateStr] || []).find((b: PlannerBlock) => b.id === id);
     if (tkbState.plannerBlocksByDate[dateStr]) {
         tkbState.plannerBlocksByDate[dateStr] = tkbState.plannerBlocksByDate[dateStr].filter((b: PlannerBlock) => b.id !== id);
     }
     renderPlannerBlocks();
-    const { error } = await plannerPlanDelete(id);
+    const remove = () => plannerPlanDelete(id);
+    const { error } = original ? await plannerWithUndo('delete', id, dateStr, original, remove) : await remove();
     if (error) {
         console.error('[Planner] Lỗi xóa việc:', error.message);
         if (typeof showAlert === 'function') showAlert('Could not delete this task. Reloading data.', 'Connection error');

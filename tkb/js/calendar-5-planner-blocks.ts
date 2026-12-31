@@ -4,7 +4,7 @@ import { plannerViewMode, loadPlannerOverview } from './calendar-5b-planner-over
 import { tkbState } from './calendar-0-state';
 import { plannerWeekKey, _plannerWeekCache, plannerEmptyWeekMaps, plannerDatesOf, plannerApplyInitialScroll, plannerFetchWeek, plannerSetWeekLoading, plannerWeekSignature, plannerRememberWeek, plannerAnimateBlocksIn, plannerPrefetchNeighbors } from './calendar-5-planner-ui';
 import { plannerWeekDates, plannerIsSameDate, PLANNER_HOUR_PX, plannerFmtHM, plannerPlanUpdate } from './calendar-4-planner-notify';
-import { fmtLocalDate, getPriorityInfo, escapeHtml } from '../../core/shared';
+import { fmtLocalDate, getPriorityInfo, escapeHtml, calendarDayDiff, isSubjectActiveInWeek, sguPeriodStartMin, sguPeriodEndMin, parseVNExamDate, parseClockMinutes } from '../../core/shared';
 import { plannerArmedId, onPlannerBlockPointerDown } from './calendar-5a-planner-drag-editor';
 // ===== calendar-5-planner-blocks.ts: tải dữ liệu tuần và vẽ khối việc (tách từ calendar-5-planner-ui.ts) =====
 let _plannerLoadSeq = 0;
@@ -188,6 +188,19 @@ function computePlannerDayLayout(blocks: LayoutItem[]) {
     return layout;
 }
 
+// Giờ học/lịch thi cũng chiếm cột như một việc, để việc trùng giờ nằm cạnh bên thay vì đè lên.
+function plannerLockedItems(colEl: HTMLElement) {
+    return [...colEl.querySelectorAll<HTMLElement>('.planner-class')].map((el, i) =>
+        ({ el, id: `__class${i}`, start_min: Number(el.dataset.start), end_min: Number(el.dataset.end) }));
+}
+
+function placeLockedItems(locked: ReturnType<typeof plannerLockedItems>, layout: Map<any, any>) {
+    locked.forEach(({ el, id }) => {
+        const L = layout.get(id);
+        if (L) applyPlannerBlockColumn(el, L.col, L.totalCols, L.span);
+    });
+}
+
 // Tính lại layout (không đổi dữ liệu) cho 1 ngày, có tính thêm 1 khối "đang kéo/đang vẽ nháp"
 // (movingId có thể là id thật của khối đang kéo, hoặc id giả '__draft__' khi đang tạo khối mới).
 // Áp dụng vị trí mới cho các khối CÒN LẠI (khác movingId) ngay trong hàm này; trả về {col,totalCols}
@@ -196,7 +209,9 @@ export function plannerReflowDayWithDraft(dateStr: string, colEl: HTMLElement, m
     const others = (tkbState.plannerBlocksByDate[dateStr] || []).filter((b: PlannerBlock) => b.id !== movingId);
     const combined = others.map((b: PlannerBlock) => ({ id: b.id, start_min: b.start_min, end_min: b.end_min }));
     combined.push({ id: movingId, start_min: movingStart, end_min: movingEnd });
-    const layout = computePlannerDayLayout(combined);
+    const locked = plannerLockedItems(colEl);
+    const layout = computePlannerDayLayout([...locked, ...combined]);
+    placeLockedItems(locked, layout);
     others.forEach((b: PlannerBlock) => {
         const el = colEl.querySelector<HTMLElement>(`.planner-block[data-id="${b.id}"]`);
         if (!el) return;
@@ -209,13 +224,87 @@ export function plannerReflowDayWithDraft(dateStr: string, colEl: HTMLElement, m
 // Vẽ lại layout (cột) cho toàn bộ khối của 1 ngày, dùng khi render tĩnh (không kéo-thả)
 function applyPlannerDayReflow(dateStr: string, colEl: HTMLElement) {
     const blocks = tkbState.plannerBlocksByDate[dateStr] || [];
-    const layout = computePlannerDayLayout(blocks);
+    const locked = plannerLockedItems(colEl);
+    const layout = computePlannerDayLayout([...locked, ...blocks]);
+    placeLockedItems(locked, layout);
     blocks.forEach((b: PlannerBlock) => {
         const el = colEl.querySelector<HTMLElement>(`.planner-block[data-id="${b.id}"]`);
         if (!el) return;
         const L = layout.get(b.id) || { col: 0, totalCols: 1, span: 1 };
         positionPlannerBlockEl(el, b.start_min, b.end_min, L.col, L.totalCols, L.span);
     });
+}
+
+// Giờ học lấy thẳng từ TKB, chỉ để hiển thị (không lưu vào daily_plans nên không sửa/xoá/tick được).
+function plannerClassRange(sub: Subject): [number, number] | null {
+    const t = (sub.exact_time || '').match(/(\d{1,2}):(\d{2})\D+?(\d{1,2}):(\d{2})/);
+    if (t) return [+t[1] * 60 + +t[2], +t[3] * 60 + +t[4]];
+    const p = (sub.time_slot || '').match(/Tiết\s*(\d+)\s*-\s*(\d+)/i);
+    if (!p) return null;
+    const start = sguPeriodStartMin(+p[1]), end = sguPeriodEndMin(+p[2]);
+    return start !== undefined && end !== undefined ? [start, end] : null;
+}
+
+// Khối khoá (TKB, lịch thi): pointer-events: none, không nằm trong plannerBlocksByDate nên không chỉnh được.
+function addLockedBlock(col: HTMLElement, cls: string, start: number, end: number, title: string, info: string) {
+    const el = document.createElement('div');
+    el.className = cls;
+    el.dataset.start = String(start);
+    el.dataset.end = String(end);
+    el.style.top = (start / 60) * PLANNER_HOUR_PX + 'px';
+    el.style.height = ((end - start) / 60) * PLANNER_HOUR_PX + 'px';
+    el.innerHTML = `<b>${escapeHtml(title)}</b><span>${escapeHtml(info)}</span>`;
+    col.prepend(el); // nằm dưới các khối việc
+}
+
+const EXAM_BLOCK_MIN = 90; // lịch thi không có giờ kết thúc
+
+function renderPlannerExams(col: HTMLElement, date: Date): number {
+    let count = 0;
+    ((window._examsCache || []) as Exam[]).forEach(exam => {
+        const d = parseVNExamDate(exam.exam_date);
+        const start = parseClockMinutes(exam.exam_time);
+        if (!d || start === null || !plannerIsSameDate(d, date)) return;
+        addLockedBlock(col, 'planner-class is-exam', start, Math.min(1440, start + EXAM_BLOCK_MIN), `Exam: ${exam.subject_name}`,
+            `${plannerFmtHM(start)}${exam.room ? ' · ' + exam.room : ''}`);
+        count++;
+    });
+    return count;
+}
+
+export function plannerExamMinutes(date: Date): number {
+    return ((window._examsCache || []) as Exam[]).reduce((total, exam) => {
+        const d = parseVNExamDate(exam.exam_date);
+        const start = parseClockMinutes(exam.exam_time);
+        return total + (d && start !== null && plannerIsSameDate(d, date) ? Math.min(EXAM_BLOCK_MIN, 1440 - start) : 0);
+    }, 0);
+}
+
+export function plannerClassMinutes(date: Date): number {
+    const days = calendarDayDiff(date, tkbState.semesterStartDate);
+    if (days < 0) return 0;
+    const day = (date.getDay() + 6) % 7 + 2;
+    return (tkbState.allLoadedSubjects || []).reduce((total: number, s: Subject) => {
+        const range = Number(s.day) === day && isSubjectActiveInWeek(s, Math.floor(days / 7)) ? plannerClassRange(s) : null;
+        return total + (range && range[1] > range[0] ? range[1] - range[0] : 0);
+    }, 0);
+}
+
+function renderPlannerClasses(col: HTMLElement, date: Date): number {
+    col.querySelectorAll('.planner-class').forEach(el => el.remove());
+    let count = renderPlannerExams(col, date); // vẽ trước để nằm trên giờ học nếu trùng giờ
+    const days = calendarDayDiff(date, tkbState.semesterStartDate);
+    if (days < 0) return count;
+    const day = (date.getDay() + 6) % 7 + 2; // TKB: 2 = Thứ Hai ... 8 = Chủ Nhật
+    (tkbState.allLoadedSubjects || []).forEach((s: Subject) => {
+        if (Number(s.day) !== day || !isSubjectActiveInWeek(s, Math.floor(days / 7))) return;
+        const range = plannerClassRange(s);
+        if (!range || range[1] <= range[0]) return;
+        addLockedBlock(col, 'planner-class', range[0], range[1], s.name,
+            `${plannerFmtHM(range[0])} - ${plannerFmtHM(range[1])}${s.room ? ' · ' + s.room : ''}`);
+        count++;
+    });
+    return count;
 }
 
 // loading = true: đang chờ dữ liệu tuần mới -> chưa hiện gợi ý "chưa có việc" (tránh nháy sai).
@@ -228,7 +317,7 @@ export function renderPlannerBlocks(loading?: boolean) {
         col.querySelectorAll('.planner-block').forEach(el => el.remove());
         const dateStr = col.dataset.date!;
         const blocks = tkbState.plannerBlocksByDate[dateStr!] || [];
-        totalBlocks += blocks.length;
+        totalBlocks += blocks.length + renderPlannerClasses(col, plannerWeekDates()[i]);
         blocks.forEach((b: PlannerBlock) => col.appendChild(buildPlannerBlockEl(b, dateStr)));
         applyPlannerDayReflow(dateStr, col);
     }

@@ -11,6 +11,8 @@ try { lang = localStorage.getItem(KEY) || 'vi'; } catch (e) { /* storage blocked
 
 const patterns = Object.entries(VI)
     .filter(([en]) => HOLE.test(en) && en.split(new RegExp(HOLE, 'g')).join('').length > 2)
+    // Mẫu cụ thể hơn khớp trước, nếu không "Week ${r}" nuốt mất "Week ${i} (${a} to ${b})".
+    .sort(([a], [b]) => b.split(new RegExp(HOLE, 'g')).join('').length - a.split(new RegExp(HOLE, 'g')).join('').length)
     .map(([en, vi]) => ({
         re: new RegExp('^' + en.split(new RegExp(HOLE, 'g')).map((s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('(.+?)') + '$'),
         parts: vi.split(new RegExp(HOLE, 'g')),
@@ -62,3 +64,6 @@ function start() {
 
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
 else start();
+
+// Cho chuỗi không đi qua DOM (thông báo hệ thống).
+export const t = (text: string): string => (lang === 'vi' ? translate(text) : text);

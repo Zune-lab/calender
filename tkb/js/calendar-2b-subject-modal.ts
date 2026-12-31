@@ -2,6 +2,7 @@
 import { tkbState } from './calendar-0-state';
 import { byId, fmtDMY, escapeHtml, baseSubjectKey, offlineRead, getPriorityInfo, dayLabelVN, fmtLocalDate } from '../../core/shared';
 import { sbClient, currentUser } from './calendar-1-core';
+import { loadAttendance } from './calendar-2c-attendance';
 // ===== calendar-2b-subject-modal.ts ===== popup môn học, ghi chú/công việc, thùng rác
 // Tách ra từ calendar-2-timetable-modal.ts.
 
@@ -57,6 +58,7 @@ export async function openModal(subject: Subject) {
 
     const relatedSubjectIds = getRelatedSubjectIds(subject);
     currentRelatedSubjectIds = relatedSubjectIds;
+    loadAttendance(subject);
     await loadSubjectDetails(relatedSubjectIds);
 }
 
