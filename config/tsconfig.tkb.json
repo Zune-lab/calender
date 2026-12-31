@@ -33,6 +33,7 @@
     "../tkb/js/calendar-4-planner-notify.ts",
     "../tkb/js/calendar-5-planner-ui.ts",
     "../tkb/js/calendar-5-planner-blocks.ts",
+    "../tkb/js/calendar-5c-planner-stats.ts",
     "../tkb/js/calendar-5a-planner-drag-editor.ts",
     "../tkb/js/calendar-5a2-planner-editor.ts",
     "../tkb/js/calendar-5b-planner-overview.ts",

@@ -253,6 +253,16 @@ function renderPlannerExams(col: HTMLElement, date: Date): number {
     return count;
 }
 
+export function plannerClassMinutes(date: Date): number {
+    const days = calendarDayDiff(date, tkbState.semesterStartDate);
+    if (days < 0) return 0;
+    const day = (date.getDay() + 6) % 7 + 2;
+    return (tkbState.allLoadedSubjects || []).reduce((total: number, s: Subject) => {
+        const range = Number(s.day) === day && isSubjectActiveInWeek(s, Math.floor(days / 7)) ? plannerClassRange(s) : null;
+        return total + (range && range[1] > range[0] ? range[1] - range[0] : 0);
+    }, 0);
+}
+
 function renderPlannerClasses(col: HTMLElement, date: Date): number {
     col.querySelectorAll('.planner-class').forEach(el => el.remove());
     let count = renderPlannerExams(col, date); // vẽ trước để nằm trên giờ học nếu trùng giờ
