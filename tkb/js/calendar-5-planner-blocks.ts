@@ -253,6 +253,14 @@ function renderPlannerExams(col: HTMLElement, date: Date): number {
     return count;
 }
 
+export function plannerExamMinutes(date: Date): number {
+    return ((window._examsCache || []) as Exam[]).reduce((total, exam) => {
+        const d = parseVNExamDate(exam.exam_date);
+        const start = parseClockMinutes(exam.exam_time);
+        return total + (d && start !== null && plannerIsSameDate(d, date) ? Math.min(EXAM_BLOCK_MIN, 1440 - start) : 0);
+    }, 0);
+}
+
 export function plannerClassMinutes(date: Date): number {
     const days = calendarDayDiff(date, tkbState.semesterStartDate);
     if (days < 0) return 0;

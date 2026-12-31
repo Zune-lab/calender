@@ -70,5 +70,7 @@ Manual checks (login required)
 
 Not done yet
 - [ ] Count class hours in Overview and push notifications
-- [ ] Stats: name the colors, subject deadline numbers
-- [ ] Long-term stats (needs a daily summary table, because `cleanup_setup.sql` deletes data older than 14 days)
+- [x] Stats: color names (saved per device), subject deadlines, exam hours
+- [x] Long-term stats: 30 days and semester
+- [ ] Run `supabase/planner_daily_stats.sql` in the SQL Editor
+- [ ] Stats dialog in Vietnamese
