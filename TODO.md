@@ -53,3 +53,22 @@
 - [x] Timetable page: Vietnamese / English buttons in Settings (`core/i18n.ts`, `core/i18n-vi.ts`)
 - [x] Home and profile pages
 - [ ] Check both languages in the browser (login required)
+
+## Planner: timetable, exams, statistics
+Written as patches, not yet on `main`. Apply in this order.
+- [ ] `planner-tkb.patch`: show timetable classes in the week view
+- [ ] `planner-lich-thi.patch`: show exam blocks in the week view (90 minutes, red border)
+- [ ] `planner-thong-ke.patch`: Stats dialog for this week and last week
+
+Rule: blocks that come from the timetable or the exam schedule are fully locked (no drag, resize, edit, delete or tick). Change them by importing again.
+
+Manual checks (login required)
+- [ ] Class blocks match the timetable for the selected week
+- [ ] Class and exam blocks cannot be changed
+- [ ] Stats dialog on desktop and phone
+- [ ] New text in both Vietnamese and English
+
+Not done yet
+- [ ] Count class hours in Overview and push notifications
+- [ ] Stats: name the colors, subject deadline numbers
+- [ ] Long-term stats (needs a daily summary table, because `cleanup_setup.sql` deletes data older than 14 days)
