@@ -2,6 +2,7 @@
 // ===== calendar-8-events.ts ===== gắn sự kiện cho calendar.html (thay onclick="..." trong HTML).
 // HTML khai báo data-on-<sự kiện>="tên hành động", tham số ở data-arg / data-arg2.
 import { openPlannerStats } from './calendar-5c-planner-stats';
+import { openPlannerUnfinished } from './calendar-5e-planner-unfinished';
 import { byId } from '../../core/shared';
 import { plannerFitEditor } from './calendar-5a2-planner-editor';
 
@@ -20,6 +21,7 @@ const withButton = (...names: string[]) => Object.fromEntries(names.map((n) => [
 
 const actions: Record<string, Action> = {
     openPlannerStats: () => { openPlannerStats(); },
+    openPlannerUnfinished: () => { openPlannerUnfinished(); },
     ...plain('logout', 'captureFullTimetable', 'openProfile', 'openAppearance', 'openPlannerQuickAdd', 'goToPlannerNow',
         'goToPlannerThisWeek', 'sendTestPush', 'applyCustomBG', 'resetCustomBG', 'applySubjectColor',
         'resetSubjectColors', 'applyCustomAccentColor', 'randomizeAccentColor', 'resetAccentColor',

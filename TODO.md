@@ -55,22 +55,34 @@
 - [ ] Check both languages in the browser (login required)
 
 ## Planner: timetable, exams, statistics
-Written as patches, not yet on `main`. Apply in this order.
-- [ ] `planner-tkb.patch`: show timetable classes in the week view
-- [ ] `planner-lich-thi.patch`: show exam blocks in the week view (90 minutes, red border)
-- [ ] `planner-thong-ke.patch`: Stats dialog for this week and last week
+On branch `license`, not yet on `main`.
+- [x] Show timetable classes in the week view
+- [x] Show exam blocks in the week view (90 minutes, red border)
+- [x] Stats dialog: this week, last week, 30 days, semester
+- [x] Stats: color names (saved per device), subject deadlines, exam hours
+- [x] Run `supabase/planner_daily_stats.sql` on Supabase
+- [ ] Stats dialog in Vietnamese
+- [ ] Count class hours in Overview and push notifications
+- [ ] Merge `license` into `main` to deploy
 
-Rule: blocks that come from the timetable or the exam schedule are fully locked (no drag, resize, edit, delete or tick). Change them by importing again.
+Rule: blocks that come from the timetable or the exam schedule are fully locked. Change them by importing again.
 
 Manual checks (login required)
 - [ ] Class blocks match the timetable for the selected week
 - [ ] Class and exam blocks cannot be changed
 - [ ] Stats dialog on desktop and phone
-- [ ] New text in both Vietnamese and English
 
-Not done yet
-- [ ] Count class hours in Overview and push notifications
-- [x] Stats: color names (saved per device), subject deadlines, exam hours
-- [x] Long-term stats: 30 days and semester
-- [ ] Run `supabase/planner_daily_stats.sql` in the SQL Editor
-- [ ] Stats dialog in Vietnamese
+## Planner: ideas from Google Calendar
+- [x] Undo after deleting, dragging or changing the time of one task
+- [x] List of unfinished one-off tasks with "move to today"
+- [ ] Quick add from Vietnamese text ("học toán 7h tối mai 2 tiếng")
+- [ ] Day / 3-day view on phones
+- [ ] Duplicate a task
+- [ ] Morning summary notification (classes, exams, tasks)
+- [ ] Search
+- [ ] Keyboard shortcuts
+- [ ] Export to .ics
+
+Manual checks (login required)
+- [ ] Undo on desktop and phone, including a repeating task moved to another day
+- [ ] Unfinished list: move to today, then undo
