@@ -188,6 +188,19 @@ function computePlannerDayLayout(blocks: LayoutItem[]) {
     return layout;
 }
 
+// Giờ học/lịch thi cũng chiếm cột như một việc, để việc trùng giờ nằm cạnh bên thay vì đè lên.
+function plannerLockedItems(colEl: HTMLElement) {
+    return [...colEl.querySelectorAll<HTMLElement>('.planner-class')].map((el, i) =>
+        ({ el, id: `__class${i}`, start_min: Number(el.dataset.start), end_min: Number(el.dataset.end) }));
+}
+
+function placeLockedItems(locked: ReturnType<typeof plannerLockedItems>, layout: Map<any, any>) {
+    locked.forEach(({ el, id }) => {
+        const L = layout.get(id);
+        if (L) applyPlannerBlockColumn(el, L.col, L.totalCols, L.span);
+    });
+}
+
 // Tính lại layout (không đổi dữ liệu) cho 1 ngày, có tính thêm 1 khối "đang kéo/đang vẽ nháp"
 // (movingId có thể là id thật của khối đang kéo, hoặc id giả '__draft__' khi đang tạo khối mới).
 // Áp dụng vị trí mới cho các khối CÒN LẠI (khác movingId) ngay trong hàm này; trả về {col,totalCols}
@@ -196,7 +209,9 @@ export function plannerReflowDayWithDraft(dateStr: string, colEl: HTMLElement, m
     const others = (tkbState.plannerBlocksByDate[dateStr] || []).filter((b: PlannerBlock) => b.id !== movingId);
     const combined = others.map((b: PlannerBlock) => ({ id: b.id, start_min: b.start_min, end_min: b.end_min }));
     combined.push({ id: movingId, start_min: movingStart, end_min: movingEnd });
-    const layout = computePlannerDayLayout(combined);
+    const locked = plannerLockedItems(colEl);
+    const layout = computePlannerDayLayout([...locked, ...combined]);
+    placeLockedItems(locked, layout);
     others.forEach((b: PlannerBlock) => {
         const el = colEl.querySelector<HTMLElement>(`.planner-block[data-id="${b.id}"]`);
         if (!el) return;
@@ -209,7 +224,9 @@ export function plannerReflowDayWithDraft(dateStr: string, colEl: HTMLElement, m
 // Vẽ lại layout (cột) cho toàn bộ khối của 1 ngày, dùng khi render tĩnh (không kéo-thả)
 function applyPlannerDayReflow(dateStr: string, colEl: HTMLElement) {
     const blocks = tkbState.plannerBlocksByDate[dateStr] || [];
-    const layout = computePlannerDayLayout(blocks);
+    const locked = plannerLockedItems(colEl);
+    const layout = computePlannerDayLayout([...locked, ...blocks]);
+    placeLockedItems(locked, layout);
     blocks.forEach((b: PlannerBlock) => {
         const el = colEl.querySelector<HTMLElement>(`.planner-block[data-id="${b.id}"]`);
         if (!el) return;
@@ -232,6 +249,8 @@ function plannerClassRange(sub: Subject): [number, number] | null {
 function addLockedBlock(col: HTMLElement, cls: string, start: number, end: number, title: string, info: string) {
     const el = document.createElement('div');
     el.className = cls;
+    el.dataset.start = String(start);
+    el.dataset.end = String(end);
     el.style.top = (start / 60) * PLANNER_HOUR_PX + 'px';
     el.style.height = ((end - start) / 60) * PLANNER_HOUR_PX + 'px';
     el.innerHTML = `<b>${escapeHtml(title)}</b><span>${escapeHtml(info)}</span>`;
