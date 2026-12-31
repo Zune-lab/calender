@@ -76,7 +76,8 @@ export function openPlannerEditor(block: any, e?: MouseEvent) {
     const isSeriesBlock = !!(block.id && block.series_id);
     plannerRepeatSnapshot = null;
     // Việc thuộc chuỗi: ô Lặp lại cũng có (đổi kiểu/số tuần lặp TỪ ô này trở đi) nhưng ẩn tới khi đọc xong luật hiện tại của chuỗi
-    if (repeatBox) { repeatBox.hidden = isSeriesBlock; repeatBox.classList.remove('is-collapsed'); }
+    // Bản nhân đôi luôn là việc đơn lẻ -> ẩn ô Lặp lại
+    if (repeatBox) { repeatBox.hidden = isSeriesBlock || !!block.isCopy; repeatBox.classList.remove('is-collapsed'); }
     const repeatSummary = document.getElementById('planner-repeat-summary');
     if (repeatSummary) repeatSummary.hidden = true;
     if (seriesApply) seriesApply.hidden = !(block.id && block.series_id);
@@ -608,7 +609,7 @@ export function duplicatePlannerEditorBlock() {
     day.setDate(day.getDate() + 1);
     const next = fmtLocalDate(day);
     const copy = {
-        id: null, dateStr: plannerIsPastDate(next) ? fmtLocalDate(new Date()) : next, centered: true,
+        id: null, isCopy: true, dateStr: plannerIsPastDate(next) ? fmtLocalDate(new Date()) : next, centered: true,
         title: value('title'), start_min: plannerParseHM(value('start')) ?? draft.start_min, end_min: plannerParseHM(value('end')) ?? draft.end_min,
         color: color || draft.color, priority: priority || draft.priority, notify_lead_min: remind === '' ? null : Number(remind),
     };
