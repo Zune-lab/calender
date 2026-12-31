@@ -4,7 +4,7 @@ import { plannerViewMode, loadPlannerOverview } from './calendar-5b-planner-over
 import { tkbState } from './calendar-0-state';
 import { plannerWeekKey, _plannerWeekCache, plannerEmptyWeekMaps, plannerDatesOf, plannerApplyInitialScroll, plannerFetchWeek, plannerSetWeekLoading, plannerWeekSignature, plannerRememberWeek, plannerAnimateBlocksIn, plannerPrefetchNeighbors } from './calendar-5-planner-ui';
 import { plannerWeekDates, plannerIsSameDate, PLANNER_HOUR_PX, plannerFmtHM, plannerPlanUpdate } from './calendar-4-planner-notify';
-import { fmtLocalDate, getPriorityInfo, escapeHtml, calendarDayDiff, isSubjectActiveInWeek, sguPeriodStartMin, sguPeriodEndMin } from '../../core/shared';
+import { fmtLocalDate, getPriorityInfo, escapeHtml, calendarDayDiff, isSubjectActiveInWeek, sguPeriodStartMin, sguPeriodEndMin, parseVNExamDate, parseClockMinutes } from '../../core/shared';
 import { plannerArmedId, onPlannerBlockPointerDown } from './calendar-5a-planner-drag-editor';
 // ===== calendar-5-planner-blocks.ts: tải dữ liệu tuần và vẽ khối việc (tách từ calendar-5-planner-ui.ts) =====
 let _plannerLoadSeq = 0;
@@ -228,22 +228,43 @@ function plannerClassRange(sub: Subject): [number, number] | null {
     return start !== undefined && end !== undefined ? [start, end] : null;
 }
 
+// Khối khoá (TKB, lịch thi): pointer-events: none, không nằm trong plannerBlocksByDate nên không chỉnh được.
+function addLockedBlock(col: HTMLElement, cls: string, start: number, end: number, title: string, info: string) {
+    const el = document.createElement('div');
+    el.className = cls;
+    el.style.top = (start / 60) * PLANNER_HOUR_PX + 'px';
+    el.style.height = ((end - start) / 60) * PLANNER_HOUR_PX + 'px';
+    el.innerHTML = `<b>${escapeHtml(title)}</b><span>${escapeHtml(info)}</span>`;
+    col.prepend(el); // nằm dưới các khối việc
+}
+
+const EXAM_BLOCK_MIN = 90; // lịch thi không có giờ kết thúc
+
+function renderPlannerExams(col: HTMLElement, date: Date): number {
+    let count = 0;
+    ((window._examsCache || []) as Exam[]).forEach(exam => {
+        const d = parseVNExamDate(exam.exam_date);
+        const start = parseClockMinutes(exam.exam_time);
+        if (!d || start === null || !plannerIsSameDate(d, date)) return;
+        addLockedBlock(col, 'planner-class is-exam', start, Math.min(1440, start + EXAM_BLOCK_MIN), `Exam: ${exam.subject_name}`,
+            `${plannerFmtHM(start)}${exam.room ? ' · ' + exam.room : ''}`);
+        count++;
+    });
+    return count;
+}
+
 function renderPlannerClasses(col: HTMLElement, date: Date): number {
     col.querySelectorAll('.planner-class').forEach(el => el.remove());
+    let count = renderPlannerExams(col, date); // vẽ trước để nằm trên giờ học nếu trùng giờ
     const days = calendarDayDiff(date, tkbState.semesterStartDate);
-    if (days < 0) return 0;
+    if (days < 0) return count;
     const day = (date.getDay() + 6) % 7 + 2; // TKB: 2 = Thứ Hai ... 8 = Chủ Nhật
-    let count = 0;
     (tkbState.allLoadedSubjects || []).forEach((s: Subject) => {
         if (Number(s.day) !== day || !isSubjectActiveInWeek(s, Math.floor(days / 7))) return;
         const range = plannerClassRange(s);
         if (!range || range[1] <= range[0]) return;
-        const el = document.createElement('div');
-        el.className = 'planner-class';
-        el.style.top = (range[0] / 60) * PLANNER_HOUR_PX + 'px';
-        el.style.height = ((range[1] - range[0]) / 60) * PLANNER_HOUR_PX + 'px';
-        el.innerHTML = `<b>${escapeHtml(s.name)}</b><span>${plannerFmtHM(range[0])} - ${plannerFmtHM(range[1])}${s.room ? ' · ' + escapeHtml(s.room) : ''}</span>`;
-        col.prepend(el); // nằm dưới các khối việc
+        addLockedBlock(col, 'planner-class', range[0], range[1], s.name,
+            `${plannerFmtHM(range[0])} - ${plannerFmtHM(range[1])}${s.room ? ' · ' + s.room : ''}`);
         count++;
     });
     return count;
