@@ -217,9 +217,8 @@ function updateDesktopClock() {
     const now = new Date();
     // Tự format HH:MM — toLocaleTimeString('en-US', {hour12:false}) hiện "24:05" thay vì "00:05" ở Chrome.
     timeEl.innerText = `${pad2(now.getHours())}:${pad2(now.getMinutes())}`;
-    // Hiển thị tiếng Việt, đúng thứ tự ngày/tháng: "Thứ Hai, 12/10"
-    const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-    dateEl.innerText = `${WEEKDAYS[now.getDay()]}, ${fmtDM(now)}`;
+    const locale = document.documentElement.lang === 'vi' ? 'vi-VN' : 'en-US';
+    dateEl.innerText = `${now.toLocaleDateString(locale, { weekday: 'long' })}, ${fmtDM(now)}`;
 }
 
 // escapeHtml() và parseVNExamDate() giờ nằm ở shared.ts (load trước file này trong calendar.html)

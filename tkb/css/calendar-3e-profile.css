@@ -19,3 +19,17 @@
 .settings-nav button[data-settings-go].active { background: var(--accent) !important; color: #fff !important; }
 #settings-profile { width: 100%; margin: 0 auto; }
 #settings-profile #display-name { border: 1px solid rgba(128, 128, 128, 0.4); }
+
+/* 3 tab cài đặt luôn nằm một hàng trên điện thoại */
+@media (max-width: 600px) {
+    html body .settings-nav { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+    html body .settings-nav button[data-settings-go] { flex-direction: column; justify-content: center; align-items: center; gap: 4px; margin: 0; padding: 10px 2px; font-size: 0.75rem; white-space: nowrap; }
+}
+
+/* Khung Cài đặt vừa cuộn vừa nhòe nền (lại nằm trong .tab-pane đã nhòe) -> Chrome vẽ ra vệt ngang
+   cắt qua 3 tab khi cuộn nhẹ. Cùng cách xử lý như .week-selector-wrapper. */
+html body .settings-wrapper.glass-panel-3d,
+html body .settings-nav button {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+}

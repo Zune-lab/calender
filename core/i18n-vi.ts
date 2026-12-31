@@ -429,6 +429,8 @@ export const VI: Record<string, string> = {
 "Off.": "Đang tắt.",
 "Notification permission cannot be requested inside an embedded preview (iframe). Open this page in a normal browser tab (not through VS Code or an editor) and turn it on again.": "Không thể xin quyền thông báo trong khung xem trước nhúng (iframe). Hãy mở trang này ở một tab trình duyệt bình thường (không qua VS Code/editor) rồi bật lại.",
 "Notifications on": "Đã bật thông báo",
+"You will be reminded ${getPlannerNotifLeadMin()} minutes before daily planner tasks, and about note and task due dates by priority, even when the browser is closed.": "Mình sẽ báo trước ${getPlannerNotifLeadMin()} phút cho việc trong kế hoạch ngày, và báo hạn của ghi chú, bài tập theo mức ưu tiên, kể cả khi đã đóng trình duyệt.",
+"Classes": "Lịch học",
 "You will be reminded": "Mình sẽ báo trước",
 "minutes before daily planner tasks, and about note and task due dates by priority, even when the browser is closed.": "phút cho việc trong Kế Hoạch Ngày, và báo Hạn cho Ghi chú/Công việc theo mức ưu tiên — kể cả khi bạn tắt trình duyệt.",
 "Could not request notification permission:": "Không xin được quyền thông báo:",
