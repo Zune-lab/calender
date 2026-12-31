@@ -185,6 +185,49 @@ export function isSubjectActiveInWeek(sub: { weeks?: string | null } | null | un
     return ch !== '-' && ch !== ' ';
 }
 
+// ---------------------------------------------------------
+// ĐIỂM DANH: danh sách buổi học của 1 môn (các dòng subjects cùng tên gốc) và số tiết đã học / cúp / còn lại.
+// Mặc định buổi đã qua là có học; chỉ lưu ngoại lệ (cúp mấy tiết, hoặc lớp nghỉ).
+export type ClassSession = { date: string; startPeriod: number; periods: number; startMin: number; endMin: number };
+export type ClassMark = { class_date: string; start_period: number; kind: string; periods: number };
+
+export function subjectSessions(rows: { day?: any; time_slot?: string | null; weeks?: string | null }[], semesterStart: Date): ClassSession[] {
+    const found = new Map<string, ClassSession>();
+    rows.forEach((row) => {
+        const m = /Tiết\s*(\d+)\s*-\s*(\d+)/i.exec(row.time_slot || '');
+        const day = Number(row.day);
+        if (!m || !(day >= 2 && day <= 8)) return;
+        const a = Math.min(+m[1], +m[2]), b = Math.max(+m[1], +m[2]);
+        const startMin = sguPeriodStartMin(a), endMin = sguPeriodEndMin(b);
+        if (startMin === undefined || endMin === undefined) return;
+        const weeks = String(row.weeks || '').trim() ? row.weeks!.length : MAX_SEMESTER_WEEKS;
+        for (let w = 0; w < weeks; w++) {
+            if (!isSubjectActiveInWeek(row, w)) continue;
+            const d = new Date(semesterStart.getFullYear(), semesterStart.getMonth(), semesterStart.getDate() + w * 7 + day - 2);
+            const date = fmtLocalDate(d);
+            found.set(`${date}|${a}`, { date, startPeriod: a, periods: b - a + 1, startMin, endMin });
+        }
+    });
+    return [...found.values()].sort((x, y) => x.date.localeCompare(y.date) || x.startPeriod - y.startPeriod);
+}
+
+export function attendanceSummary(sessions: ClassSession[], marks: ClassMark[], now: Date) {
+    const byKey = new Map(marks.map((m) => [`${m.class_date}|${m.start_period}`, m]));
+    const today = fmtLocalDate(now), minute = now.getHours() * 60 + now.getMinutes();
+    const sum = { attended: 0, skipped: 0, remaining: 0, total: 0 };
+    sessions.forEach((s) => {
+        const mark = byKey.get(`${s.date}|${s.startPeriod}`);
+        if (mark && mark.kind === 'off') return; // lớp nghỉ: không tính vào đâu cả
+        const skipped = mark ? Math.min(s.periods, mark.periods) : 0;
+        const ended = s.date < today || (s.date === today && minute >= s.endMin);
+        sum.total += s.periods;
+        sum.skipped += skipped;
+        if (ended) sum.attended += s.periods - skipped;
+        else sum.remaining += s.periods - skipped;
+    });
+    return sum;
+}
+
 // Nạp 1 thư viện ngoài (xlsx, html2canvas...) CHỈ KHI cần dùng, thay vì chặn trang lúc khởi động
 // bằng ~1.2MB script mà đa số lần mở trang không dùng tới. Gọi nhiều lần vẫn chỉ nạp 1 lần.
 export const _scriptLoadCache: Record<string, Promise<unknown>> = {};
