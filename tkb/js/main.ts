@@ -16,6 +16,7 @@ import './calendar-5a-planner-drag-editor';
 import './calendar-5a2-planner-editor';
 import './calendar-3d-planner-pickers';
 import './calendar-5b-planner-overview';
+import './calendar-5f-planner-quick-add';
 import './calendar-6-export-capture';
 import './calendar-7-planner-endcheck';
 import './calendar-7-wallpaper';

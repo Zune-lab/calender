@@ -75,7 +75,7 @@ Manual checks (login required)
 ## Planner: ideas from Google Calendar
 - [x] Undo after deleting, dragging or changing the time of one task
 - [x] List of unfinished one-off tasks with "move to today"
-- [ ] Quick add from Vietnamese text ("học toán 7h tối mai 2 tiếng")
+- [x] Quick add from Vietnamese text ("học toán 7h tối mai 2 tiếng"): type it in the title of a new task
 - [ ] Day / 3-day view on phones
 - [ ] Duplicate a task
 - [ ] Morning summary notification (classes, exams, tasks)
@@ -86,3 +86,4 @@ Manual checks (login required)
 Manual checks (login required)
 - [ ] Undo on desktop and phone, including a repeating task moved to another day
 - [ ] Unfinished list: move to today, then undo
+- [ ] Quick add on phone: type a sentence, check date and time, save
