@@ -116,6 +116,7 @@ function show(label: string, undo: () => Promise<any>, draw: () => void) {
     text.textContent = t(label);
     const btn = document.createElement('button');
     btn.type = 'button';
+    btn.className = 'glass-btn small';
     btn.textContent = t('Undo');
     btn.onclick = run;
     bar.append(text, btn);

@@ -61,8 +61,8 @@ On branch `license`, not yet on `main`.
 - [x] Stats dialog: this week, last week, 30 days, semester
 - [x] Stats: color names (saved per device), subject deadlines, exam hours
 - [x] Run `supabase/planner_daily_stats.sql` on Supabase
-- [ ] Stats dialog in Vietnamese
-- [ ] Count class hours in Overview and push notifications
+- [x] Stats dialog in Vietnamese
+- [x] Count class hours in Overview and push notifications
 - [ ] Merge `license` into `main` to deploy
 
 Rule: blocks that come from the timetable or the exam schedule are fully locked. Change them by importing again.
@@ -78,7 +78,7 @@ Manual checks (login required)
 - [x] Quick add from Vietnamese text ("học toán 7h tối mai 2 tiếng"): type it in the title of a new task
 - [ ] Day / 3-day view on phones (on hold)
 - [x] Duplicate a task: button in the edit popup, suggests the next day
-- [ ] Morning summary notification (classes, exams, tasks)
+- [x] Morning summary notification (classes, exams, tasks), 06:00; deploy `planner-push-cron`
 - [ ] Search
 - [ ] Keyboard shortcuts
 - [ ] Export to .ics

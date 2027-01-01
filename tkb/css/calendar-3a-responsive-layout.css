@@ -272,3 +272,8 @@
     .restore-all-btn svg { width: 14px; height: 14px; }
     .trash-toggle { padding: 5px 8px; font-size: 0.68rem; }
 }
+
+/* Mở danh sách điểm danh thì popup cuộn cả khung, không ép Ghi chú / Công việc đè lên nhau */
+#subject-modal:has(#attendance-box[open]) .popup-panel { overflow-y: auto; }
+#subject-modal:has(#attendance-box[open]) .modal-header,
+#subject-modal:has(#attendance-box[open]) .popup-panel .modal-sections.modal-sections { flex: 0 0 auto; grid-template-rows: none; }

@@ -136,7 +136,7 @@ function showDashError(title: string, message: string) {
     if (box) box.innerHTML = '<div class="empty-state"><i class="fas fa-triangle-exclamation"></i> Nothing to show yet.</div>';
     const em = document.getElementById('user-email-display');
     if (em && em.textContent?.trim() === 'Loading...') em.textContent = '—';
-    ['stat-total-subs', 'stat-tkb-count', 'stat-exam-count'].forEach((id) => { const el = document.getElementById(id); if (el) el.innerText = '—'; });
+    ['stat-due-count', 'stat-tkb-count', 'stat-exam-count'].forEach((id) => { const el = document.getElementById(id); if (el) el.innerText = '—'; });
 }
 
 export async function initDashboard() {
