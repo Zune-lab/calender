@@ -42,15 +42,20 @@ function render(key: string, sessions: ClassSession[], marks: ClassMark[], seq: 
         `Attended ${attended} · Skipped ${skipped} · Left ${held.length - skipped - attended} (of ${held.length} sessions)`;
 
     const list = byId('attendance-list');
+    const keep = list.childElementCount ? list.scrollTop : null; // vẽ lại sau khi bấm chọn thì đứng yên tại chỗ
     list.innerHTML = '';
-    // Buổi đã bắt đầu (mới nhất trước), rồi tới các buổi sắp tới (báo trước: sẽ cúp hoặc thầy cho nghỉ).
-    const ordered = [...days.filter(d => d.started).reverse(), ...days.filter(d => !d.started)];
-    ordered.forEach(day => {
+    // Theo đúng thứ tự ngày. Buổi sắp tới gần nhất được tô viền.
+    const next = days.find(d => !d.started);
+    days.forEach(day => {
         const d = parseLocalDateStr(day.date)!;
         const li = document.createElement('li');
+        li.className = day === next ? 'is-next' : day.started ? 'is-past' : '';
         const label = document.createElement('span');
         // Mỗi chữ là một đoạn riêng để phần dịch nhận ra được
-        label.append(dayLabelVN((d.getDay() + 6) % 7 + 2), ` ${fmtDM(d)} · `, day.part, ` · ${hhmm(day.startMin)} – ${hhmm(day.endMin)}`);
+        const date = document.createElement('b'), time = document.createElement('small');
+        date.append(dayLabelVN((d.getDay() + 6) % 7 + 2), ` ${fmtDM(d)}`);
+        time.append(day.part, ` · ${hhmm(day.startMin)} – ${hhmm(day.endMin)}`);
+        label.append(date, time);
 
         // Nút chọn liền nhau thay cho <select>: menu của trình duyệt trắng lạc lõng trên nền tối
         const choices = document.createElement('div');
@@ -69,6 +74,17 @@ function render(key: string, sessions: ClassSession[], marks: ClassMark[], seq: 
         li.append(label, choices);
         list.appendChild(li);
     });
+
+    if (keep !== null) { list.scrollTop = keep; return; }
+    // Mở ra là thấy buổi vừa học ở trên cùng, ngay dưới là buổi sắp tới. Mục đang đóng thì cuộn lúc mở.
+    const box = byId('attendance-box') as HTMLDetailsElement;
+    const jump = () => {
+        const rows = list.children as HTMLCollectionOf<HTMLElement>;
+        const last = rows[Math.max(0, days.filter(d => d.started).length - 1)];
+        if (box.open && last) list.scrollTop = last.offsetTop;
+    };
+    box.ontoggle = jump;
+    requestAnimationFrame(jump);
 }
 
 // Một lựa chọn áp dụng cho mọi ca trong buổi
