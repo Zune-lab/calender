@@ -188,7 +188,12 @@ function paintStats(weekIndex: number, examsData: Exam[]) {
     const active = weekIndex >= 0 ? dash.subjects.filter(sub => isSubjectActiveInWeek(sub, weekIndex)).length : 0;
     byId('stat-total-subs').innerText = String(new Set(dash.subjects.map(s => baseSubjectKey(s.name))).size);
     byId('stat-tkb-count').innerText = String(active);
-    byId('stat-exam-count').innerText = String((examsData || []).length);
+    // Chỉ đếm kỳ thi từ hôm nay trở đi (ngày không đọc được thì vẫn đếm, tránh giấu mất môn)
+    const today = fmtLocalDate(new Date());
+    byId('stat-exam-count').innerText = String((examsData || []).filter(exam => {
+        const d = parseVNExamDate(exam.exam_date);
+        return !d || fmtLocalDate(d) >= today;
+    }).length);
 }
 
 export function renderHero(now: Date, _ignoredWeekIndex: unknown, examsData: Exam[]) {

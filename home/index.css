@@ -492,6 +492,12 @@ body.has-custom-bg.bg-photo-light .hero-countdown { color: var(--ink); }
 .stat-tile:first-child h2 { color: var(--accent); }
 .stat-tile p { font-size: 0.68rem; font-weight: 700; letter-spacing: 0.8px; line-height: 1.25; color: var(--text-muted); }
 body.light-mode .stat-tile { background: rgba(0, 0, 0, 0.04); border-color: rgba(0, 0, 0, 0.08); }
+/* Ô bấm được: mở trang tương ứng */
+.stat-tile[role="button"] { cursor: pointer; transition: translate .2s, scale .15s, border-color .2s; }
+.stat-tile[role="button"]:hover { translate: 0 -2px; border-color: var(--accent); }
+.stat-tile[role="button"]:active { scale: .95; }
+.stat-tile[role="button"]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .stat-tile[role="button"] { transition: none; } }
 
 /* --- 6b. Thanh icon bên phải: nhãn rõ hơn, nút Thoát tách xa nhóm điều hướng --- */
 .icon-label { color: rgba(255, 255, 255, 0.75); }

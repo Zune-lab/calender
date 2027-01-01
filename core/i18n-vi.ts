@@ -520,6 +520,7 @@ export const VI: Record<string, string> = {
 "SUBJECTS": "MÔN HỌC",
 "CLASSES THIS WEEK": "BUỔI HỌC TUẦN NÀY",
 "EXAMS": "MÔN THI",
+"UPCOMING EXAMS": "THI SẮP TỚI",
 "Signed in as:": "Đang đăng nhập:",
 "Open Timetable": "Vào Thời Khóa Biểu",
 "Open Exams": "Vào Lịch Thi",
