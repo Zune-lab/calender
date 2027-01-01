@@ -61,7 +61,7 @@ On branch `license`, not yet on `main`.
 - [x] Stats dialog: this week, last week, 30 days, semester
 - [x] Stats: color names (saved per device), subject deadlines, exam hours
 - [x] Run `supabase/planner_daily_stats.sql` on Supabase
-- [ ] Stats dialog in Vietnamese
+- [x] Stats dialog in Vietnamese
 - [ ] Count class hours in Overview and push notifications
 - [ ] Merge `license` into `main` to deploy
 

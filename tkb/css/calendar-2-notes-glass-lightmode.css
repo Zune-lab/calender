@@ -822,3 +822,6 @@ body.light-mode .planner-editor-inner > .planner-editor-actions { border-top-col
     border: 1px dashed rgba(128, 128, 128, 0.6);
     background: repeating-linear-gradient(135deg, rgba(128, 128, 128, 0.18) 0 6px, rgba(128, 128, 128, 0.08) 6px 12px); }
 .planner-class.is-exam { border: 1px solid #ef4444; background: rgba(239, 68, 68, 0.2); justify-content: flex-start; }
+
+.planner-class.is-missed { opacity: 0.45; }
+.planner-class em { font-style: normal; font-weight: 600; }

@@ -4,7 +4,7 @@ import { tkbState } from './calendar-0-state';
 import { currentUser, sbClient } from './calendar-1-core';
 import { plannerGetMonday } from './calendar-4-planner-notify';
 import { plannerFetchWeek, plannerDatesOf, plannerWeekKey, plannerRememberWeek, _plannerWeekCache } from './calendar-5-planner-ui';
-import { plannerClassMinutes, plannerExamMinutes } from './calendar-5-planner-blocks';
+import { plannerClassMinutes, plannerExamMinutes, loadClassMarks } from './calendar-5-planner-blocks';
 
 const hours = (min: number) => `${Math.round(min / 6) / 10}h`;
 let seq = 0;
@@ -143,6 +143,7 @@ function weekHtml(monday: Date, blocks: Record<string, PlannerBlock[]>, dueItems
     const sum = (list: PlannerBlock[]) => list.reduce((t, b) => t + b.end_min - b.start_min, 0);
     const done = all.filter(b => b.is_done);
     const classes = dates.map((d: Date) => plannerClassMinutes(d));
+    const skipped: number = dates.reduce((t: number, d: Date) => t + plannerClassMinutes(d, true), 0);
     const exams: number = dates.reduce((t: number, d: Date) => t + plannerExamMinutes(d), 0);
     const group = (key: (b: PlannerBlock) => string) => {
         const m = new Map<string, number>();
@@ -159,6 +160,7 @@ function weekHtml(monday: Date, blocks: Record<string, PlannerBlock[]>, dueItems
         '<div class="pst-tiles">' +
         tile(hours(classes.reduce((a: number, b: number) => a + b, 0)), 'in class') + tile(hours(exams), 'in exams') +
         tile(left, 'deadlines left') + '</div>' +
+        (skipped ? `<p class="pst-note center"><span>Hours skipped</span>: <b>${hours(skipped)}</b></p>` : '') +
         weekChart(dates, days.map(sum), classes) +
         section('By color', colorRows(group(b => b.color), sum(all))) +
         section('By priority', group(b => getPriorityInfo(b.priority).label).map(([label, min]) => bar(escapeHtml(label), min, sum(all), hours(min))).join(''));
@@ -186,7 +188,8 @@ async function renderStats(box: HTMLElement, offset: number) {
     const [res, due] = await Promise.all([
         plannerFetchWeek(monday),
         sbClient.from('subject_details').select('status').eq('user_id', currentUser.id).neq('status', 'deleted')
-            .gte('due_date', fmtLocalDate(monday)).lte('due_date', fmtLocalDate(end))
+            .gte('due_date', fmtLocalDate(monday)).lte('due_date', fmtLocalDate(end)),
+        loadClassMarks()
     ]);
     if (mine !== seq) return;
     if (res.error) {

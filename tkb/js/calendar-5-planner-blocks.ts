@@ -4,7 +4,9 @@ import { plannerViewMode, loadPlannerOverview } from './calendar-5b-planner-over
 import { tkbState } from './calendar-0-state';
 import { plannerWeekKey, _plannerWeekCache, plannerEmptyWeekMaps, plannerDatesOf, plannerApplyInitialScroll, plannerFetchWeek, plannerSetWeekLoading, plannerWeekSignature, plannerRememberWeek, plannerAnimateBlocksIn, plannerPrefetchNeighbors } from './calendar-5-planner-ui';
 import { plannerWeekDates, plannerIsSameDate, PLANNER_HOUR_PX, plannerFmtHM, plannerPlanUpdate } from './calendar-4-planner-notify';
-import { fmtLocalDate, getPriorityInfo, escapeHtml, calendarDayDiff, isSubjectActiveInWeek, sguPeriodStartMin, sguPeriodEndMin, parseVNExamDate, parseClockMinutes } from '../../core/shared';
+import { fmtLocalDate, getPriorityInfo, escapeHtml, calendarDayDiff, isSubjectActiveInWeek, sguPeriodStartMin, sguPeriodEndMin, parseVNExamDate, parseClockMinutes, baseSubjectKey, classAbsence, offlineRead } from '../../core/shared';
+import { sbClient } from './calendar-1-core';
+import type { ClassMark } from '../../core/shared';
 import { plannerArmedId, onPlannerBlockPointerDown } from './calendar-5a-planner-drag-editor';
 // ===== calendar-5-planner-blocks.ts: tải dữ liệu tuần và vẽ khối việc (tách từ calendar-5-planner-ui.ts) =====
 let _plannerLoadSeq = 0;
@@ -280,13 +282,43 @@ export function plannerExamMinutes(date: Date): number {
     }, 0);
 }
 
-export function plannerClassMinutes(date: Date): number {
+// Đánh dấu cúp / lớp nghỉ của mọi môn. Tải 1 lần cho mỗi người dùng; force = true sau khi vừa sửa điểm danh.
+let classMarks = new Map<string, ClassMark>();
+let classMarksUser = '';
+let classMarksLoad: Promise<void> = Promise.resolve();
+export function loadClassMarks(force = false): Promise<void> {
+    if (!currentUser || (!force && classMarksUser === currentUser.id)) return classMarksLoad;
+    const userId = classMarksUser = currentUser.id;
+    classMarksLoad = (async () => {
+        const { data, error } = await offlineRead('absences-all', () =>
+            sbClient.from('class_absences').select('subject_key, class_date, start_period, kind, periods').eq('user_id', userId));
+        if (error) { classMarksUser = ''; return; } // lần vẽ sau thử lại
+        classMarks = new Map((data as any[]).map(m => [`${m.subject_key}|${m.class_date}|${m.start_period}`, m]));
+        if (tkbState.plannerWeekStart) renderPlannerBlocks();
+    })();
+    return classMarksLoad;
+}
+
+// Buổi học này bị cúp / nghỉ bao nhiêu: missedMin = số phút không có mặt
+function plannerClassAbsence(s: Subject, date: Date, minutes: number) {
+    const m = (s.time_slot || '').match(/Tiết\s*(\d+)\s*-\s*(\d+)/i);
+    if (!m) return { off: false, missed: 0, missedMin: 0 };
+    const first = Math.min(+m[1], +m[2]), periods = Math.abs(+m[2] - +m[1]) + 1;
+    const absence = classAbsence(periods, classMarks.get(`${baseSubjectKey(s.name)}|${fmtLocalDate(date)}|${first}`));
+    return { ...absence, missedMin: Math.round(minutes * absence.missed / periods) };
+}
+
+// skipped = true: trả về số phút đã cúp (không gồm lớp nghỉ) thay vì số phút trên lớp
+export function plannerClassMinutes(date: Date, skipped = false): number {
     const days = calendarDayDiff(date, tkbState.semesterStartDate);
     if (days < 0) return 0;
     const day = (date.getDay() + 6) % 7 + 2;
     return (tkbState.allLoadedSubjects || []).reduce((total: number, s: Subject) => {
         const range = Number(s.day) === day && isSubjectActiveInWeek(s, Math.floor(days / 7)) ? plannerClassRange(s) : null;
-        return total + (range && range[1] > range[0] ? range[1] - range[0] : 0);
+        if (!range || range[1] <= range[0]) return total;
+        const minutes = range[1] - range[0];
+        const absence = plannerClassAbsence(s, date, minutes);
+        return total + (skipped ? (absence.off ? 0 : absence.missedMin) : minutes - absence.missedMin);
     }, 0);
 }
 
@@ -302,6 +334,13 @@ function renderPlannerClasses(col: HTMLElement, date: Date): number {
         if (!range || range[1] <= range[0]) return;
         addLockedBlock(col, 'planner-class', range[0], range[1], s.name,
             `${plannerFmtHM(range[0])} - ${plannerFmtHM(range[1])}${s.room ? ' · ' + s.room : ''}`);
+        const { off, missed, missedMin } = plannerClassAbsence(s, date, range[1] - range[0]);
+        if (missed) {
+            const el = col.firstElementChild!; // khối vừa thêm (col.prepend)
+            const all = missedMin >= range[1] - range[0];
+            if (all) el.classList.add('is-missed');
+            el.querySelector('b')!.insertAdjacentHTML('afterend', `<em>${off ? 'Class cancelled' : all ? 'Skipped' : `Skipped ${missed} period${missed > 1 ? 's' : ''}`}</em>`);
+        }
         count++;
     });
     return count;
@@ -309,6 +348,7 @@ function renderPlannerClasses(col: HTMLElement, date: Date): number {
 
 // loading = true: đang chờ dữ liệu tuần mới -> chưa hiện gợi ý "chưa có việc" (tránh nháy sai).
 export function renderPlannerBlocks(loading?: boolean) {
+    loadClassMarks();
     if (!loading && typeof plannerPrefetchSeriesInfo === 'function') plannerPrefetchSeriesInfo();
     let totalBlocks = 0;
     for (let i = 0; i < 7; i++) {

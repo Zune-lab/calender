@@ -211,21 +211,32 @@ export function subjectSessions(rows: { day?: any; time_slot?: string | null; we
     return [...found.values()].sort((x, y) => x.date.localeCompare(y.date) || x.startPeriod - y.startPeriod);
 }
 
-export function attendanceSummary(sessions: ClassSession[], marks: ClassMark[], now: Date) {
+// Gộp các ca liền trong cùng một buổi (sáng / chiều / tối) của một ngày thành MỘT buổi để điểm danh.
+export function attendanceDays(sessions: ClassSession[], marks: ClassMark[], now: Date) {
     const byKey = new Map(marks.map((m) => [`${m.class_date}|${m.start_period}`, m]));
     const today = fmtLocalDate(now), minute = now.getHours() * 60 + now.getMinutes();
-    const sum = { attended: 0, skipped: 0, remaining: 0, total: 0 };
+    const groups = new Map<string, ClassSession[]>();
     sessions.forEach((s) => {
-        const mark = byKey.get(`${s.date}|${s.startPeriod}`);
-        if (mark && mark.kind === 'off') return; // lớp nghỉ: không tính vào đâu cả
-        const skipped = mark ? Math.min(s.periods, mark.periods) : 0;
-        const ended = s.date < today || (s.date === today && minute >= s.endMin);
-        sum.total += s.periods;
-        sum.skipped += skipped;
-        if (ended) sum.attended += s.periods - skipped;
-        else sum.remaining += s.periods - skipped;
+        const part = s.startMin < 12 * 60 ? 'Morning' : s.startMin < 17 * 60 + 30 ? 'Afternoon' : 'Evening';
+        const key = `${s.date}|${part}`;
+        groups.set(key, [...(groups.get(key) || []), s]);
     });
-    return sum;
+    return [...groups].map(([key, blocks]) => {
+        const [date, part] = key.split('|');
+        const startMin = Math.min(...blocks.map((b) => b.startMin)), endMin = Math.max(...blocks.map((b) => b.endMin));
+        const found = blocks.map((b) => byKey.get(`${b.date}|${b.startPeriod}`));
+        const status = found.every((m) => m?.kind === 'off') ? 'off' : found.some((m) => m?.kind === 'skip') ? 'skip' : '';
+        const started = date < today || (date === today && minute >= startMin);
+        const ended = date < today || (date === today && minute >= endMin);
+        return { date, part, blocks, startMin, endMin, status, started, ended };
+    });
+}
+
+// Số tiết không có mặt của 1 buổi theo đánh dấu điểm danh: lớp nghỉ = cả buổi, cúp = số tiết đã cúp.
+export function classAbsence(periods: number, mark?: { kind: string; periods: number }) {
+    if (!mark) return { off: false, missed: 0 };
+    const off = mark.kind === 'off';
+    return { off, missed: off ? periods : Math.min(periods, mark.periods) };
 }
 
 // Nạp 1 thư viện ngoài (xlsx, html2canvas...) CHỈ KHI cần dùng, thay vì chặn trang lúc khởi động
