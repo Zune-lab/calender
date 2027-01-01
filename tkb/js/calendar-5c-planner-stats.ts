@@ -1,5 +1,5 @@
 // ===== Thống kê: tuần này / tuần trước (dữ liệu gốc), 30 ngày / học kỳ (bảng tổng) =====
-import { escapeHtml, getPriorityInfo, fmtLocalDate } from '../../core/shared';
+import { escapeHtml, getPriorityInfo, fmtLocalDate, weekSlideIn } from '../../core/shared';
 import { tkbState } from './calendar-0-state';
 import { currentUser, sbClient } from './calendar-1-core';
 import { plannerGetMonday } from './calendar-4-planner-notify';
@@ -91,13 +91,25 @@ function trendChart(rows: any[], from: Date) {
 
 const skeleton = '<div class="pst-skel"></div><div class="pst-skel tall"></div>';
 
+// Nội dung mới trượt vào theo hướng bấm, thanh và cột mọc lên (lớp .enter)
+let enterTimer = 0;
+function enter(box: HTMLElement, dir: number) {
+    weekSlideIn(box.children, dir, { dist: 24, stagger: 35, duration: 300, scale: 1 });
+    box.classList.remove('enter');
+    void box.offsetWidth; // để animation CSS chạy lại
+    box.classList.add('enter');
+    clearTimeout(enterTimer);
+    enterTimer = window.setTimeout(() => box.classList.remove('enter'), 700);
+}
+
 // 30 ngày / cả học kỳ: đọc bảng tổng theo ngày (supabase/planner_daily_stats.sql), tính đến hôm qua
 const cache = new Map<string, string>();
 
 async function renderLong(box: HTMLElement, from: Date) {
     const mine = ++seq;
     const key = `${currentUser.id}:from:${fmtLocalDate(from)}`;
-    box.innerHTML = cache.get(key) ?? skeleton;
+    const cached = cache.get(key);
+    box.innerHTML = cached ?? skeleton;
     const rows: any[] = [];
     for (let i = 0; ; i += 1000) {
         const { data, error } = await sbClient.from('planner_daily_stats').select('*')
@@ -118,6 +130,7 @@ async function renderLong(box: HTMLElement, from: Date) {
             section('By color', colorRows([...colors].sort((a, b) => b[1] - a[1]), planned), true)
         : '<p class="pst-empty">No tasks in this period.</p>') +
         '<p class="pst-note center">Up to yesterday.</p>';
+    if (!cached) enter(box, 0);
     cache.set(key, box.innerHTML);
 }
 
@@ -187,7 +200,9 @@ async function renderStats(box: HTMLElement, offset: number) {
         // Vẽ lại thì giữ nguyên mục đang mở và cột đang chọn
         const opened = [...box.querySelectorAll('details')].map(d => d.open);
         const picked = box.querySelector('.pst-col[aria-pressed="true"]')?.getAttribute('data-i');
+        const wasLoading = shown === skeleton;
         box.innerHTML = shown = next;
+        if (wasLoading) enter(box, 0);
         box.querySelectorAll('details').forEach((d, i) => { d.open = !!opened[i]; });
         if (picked) pickColumn(box.querySelector(`.pst-col[data-i="${picked}"]`));
     };
@@ -207,14 +222,22 @@ export function openPlannerStats() {
     dlg.innerHTML = '<form method="dialog" class="pst-head"><h3>Statistics</h3><button class="glass-btn circle" aria-label="Close"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button></form>' +
         '<div class="pst-tabs"><button type="button" data-w="0" aria-pressed="true">This week</button><button type="button" data-w="-1">Last week</button><button type="button" data-d="30">30 days</button><button type="button" data-d="sem">Semester</button></div><div class="pst-body"></div>';
     const box = dlg.lastElementChild as HTMLElement;
-    dlg.querySelectorAll<HTMLElement>('[data-w]').forEach(b => b.addEventListener('click', () => renderStats(box, Number(b.dataset.w))));
-    dlg.querySelectorAll<HTMLElement>('[data-d]').forEach(b => b.addEventListener('click', () => {
-        const from = new Date();
-        from.setDate(from.getDate() - 30);
-        renderLong(box, b.dataset.d === 'sem' ? tkbState.semesterStartDate : from);
+    const tabs = [...dlg.querySelectorAll<HTMLElement>('.pst-tabs button')];
+    let current = 0;
+    tabs.forEach((tab, i) => tab.addEventListener('click', () => {
+        if (i === current) return;
+        // "Tuần trước" nằm bên phải "Tuần này" nên trượt theo vị trí tab
+        const dir = i > current ? 1 : -1;
+        current = i;
+        tabs.forEach(o => o.setAttribute('aria-pressed', String(o === tab)));
+        if (tab.dataset.w) renderStats(box, Number(tab.dataset.w));
+        else {
+            const from = new Date();
+            from.setDate(from.getDate() - 30);
+            renderLong(box, tab.dataset.d === 'sem' ? tkbState.semesterStartDate : from);
+        }
+        enter(box, dir);
     }));
-    const tabs = dlg.querySelectorAll<HTMLElement>('.pst-tabs button');
-    tabs.forEach(b => b.addEventListener('click', () => tabs.forEach(o => o.setAttribute('aria-pressed', String(o === b)))));
     box.addEventListener('click', e => pickColumn(e.target));
     box.addEventListener('pointerover', e => { if (e.pointerType === 'mouse') pickColumn(e.target); });
     box.addEventListener('change', e => {
@@ -234,4 +257,5 @@ export function openPlannerStats() {
     document.body.appendChild(dlg);
     dlg.showModal();
     renderStats(box, 0);
+    enter(box, 0);
 }
