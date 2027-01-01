@@ -5,7 +5,7 @@ import { tkbState } from './calendar-0-state';
 import { byId, fmtLocalDate, parseLocalDateStr, formatRepeatRule, repeatDatesBetween, PLANNER_OPEN_AHEAD_DAYS, expandRepeatDates, parseRepeatRule } from '../../core/shared';
 import { plannerIsPastDate, plannerShowWeekOf, plannerScrollToMinute } from './calendar-5-planner-ui';
 import { plannerFmtHM, checkUpcomingPlannerNotifications, plannerGetMonday, PLANNER_MIN_DURATION, plannerPlanUpdate, plannerClearNotifiedFor, plannerPlanDelete } from './calendar-4-planner-notify';
-import { loadPlannerBlocks, renderPlannerBlocks } from './calendar-5-planner-blocks';
+import { loadPlannerBlocks, renderPlannerBlocks, applyPlannerDayReflow } from './calendar-5-planner-blocks';
 // ===== calendar-5a2-planner-editor.ts ===== hộp chỉnh sửa khối kế hoạch (mốc nhắc, lặp, lưu, xoá)
 // Tách ra từ calendar-5a-planner-drag-editor.ts, nạp NGAY SAU file đó.
 
@@ -426,7 +426,14 @@ export function closePlannerEditor() {
     if (!editor) return;
     editor.classList.add('hidden');
     document.removeEventListener('pointerdown', onOutsidePlannerEditorClick);
+    const draft = tkbState.plannerEditingDraft;
     tkbState.plannerEditingDraft = null;
+    // Việc mới bị bỏ (xoá / đóng mà không lưu): lúc vẽ nháp giờ học đã bị thu hẹp để nhường cột, phải chia lại.
+    // Chỉ đổi vị trí, không vẽ lại khối, để không phá thao tác kéo vừa bắt đầu bên ngoài hộp.
+    if (draft && !draft.id) {
+        const col = document.querySelector<HTMLElement>(`[id^="planner-col-"][data-date="${draft.dateStr}"]`);
+        if (col) applyPlannerDayReflow(draft.dateStr, col);
+    }
 }
 
 // Tuần cần hiện sau khi tạo chuỗi lặp: nếu tuần của ngày bắt đầu chỉ có 1 lần lặp (vd bắt đầu vào Chủ nhật) thì nhảy sang

@@ -224,7 +224,7 @@ export function plannerReflowDayWithDraft(dateStr: string, colEl: HTMLElement, m
 }
 
 // Vẽ lại layout (cột) cho toàn bộ khối của 1 ngày, dùng khi render tĩnh (không kéo-thả)
-function applyPlannerDayReflow(dateStr: string, colEl: HTMLElement) {
+export function applyPlannerDayReflow(dateStr: string, colEl: HTMLElement) {
     const blocks = tkbState.plannerBlocksByDate[dateStr] || [];
     const locked = plannerLockedItems(colEl);
     const layout = computePlannerDayLayout([...locked, ...blocks]);
