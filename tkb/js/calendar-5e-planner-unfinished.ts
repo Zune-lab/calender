@@ -5,18 +5,12 @@ import { t } from '../../core/i18n';
 import { escapeHtml, fmtLocalDate, parseLocalDateStr, dayLabelVN } from '../../core/shared';
 import { sbClient, currentUser } from './calendar-1-core';
 import { plannerPlanUpdate, plannerClearNotifiedFor, plannerFmtHM } from './calendar-4-planner-notify';
+import { plannerDialog } from './calendar-5c-planner-stats';
 import { loadPlannerBlocks } from './calendar-5-planner-blocks';
 import { plannerSnapshot, plannerOfferUndoChange } from './calendar-5d-planner-undo';
 
 export async function openPlannerUnfinished() {
-    const dlg = document.createElement('dialog');
-    dlg.style.cssText = 'width:min(480px,92vw);max-height:85vh;overflow:auto;border:1px solid rgba(128,128,128,.4);border-radius:16px;padding:16px;background:Canvas;color:CanvasText;color-scheme:light dark';
-    dlg.innerHTML = `<form method="dialog" style="text-align:right"><button>${t('Close')}</button></form><h3>${t('Unfinished tasks')}</h3><div>${t('Loading...')}</div>`;
-    dlg.addEventListener('close', () => dlg.remove());
-    document.body.appendChild(dlg);
-    dlg.showModal();
-    const box = dlg.lastElementChild as HTMLElement;
-
+    const { dlg, box } = plannerDialog('Unfinished tasks', '<div class="pst-body">Loading...</div>', 'auto');
     const today = fmtLocalDate(new Date());
     const { data, error } = await sbClient.from('daily_plans').select('id, title, plan_date, start_min')
         .eq('user_id', currentUser.id).eq('is_done', false).is('series_id', null).lt('plan_date', today)
@@ -27,10 +21,11 @@ export async function openPlannerUnfinished() {
     box.textContent = '';
     for (const task of data) {
         const row = document.createElement('div');
-        row.style.cssText = 'display:flex;align-items:center;gap:12px;padding:8px 0;border-top:1px solid rgba(128,128,128,.25)';
+        row.className = 'pst-card pst-task';
         const day = parseLocalDateStr(task.plan_date)!;
-        row.innerHTML = `<div style="flex:1;min-width:0">${escapeHtml(task.title || '')}<br><small>${t(dayLabelVN((day.getDay() || 7) + 1))} ${day.getDate()}/${day.getMonth() + 1} · ${plannerFmtHM(task.start_min)}</small></div>`;
+        row.innerHTML = `<div><b>${escapeHtml(task.title || '')}</b><small>${t(dayLabelVN((day.getDay() || 7) + 1))} ${day.getDate()}/${day.getMonth() + 1} · ${plannerFmtHM(task.start_min)}</small></div>`;
         const btn = document.createElement('button');
+        btn.className = 'glass-btn small';
         btn.type = 'button';
         btn.textContent = t('Move to today');
         btn.onclick = async () => {

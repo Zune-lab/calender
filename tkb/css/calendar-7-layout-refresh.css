@@ -509,3 +509,9 @@ body.light-mode .pst-tabs::before { background: #0f172a; }
 @media (prefers-reduced-motion: reduce) {
     .pst *, .pst *::before { animation: none !important; transition: none !important; }
 }
+/* Việc chưa xong: cùng khung, cao theo số việc */
+.pst.auto { height: fit-content; max-height: min(680px, 88dvh); }
+.pst-task { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.pst-task div { min-width: 0; display: flex; flex-direction: column; gap: 4px; overflow-wrap: anywhere; }
+.pst-task small { color: var(--text-muted); }
+body.light-mode .pst-task .glass-btn { color: var(--text-main); text-shadow: none; border-color: var(--pst-line); }

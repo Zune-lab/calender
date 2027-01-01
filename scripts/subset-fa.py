@@ -16,7 +16,7 @@ from fontTools.ttLib import TTFont
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 SCAN = ['index.html', 'core', 'home', 'tkb', 'profile']          # nơi có thể dùng icon
-SCAN_EXT = ('.html', '.js', '.css')
+SCAN_EXT = ('.html', '.ts', '.js', '.css')
 FAMILY_TOKENS = {
     'fas': 'solid', 'fa-solid': 'solid', 'fa': 'solid',
     'fab': 'brands', 'fa-brands': 'brands',

@@ -216,13 +216,29 @@ async function renderStats(box: HTMLElement, offset: number) {
     draw();
 }
 
-export function openPlannerStats() {
+// Khung hộp thoại dùng chung (Thống kê, Việc chưa xong): đầu có nút ×, bấm ra ngoài thì đóng
+export function plannerDialog(title: string, inner: string, extraClass = '') {
     const dlg = document.createElement('dialog');
-    dlg.className = 'pst';
-    dlg.setAttribute('aria-label', 'Statistics');
-    dlg.innerHTML = '<form method="dialog" class="pst-head"><h3>Statistics</h3><button class="glass-btn circle" aria-label="Close"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button></form>' +
-        '<div class="pst-tabs"><button type="button" data-w="0" aria-pressed="true">This week</button><button type="button" data-w="-1">Last week</button><button type="button" data-d="30">30 days</button><button type="button" data-d="sem">Semester</button></div><div class="pst-body first"></div>';
-    const box = dlg.lastElementChild as HTMLElement;
+    dlg.className = `pst ${extraClass}`.trim();
+    dlg.setAttribute('aria-label', title);
+    dlg.innerHTML = `<form method="dialog" class="pst-head"><h3>${title}</h3><button class="glass-btn circle" aria-label="Close"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button></form>` + inner;
+    // Bấm ra vùng tối bên ngoài thì đóng (nhấn và thả đều ở ngoài, để kéo chọn chữ không làm đóng nhầm)
+    const outside = (e: MouseEvent) => {
+        const r = dlg.getBoundingClientRect();
+        return e.target === dlg && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom);
+    };
+    let pressedOutside = false;
+    dlg.addEventListener('pointerdown', e => { pressedOutside = outside(e); });
+    dlg.addEventListener('click', e => { if (pressedOutside && outside(e)) dlg.close(); });
+    dlg.addEventListener('close', () => dlg.remove());
+    document.body.appendChild(dlg);
+    dlg.showModal();
+    return { dlg, box: dlg.lastElementChild as HTMLElement };
+}
+
+export function openPlannerStats() {
+    const { dlg, box } = plannerDialog('Statistics',
+        '<div class="pst-tabs"><button type="button" data-w="0" aria-pressed="true">This week</button><button type="button" data-w="-1">Last week</button><button type="button" data-d="30">30 days</button><button type="button" data-d="sem">Semester</button></div><div class="pst-body first"></div>');
     const tabs = [...dlg.querySelectorAll<HTMLElement>('.pst-tabs button')];
     let current = 0;
     tabs.forEach((tab, i) => tab.addEventListener('click', () => {
@@ -248,16 +264,5 @@ export function openPlannerStats() {
         if (!input.dataset.color) return;
         try { localStorage.setItem(NAMES_KEY, JSON.stringify({ ...colorNames(), [input.dataset.color]: input.value.trim() })); } catch { /* bộ nhớ bị chặn */ }
     });
-    // Bấm ra vùng tối bên ngoài thì đóng (nhấn và thả đều ở ngoài, để kéo chọn chữ không làm đóng nhầm)
-    const outside = (e: MouseEvent) => {
-        const r = dlg.getBoundingClientRect();
-        return e.target === dlg && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom);
-    };
-    let pressedOutside = false;
-    dlg.addEventListener('pointerdown', e => { pressedOutside = outside(e); });
-    dlg.addEventListener('click', e => { if (pressedOutside && outside(e)) dlg.close(); });
-    dlg.addEventListener('close', () => dlg.remove());
-    document.body.appendChild(dlg);
-    dlg.showModal();
     renderStats(box, 0);
 }
