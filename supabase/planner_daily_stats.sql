@@ -23,8 +23,7 @@ begin
   select user_id, plan_date, coalesce(color, '#0A84FF'),
          sum(end_min - start_min), coalesce(sum(end_min - start_min) filter (where is_done), 0),
          count(*), count(*) filter (where is_done)
-    from planner.daily_plans_expanded
-   where plan_date >= today - 13 and plan_date < today
+    from public.planner_plans(today - 13, today - 1) -- chỉ bung lịch lặp trong 13 ngày cần tính
    group by 1, 2, 3;
 end $$;
 revoke execute on function public.snapshot_planner_stats() from public, anon, authenticated;
