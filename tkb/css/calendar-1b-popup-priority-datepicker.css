@@ -240,12 +240,13 @@ body.light-mode .notif-lead-select-container .select-arrow { color: #94a3b8; }
 /* Điểm danh trong popup môn học */
 .attendance-box { margin-top: 12px; font-size: 0.9rem; }
 .attendance-box summary { cursor: pointer; font-weight: 600; }
-/* Mở / đóng thì khung giãn êm (trình duyệt chưa hỗ trợ thì mở ngay như cũ) */
-.attendance-box { interpolate-size: allow-keywords; }
-.attendance-box::details-content { height: 0; overflow: hidden; transition: height 0.25s cubic-bezier(0.23, 1, 0.32, 1), content-visibility 0.25s allow-discrete; }
-.attendance-box[open]::details-content { height: auto; }
-@media (prefers-reduced-motion: reduce) { .attendance-box::details-content { transition: none; } }
-.attendance-list { position: relative; list-style: none; margin: 8px 0 0; padding: 0 0 20px; max-height: min(320px, 40vh); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; -webkit-mask-image: linear-gradient(#000 calc(100% - 24px), transparent); mask-image: linear-gradient(#000 calc(100% - 24px), transparent); }
+/* Danh sách nổi đè lên nội dung bên dưới nên mở ra không đẩy gì cả */
+.attendance-box { position: relative; z-index: 5; }
+.attendance-list { position: absolute; top: calc(100% + 8px); left: 0; z-index: 1; box-sizing: border-box; width: min(430px, 100%); max-height: min(320px, 40vh); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; list-style: none; margin: 0; padding: 6px; background: #1c1f27; border: 1px solid rgba(128, 128, 128, 0.28); border-radius: 16px; box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45); transform-origin: top left; }
+body.light-mode .attendance-list { background: #fff; box-shadow: 0 16px 40px rgba(15, 23, 42, 0.18); }
+.attendance-box[open] .attendance-list { animation: att-pop 0.18s cubic-bezier(0.23, 1, 0.32, 1); }
+@keyframes att-pop { from { opacity: 0; transform: scale(0.97); } }
+@media (prefers-reduced-motion: reduce) { .attendance-box[open] .attendance-list { animation: none; } }
 .attendance-list li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 12px; padding: 10px 12px; }
 .attendance-list li + li { box-shadow: 0 -1px 0 rgba(128, 128, 128, 0.16); }
 .attendance-list li > span { display: grid; grid-template-columns: 3.4em auto; column-gap: 12px; align-items: center; }

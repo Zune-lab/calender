@@ -10,8 +10,17 @@ import { sbClient, currentUser } from './calendar-1-core';
 
 let _seq = 0;
 
+// Danh sách nổi: bấm ra ngoài hoặc nhấn Esc thì đóng
+const closeBox = (target?: Node) => {
+    const box = byId('attendance-box') as HTMLDetailsElement;
+    if (box.open && !(target && box.contains(target))) box.open = false;
+};
+document.addEventListener('pointerdown', e => closeBox(e.target as Node));
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeBox(); });
+
 export async function loadAttendance(subject: Subject) {
     const seq = ++_seq;
+    (byId('attendance-box') as HTMLDetailsElement).open = false; // mở môn khác thì danh sách đóng sẵn
     const key = baseSubjectKey(subject.name);
     const summary = byId('attendance-summary');
     const list = byId('attendance-list');
