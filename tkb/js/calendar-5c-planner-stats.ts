@@ -38,22 +38,45 @@ function hero(done: string, total: string, doneMin: string, plannedMin: string, 
 const section = (title: string, body: string, open = false) =>
     body ? `<details class="pst-card"${open ? ' open' : ''}><summary>${title}</summary>${body}</details>` : '';
 
-interface Column { tick: string; name: string; a: number; b: number; now?: boolean; list?: string }
+interface DayItem { title: string; color: string; min: number; left: number }
+
+// Từng việc trong 1 ngày: trùng tên + màu thì cộng lại, dài nhất lên đầu
+function dayItems(blocks: PlannerBlock[]) {
+    const m = new Map<string, DayItem>();
+    for (const b of blocks) {
+        const title = b.title || 'Untitled task';
+        const key = `${b.color}|${title}`;
+        const it = m.get(key) || { title, color: b.color, min: 0, left: 0 };
+        it.min += b.end_min - b.start_min;
+        if (!b.is_done) it.left++;
+        m.set(key, it);
+    }
+    return [...m.values()].sort((a, b) => b.min - a.min);
+}
+
+// Thanh nền dài theo số giờ so với việc dài nhất trong ngày
+const itemList = (items: DayItem[] = []) => items.length ? '<span class="pst-items">' + items.map(it =>
+    `<span class="pst-item${it.left ? '' : ' is-done'}" style="--c:${escapeHtml(it.color)};--w:${it.min / items[0].min * 100}%">` +
+    `<span>${escapeHtml(it.title)}</span><b>${hours(it.min)}</b></span>`).join('') + '</span>' : '';
+
+interface Column { tick: string; name: string; a: number; b: number; now?: boolean; items?: DayItem[] }
 
 // Biểu đồ cột xếp chồng. Chạm / rê vào một cột thì dòng dưới biểu đồ hiện đúng số của cột đó.
 function chart(cols: Column[], nameA: string, nameB: string) {
     const max = Math.max(60, ...cols.map(c => c.a + c.b));
     const found = cols.findIndex(c => c.now);
     const pick = found >= 0 ? found : cols.reduce((best, c, i) => c.a + c.b > cols[best].a + cols[best].b ? i : best, 0);
-    const seg = (min: number, kind: string) => min ? `<i class="${kind}" style="height:${min / max * 100}%"></i>` : '';
+    const seg = (min: number, kind: string, color = '') => min ? `<i class="${kind}" style="height:${min / max * 100}%${color && `;background:${escapeHtml(color)}`}"></i>` : '';
+    // Có danh sách việc thì phần việc của mình chia khúc theo màu từng việc (việc dài nhất nằm dưới cùng)
+    const own = (c: Column) => c.items ? [...c.items].reverse().map(it => seg(it.min, 'a', it.color)).join('') : seg(c.a, 'a');
     return '<section class="pst-card">' +
-        `<div class="pst-legend"><span class="a">${nameA}</span><span class="b">${nameB}</span><em>${hours(max)}</em></div>` +
+        `<div class="pst-legend"><span class="a${cols[0]?.items ? ' mix' : ''}">${nameA}</span><span class="b">${nameB}</span><em>${hours(max)}</em></div>` +
         `<div class="pst-chart${cols.length > 10 ? ' dense' : ''}">` + cols.map((c, i) =>
             `<button type="button" class="pst-col${c.now ? ' now' : ''}" data-i="${i}" aria-pressed="${i === pick}" aria-label="${c.name}: ${hours(c.a)} + ${hours(c.b)}">` +
             (cols.length > 10 ? '' : `<span class="pst-total">${c.a + c.b ? hours(c.a + c.b) : ''}</span>`) +
-            `<span class="pst-stack">${seg(c.b, 'b')}${seg(c.a, 'a')}</span><span class="pst-tick">${c.tick}</span></button>`).join('') + '</div>' +
+            `<span class="pst-stack">${seg(c.b, 'b')}${own(c)}</span><span class="pst-tick">${c.tick}</span></button>`).join('') + '</div>' +
         cols.map((c, i) => `<p class="pst-detail" data-i="${i}"${i === pick ? '' : ' hidden'}><strong>${c.name}</strong>` +
-            `<span class="a"><span>${nameA}</span> <b>${hours(c.a)}</b></span><span class="b"><span>${nameB}</span> <b>${hours(c.b)}</b></span>${c.list || ''}</p>`).join('') +
+            `<span class="a"><span>${nameA}</span> <b>${hours(c.a)}</b></span><span class="b"><span>${nameB}</span> <b>${hours(c.b)}</b></span>${itemList(c.items)}</p>`).join('') +
         '</section>';
 }
 
@@ -65,29 +88,11 @@ function pickColumn(target: EventTarget | null) {
     card.querySelectorAll<HTMLElement>('.pst-detail').forEach(d => { d.hidden = d.dataset.i !== col.dataset.i; });
 }
 
-// Từng việc trong 1 ngày: trùng tên + màu thì cộng lại, dài nhất lên đầu
-function dayList(blocks: PlannerBlock[]) {
-    const m = new Map<string, { title: string; color: string; min: number; count: number; done: number }>();
-    blocks.forEach(b => {
-        const title = b.title || 'Untitled task';
-        const key = `${b.color}|${title}`;
-        const it = m.get(key) || { title, color: b.color, min: 0, count: 0, done: 0 };
-        it.min += b.end_min - b.start_min;
-        it.count++;
-        if (b.is_done) it.done++;
-        m.set(key, it);
-    });
-    if (!m.size) return '';
-    return '<span class="pst-items">' + [...m.values()].sort((a, b) => b.min - a.min).map(it =>
-        `<span class="pst-item${it.done === it.count ? ' is-done' : ''}"><i style="background:${escapeHtml(it.color)}"></i>` +
-        `<span>${escapeHtml(it.title)}</span><b>${hours(it.min)}</b></span>`).join('') + '</span>';
-}
-
 function weekChart(dates: Date[], days: PlannerBlock[][], tasks: number[], classes: number[]) {
     const ticks = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su']; // tên ngắn cho cột hẹp (T2..CN)
     const names = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
     const today = fmtLocalDate(new Date());
-    return chart(dates.map((d, i) => ({ tick: ticks[i], name: names[i], a: tasks[i], b: classes[i], now: fmtLocalDate(d) === today, list: dayList(days[i]) })), 'My tasks', 'Class');
+    return chart(dates.map((d, i) => ({ tick: ticks[i], name: names[i], a: tasks[i], b: classes[i], now: fmtLocalDate(d) === today, items: dayItems(days[i]) })), 'My tasks', 'Class');
 }
 
 // Kỳ dài: mỗi cột 1 tuần (đã xong / chưa xong), tuần không có việc vẫn giữ chỗ
