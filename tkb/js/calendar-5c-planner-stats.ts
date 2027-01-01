@@ -18,9 +18,13 @@ const colorRows = (rows: [string, number][], total: number) => rows.map(([color,
     bar(`<input data-color="${escapeHtml(color)}" value="${escapeHtml(colorNames()[color] || '')}" placeholder="Name">`, min, total, hours(min), color)).join('');
 
 // 30 ngày / cả học kỳ: đọc bảng tổng theo ngày (supabase/planner_daily_stats.sql), tính đến hôm qua
+const cache = new Map<string, string>();
+const skeleton = (labels: string[]) => `<div class="pst-tiles">${labels.map(l => tile('–', l)).join('')}</div><p class="pst-note">Loading...</p>`;
+
 async function renderLong(box: HTMLElement, from: Date) {
     const mine = ++seq;
-    box.textContent = 'Loading...';
+    const key = `${currentUser.id}:from:${fmtLocalDate(from)}`;
+    box.innerHTML = cache.get(key) ?? skeleton(['planned', 'done', 'tasks']);
     const rows: any[] = [];
     for (let i = 0; ; i += 1000) {
         const { data, error } = await sbClient.from('planner_daily_stats').select('*')
@@ -38,6 +42,7 @@ async function renderLong(box: HTMLElement, from: Date) {
         tile(hours(add('planned_min')), 'planned') + tile(hours(add('done_min')), 'done') +
         tile(`${add('done_tasks')}/${add('tasks')}`, 'tasks') + '</div>' +
         '<p class="pst-note">Up to yesterday.</p><h4>By color</h4>' + colorRows([...colors].sort((a, b) => b[1] - a[1]), add('planned_min'));
+    cache.set(key, box.innerHTML);
 }
 
 function bar(label: string, value: number, max: number, text: string, color = 'var(--accent-color, #3b82f6)') {
@@ -52,7 +57,9 @@ async function renderStats(box: HTMLElement, offset: number) {
     const mine = ++seq;
     const monday = plannerGetMonday(new Date());
     monday.setDate(monday.getDate() + offset * 7);
-    box.textContent = 'Loading...';
+    const key = `${currentUser.id}:week:${fmtLocalDate(monday)}`;
+    // Hiện khung (hoặc số liệu lần xem trước) ngay, tải mới phía sau
+    box.innerHTML = cache.get(key) ?? skeleton(['planned', 'done', 'tasks', 'completed', 'in class', 'in exams']);
     const end = new Date(monday);
     end.setDate(end.getDate() + 6);
     const [res, due] = await Promise.all([
@@ -96,13 +103,14 @@ async function renderStats(box: HTMLElement, offset: number) {
         colorRows(group(b => b.color), sum(all)) +
         '<h4>By priority</h4>' +
         group(b => getPriorityInfo(b.priority).label).map(([label, min]) => bar(escapeHtml(label), min, sum(all), hours(min))).join('');
+    cache.set(key, box.innerHTML);
 }
 
 export function openPlannerStats() {
     const dlg = document.createElement('dialog');
     dlg.className = 'pst';
     dlg.setAttribute('aria-label', 'Statistics');
-    dlg.innerHTML = '<form method="dialog" class="pst-head"><h3>Statistics</h3><button aria-label="Close">×</button></form>' +
+    dlg.innerHTML = '<form method="dialog" class="pst-head"><h3>Statistics</h3><button class="glass-btn circle small" aria-label="Close">×</button></form>' +
         '<div class="pst-tabs"><button type="button" data-w="0" aria-pressed="true">This week</button><button type="button" data-w="-1">Last week</button><button type="button" data-d="30">30 days</button><button type="button" data-d="sem">Semester</button></div><div class="pst-body"></div>';
     const box = dlg.lastElementChild as HTMLElement;
     dlg.querySelectorAll<HTMLElement>('[data-w]').forEach(b => b.addEventListener('click', () => renderStats(box, Number(b.dataset.w))));
