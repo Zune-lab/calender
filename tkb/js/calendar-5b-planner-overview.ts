@@ -4,7 +4,7 @@ import { tkbState } from './calendar-0-state';
 import { currentUser, sbClient } from './calendar-1-core';
 import { plannerPlansRead, PLANNER_COLORS, plannerIsSameDate, plannerGetMonday, plannerPlanUpdate } from './calendar-4-planner-notify';
 import { updatePlannerWeekHeader, updatePlannerWeekLabel } from './calendar-5-planner-ui';
-import { loadPlannerBlocks } from './calendar-5-planner-blocks';
+import { loadPlannerBlocks, plannerClassMinutes, loadClassMarks } from './calendar-5-planner-blocks';
 // ===== calendar-5b-planner-overview.ts =====
 // Chế độ xem "Tổng quan" gọn cho Kế Hoạch Ngày:
 //   - Thẻ tiến độ năm (xx% of the year passed, còn N ngày)
@@ -78,7 +78,8 @@ export async function loadPlannerOverview() {
         offlineRead(`due:${startStr}:${endStr}`, () => sbClient.from('subject_details')
             .select('id, content, type, due_date, priority')
             .eq('user_id', currentUser.id).eq('status', 'upcoming')
-            .gte('due_date', startStr).lte('due_date', endStr))
+            .gte('due_date', startStr).lte('due_date', endStr)),
+        loadClassMarks()
     ]);
 
     if (seq !== plannerOverviewSeq) return; // đã có lần tải mới hơn (đổi tuần nhanh) -> bỏ kết quả cũ
@@ -151,10 +152,12 @@ function renderPlannerOverview(dir?: number) {
             const shown = items.slice(0, PLANNER_OVERVIEW_MAX_CHIPS);
             const extra = items.length - shown.length;
             const isToday = plannerIsSameDate(d, today);
+            const classMin = plannerClassMinutes(d); // đã trừ giờ cúp và lớp nghỉ
             const dateLabel = (d.getDate() === 1 || (w === 0 && i === 0))
                 ? `${d.getDate()}<small>/${d.getMonth() + 1}</small>` : `${d.getDate()}`;
             html += `<div class="pov-day${isToday ? ' is-today' : ''}" data-date="${key}">` +
                 `<button type="button" class="pov-daynum" data-date="${key}" title="Open this week in the time grid">${dateLabel}</button>` +
+                (classMin ? `<span class="pov-class"><i class="fas fa-graduation-cap"></i> ${Math.round(classMin / 6) / 10}h</span>` : '') +
                 `<div class="pov-chips">${shown.map(plannerOverviewChipHtml).join('')}</div>` +
                 (extra > 0 ? `<button type="button" class="pov-more" data-date="${key}">+${extra}</button>` : '') +
                 `</div>`;

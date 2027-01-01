@@ -62,7 +62,7 @@ On branch `license`, not yet on `main`.
 - [x] Stats: color names (saved per device), subject deadlines, exam hours
 - [x] Run `supabase/planner_daily_stats.sql` on Supabase
 - [x] Stats dialog in Vietnamese
-- [ ] Count class hours in Overview and push notifications
+- [x] Count class hours in Overview and push notifications
 - [ ] Merge `license` into `main` to deploy
 
 Rule: blocks that come from the timetable or the exam schedule are fully locked. Change them by importing again.

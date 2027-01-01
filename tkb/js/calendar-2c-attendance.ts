@@ -52,24 +52,30 @@ function render(key: string, sessions: ClassSession[], marks: ClassMark[], seq: 
         // Mỗi chữ là một đoạn riêng để phần dịch nhận ra được
         label.append(dayLabelVN((d.getDay() + 6) % 7 + 2), ` ${fmtDM(d)} · `, day.part, ` · ${hhmm(day.startMin)} – ${hhmm(day.endMin)}`);
 
-        const select = document.createElement('select');
-        select.add(new Option(day.started ? 'Attended' : 'Upcoming', ''));
-        select.add(new Option(day.started ? 'Skipped' : 'Will skip', 'skip'));
-        select.add(new Option('Class cancelled', 'off'));
-        select.value = day.status;
-        select.addEventListener('change', () => save(key, sessions, marks, day, select, seq));
+        // Nút chọn liền nhau thay cho <select>: menu của trình duyệt trắng lạc lõng trên nền tối
+        const choices = document.createElement('div');
+        choices.className = 'att-seg';
+        choices.setAttribute('role', 'group');
+        ([['', day.started ? 'Attended' : 'Upcoming'], ['skip', day.started ? 'Skipped' : 'Will skip'], ['off', 'Class cancelled']]).forEach(([value, text]) => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.dataset.kind = value;
+            btn.textContent = text;
+            btn.setAttribute('aria-pressed', String(day.status === value));
+            btn.addEventListener('click', () => { if (day.status !== value) save(key, sessions, marks, day, value, choices, seq); });
+            choices.appendChild(btn);
+        });
 
-        li.append(label, select);
+        li.append(label, choices);
         list.appendChild(li);
     });
 }
 
 // Một lựa chọn áp dụng cho mọi ca trong buổi
-async function save(key: string, sessions: ClassSession[], marks: ClassMark[], day: Day, select: HTMLSelectElement, seq: number) {
-    const value = select.value;
+async function save(key: string, sessions: ClassSession[], marks: ClassMark[], day: Day, value: string, choices: HTMLElement, seq: number) {
     const rows: ClassMark[] = day.blocks.map(b => ({ class_date: b.date, start_period: b.startPeriod, kind: value, periods: b.periods }));
     const starts = rows.map(r => r.start_period);
-    select.disabled = true;
+    choices.querySelectorAll('button').forEach(b => { b.disabled = true; });
     const { error } = value
         ? await sbClient.from('class_absences').upsert(rows.map(r => ({ user_id: currentUser.id, subject_key: key, ...r })), { onConflict: 'user_id,subject_key,class_date,start_period' })
         : await sbClient.from('class_absences').delete().eq('user_id', currentUser.id).eq('subject_key', key).eq('class_date', day.date).in('start_period', starts);
@@ -83,5 +89,5 @@ async function save(key: string, sessions: ClassSession[], marks: ClassMark[], d
         OfflineStore.set('absences:' + key, marks);
         loadClassMarks(true); // lịch tuần + thống kê theo ngay
     }
-    render(key, sessions, marks, seq); // lỗi thì ô chọn quay về giá trị cũ
+    render(key, sessions, marks, seq); // lỗi thì nút chọn quay về giá trị cũ
 }
