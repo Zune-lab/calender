@@ -52,22 +52,23 @@ function render(key: string, sessions: ClassSession[], marks: ClassMark[], seq: 
         li.className = day === next ? 'is-next' : day.started ? 'is-past' : '';
         const label = document.createElement('span');
         // Mỗi chữ là một đoạn riêng để phần dịch nhận ra được
-        const date = document.createElement('b'), time = document.createElement('small');
-        date.append(dayLabelVN((d.getDay() + 6) % 7 + 2), ` ${fmtDM(d)}`);
+        const date = document.createElement('b'), weekday = document.createElement('span'), time = document.createElement('small');
+        date.textContent = fmtDM(d);
+        weekday.append(dayLabelVN((d.getDay() + 6) % 7 + 2));
         time.append(day.part, ` · ${hhmm(day.startMin)} – ${hhmm(day.endMin)}`);
-        label.append(date, time);
+        label.append(date, weekday, time);
 
-        // Nút chọn liền nhau thay cho <select>: menu của trình duyệt trắng lạc lõng trên nền tối
+        // Không chọn gì = đi học bình thường / sắp tới, nên chỉ cần 2 nút; bấm lại nút đang chọn để bỏ
         const choices = document.createElement('div');
         choices.className = 'att-seg';
         choices.setAttribute('role', 'group');
-        ([['', day.started ? 'Attended' : 'Upcoming'], ['skip', day.started ? 'Skipped' : 'Will skip'], ['off', 'Class cancelled']]).forEach(([value, text]) => {
+        ([['skip', day.started ? 'Skipped' : 'Will skip'], ['off', 'Class cancelled']]).forEach(([value, text]) => {
             const btn = document.createElement('button');
             btn.type = 'button';
             btn.dataset.kind = value;
             btn.textContent = text;
             btn.setAttribute('aria-pressed', String(day.status === value));
-            btn.addEventListener('click', () => { if (day.status !== value) save(key, sessions, marks, day, value, choices, seq); });
+            btn.addEventListener('click', () => save(key, sessions, marks, day, day.status === value ? '' : value, choices, seq));
             choices.appendChild(btn);
         });
 
