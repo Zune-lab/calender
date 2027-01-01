@@ -521,6 +521,7 @@ export const VI: Record<string, string> = {
 "CLASSES THIS WEEK": "BUỔI HỌC TUẦN NÀY",
 "EXAMS": "MÔN THI",
 "UPCOMING EXAMS": "THI SẮP TỚI",
+"DUE IN 7 DAYS": "HẠN TRONG 7 NGÀY",
 "Signed in as:": "Đang đăng nhập:",
 "Open Timetable": "Vào Thời Khóa Biểu",
 "Open Exams": "Vào Lịch Thi",
