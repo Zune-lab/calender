@@ -224,7 +224,7 @@ export function plannerReflowDayWithDraft(dateStr: string, colEl: HTMLElement, m
 }
 
 // Vẽ lại layout (cột) cho toàn bộ khối của 1 ngày, dùng khi render tĩnh (không kéo-thả)
-function applyPlannerDayReflow(dateStr: string, colEl: HTMLElement) {
+export function applyPlannerDayReflow(dateStr: string, colEl: HTMLElement) {
     const blocks = tkbState.plannerBlocksByDate[dateStr] || [];
     const locked = plannerLockedItems(colEl);
     const layout = computePlannerDayLayout([...locked, ...blocks]);
@@ -332,14 +332,15 @@ function renderPlannerClasses(col: HTMLElement, date: Date): number {
         if (Number(s.day) !== day || !isSubjectActiveInWeek(s, Math.floor(days / 7))) return;
         const range = plannerClassRange(s);
         if (!range || range[1] <= range[0]) return;
+        const { off, missed, missedMin } = plannerClassAbsence(s, date, range[1] - range[0]);
+        const all = missedMin >= range[1] - range[0];
+        if (all && !off) return; // cúp cả buổi: tuần đó không hiện trên planner, việc trùng giờ được dùng hết cột
         addLockedBlock(col, 'planner-class', range[0], range[1], s.name,
             `${plannerFmtHM(range[0])} - ${plannerFmtHM(range[1])}${s.room ? ' · ' + s.room : ''}`);
-        const { off, missed, missedMin } = plannerClassAbsence(s, date, range[1] - range[0]);
         if (missed) {
             const el = col.firstElementChild!; // khối vừa thêm (col.prepend)
-            const all = missedMin >= range[1] - range[0];
             if (all) el.classList.add('is-missed');
-            el.querySelector('b')!.insertAdjacentHTML('afterend', `<em>${off ? 'Class cancelled' : all ? 'Skipped' : `Skipped ${missed} period${missed > 1 ? 's' : ''}`}</em>`);
+            el.querySelector('b')!.insertAdjacentHTML('afterend', `<em>${off ? 'Class cancelled' : `Skipped ${missed} period${missed > 1 ? 's' : ''}`}</em>`);
         }
         count++;
     });

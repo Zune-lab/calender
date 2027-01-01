@@ -240,12 +240,25 @@ body.light-mode .notif-lead-select-container .select-arrow { color: #94a3b8; }
 /* Điểm danh trong popup môn học */
 .attendance-box { margin-top: 12px; font-size: 0.9rem; }
 .attendance-box summary { cursor: pointer; font-weight: 600; }
-.attendance-list { list-style: none; margin: 8px 0 0; padding: 0; max-height: 26vh; overflow-y: auto; }
-.attendance-list li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px 12px; padding: 7px 0; }
-.att-seg { display: inline-flex; gap: 2px; padding: 2px; border-radius: 10px; background: rgba(128, 128, 128, 0.16); }
-.att-seg button { font: inherit; font-size: 0.8rem; white-space: nowrap; color: inherit; opacity: 0.6; background: transparent; border: 0; border-radius: 8px; padding: 4px 10px; cursor: pointer; transition: background 0.15s, opacity 0.15s; }
-.att-seg button:hover { opacity: 1; }
-.att-seg button[aria-pressed="true"] { opacity: 1; font-weight: 600; background: rgba(128, 128, 128, 0.38); }
-.att-seg button[data-kind="skip"][aria-pressed="true"] { background: #d97706; color: #fff; }
-.att-seg button[data-kind="off"][aria-pressed="true"] { background: #2563eb; color: #fff; }
+/* Danh sách nổi đè lên nội dung bên dưới nên mở ra không đẩy gì cả */
+.attendance-box { position: relative; z-index: 5; }
+.attendance-list { position: absolute; top: calc(100% + 8px); left: 0; z-index: 1; box-sizing: border-box; width: min(430px, 100%); max-height: min(320px, 40vh); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; list-style: none; margin: 0; padding: 6px; background: #1c1f27; border: 1px solid rgba(128, 128, 128, 0.28); border-radius: 16px; box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45); transform-origin: top left; }
+body.light-mode .attendance-list { background: #fff; box-shadow: 0 16px 40px rgba(15, 23, 42, 0.18); }
+.attendance-box[open] .attendance-list { animation: att-pop 0.18s cubic-bezier(0.23, 1, 0.32, 1); }
+@keyframes att-pop { from { opacity: 0; transform: scale(0.97); } }
+@media (prefers-reduced-motion: reduce) { .attendance-box[open] .attendance-list { animation: none; } }
+.attendance-list li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 12px; padding: 10px 12px; }
+.attendance-list li + li { box-shadow: 0 -1px 0 rgba(128, 128, 128, 0.16); }
+.attendance-list li > span { display: grid; grid-template-columns: 3.4em auto; column-gap: 12px; align-items: center; }
+.attendance-list li b { grid-row: span 2; font-size: 1.1rem; font-variant-numeric: tabular-nums; }
+.attendance-list li small { font-size: 0.76rem; opacity: 0.6; font-variant-numeric: tabular-nums; }
+.attendance-list li.is-past > span { opacity: 0.65; }
+.attendance-list li.is-next { background: color-mix(in srgb, var(--accent-color, #3b82f6) 16%, transparent); box-shadow: none; border-radius: 12px; }
+.attendance-list li.is-next + li { box-shadow: none; }
+.att-seg { display: inline-flex; gap: 6px; }
+.att-seg button { font: inherit; font-size: 0.78rem; white-space: nowrap; color: inherit; background: transparent; border: 1px solid rgba(128, 128, 128, 0.35); border-radius: 999px; padding: 5px 12px; cursor: pointer; transition: background-color 0.15s ease-out, border-color 0.15s ease-out, scale 0.15s ease-out; }
+@media (hover: hover) { .att-seg button:hover { background: rgba(128, 128, 128, 0.18); } }
+.att-seg button:active { scale: 0.97; }
+.att-seg button[data-kind="skip"][aria-pressed="true"] { background: #b45309; border-color: #b45309; color: #fff; }
+.att-seg button[data-kind="off"][aria-pressed="true"] { background: #2563eb; border-color: #2563eb; color: #fff; }
 .att-seg button:disabled { cursor: wait; }
