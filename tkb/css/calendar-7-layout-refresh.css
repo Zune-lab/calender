@@ -494,6 +494,12 @@ body.light-mode .pst-tile small { color: #b45309; }
 .pst-detail[hidden] { display: none; }
 .pst-detail strong { color: var(--text-main); margin-right: auto; }
 .pst-detail b { color: var(--text-main); }
+/* Danh sách việc của ngày đang chọn: chấm màu - tên - số giờ; việc đã xong thì gạch ngang như trên lưới */
+.pst-items { flex-basis: 100%; display: grid; gap: 4px; margin-top: 4px; }
+.pst-item { display: grid; grid-template-columns: 8px 1fr auto; align-items: center; gap: 8px; }
+.pst-item i { width: 8px; height: 8px; border-radius: 50%; }
+.pst-item span { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--text-main); }
+.pst-item.is-done span { text-decoration: line-through; opacity: .6; }
 .pst summary { cursor: pointer; font-weight: 600; }
 .pst details[open] summary { margin-bottom: 10px; }
 .pst-row { display: grid; grid-template-columns: 110px 1fr 48px; align-items: center; gap: 10px; margin: 6px 0; }

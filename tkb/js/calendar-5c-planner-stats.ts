@@ -38,7 +38,7 @@ function hero(done: string, total: string, doneMin: string, plannedMin: string, 
 const section = (title: string, body: string, open = false) =>
     body ? `<details class="pst-card"${open ? ' open' : ''}><summary>${title}</summary>${body}</details>` : '';
 
-interface Column { tick: string; name: string; a: number; b: number; now?: boolean }
+interface Column { tick: string; name: string; a: number; b: number; now?: boolean; list?: string }
 
 // Biểu đồ cột xếp chồng. Chạm / rê vào một cột thì dòng dưới biểu đồ hiện đúng số của cột đó.
 function chart(cols: Column[], nameA: string, nameB: string) {
@@ -53,7 +53,7 @@ function chart(cols: Column[], nameA: string, nameB: string) {
             (cols.length > 10 ? '' : `<span class="pst-total">${c.a + c.b ? hours(c.a + c.b) : ''}</span>`) +
             `<span class="pst-stack">${seg(c.b, 'b')}${seg(c.a, 'a')}</span><span class="pst-tick">${c.tick}</span></button>`).join('') + '</div>' +
         cols.map((c, i) => `<p class="pst-detail" data-i="${i}"${i === pick ? '' : ' hidden'}><strong>${c.name}</strong>` +
-            `<span class="a"><span>${nameA}</span> <b>${hours(c.a)}</b></span><span class="b"><span>${nameB}</span> <b>${hours(c.b)}</b></span></p>`).join('') +
+            `<span class="a"><span>${nameA}</span> <b>${hours(c.a)}</b></span><span class="b"><span>${nameB}</span> <b>${hours(c.b)}</b></span>${c.list || ''}</p>`).join('') +
         '</section>';
 }
 
@@ -65,11 +65,29 @@ function pickColumn(target: EventTarget | null) {
     card.querySelectorAll<HTMLElement>('.pst-detail').forEach(d => { d.hidden = d.dataset.i !== col.dataset.i; });
 }
 
-function weekChart(dates: Date[], tasks: number[], classes: number[]) {
+// Từng việc trong 1 ngày: trùng tên + màu thì cộng lại, dài nhất lên đầu
+function dayList(blocks: PlannerBlock[]) {
+    const m = new Map<string, { title: string; color: string; min: number; count: number; done: number }>();
+    blocks.forEach(b => {
+        const title = b.title || 'Untitled task';
+        const key = `${b.color}|${title}`;
+        const it = m.get(key) || { title, color: b.color, min: 0, count: 0, done: 0 };
+        it.min += b.end_min - b.start_min;
+        it.count++;
+        if (b.is_done) it.done++;
+        m.set(key, it);
+    });
+    if (!m.size) return '';
+    return '<span class="pst-items">' + [...m.values()].sort((a, b) => b.min - a.min).map(it =>
+        `<span class="pst-item${it.done === it.count ? ' is-done' : ''}"><i style="background:${escapeHtml(it.color)}"></i>` +
+        `<span>${escapeHtml(it.title)}</span><b>${hours(it.min)}</b></span>`).join('') + '</span>';
+}
+
+function weekChart(dates: Date[], days: PlannerBlock[][], tasks: number[], classes: number[]) {
     const ticks = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su']; // tên ngắn cho cột hẹp (T2..CN)
     const names = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
     const today = fmtLocalDate(new Date());
-    return chart(dates.map((d, i) => ({ tick: ticks[i], name: names[i], a: tasks[i], b: classes[i], now: fmtLocalDate(d) === today })), 'My tasks', 'Class');
+    return chart(dates.map((d, i) => ({ tick: ticks[i], name: names[i], a: tasks[i], b: classes[i], now: fmtLocalDate(d) === today, list: dayList(days[i]) })), 'My tasks', 'Class');
 }
 
 // Kỳ dài: mỗi cột 1 tuần (đã xong / chưa xong), tuần không có việc vẫn giữ chỗ
@@ -112,7 +130,7 @@ function longHtml(rows: any[], from: Date) {
     return (total
         ? hero(`${done}`, `${total}`, hours(add('done_min')), hours(planned), Math.round(done / total * 100)) +
             trendChart(rows, from) +
-            section('By color', colorRows([...colors].sort((a, b) => b[1] - a[1]), planned), true)
+            section('By color', colorRows([...colors].sort((a, b) => b[1] - a[1]), planned))
         : '<p class="pst-empty">No tasks in this period.</p>') +
         '<p class="pst-note center">Up to yesterday.</p>';
 }
@@ -165,8 +183,8 @@ function weekHtml(monday: Date, blocks: Record<string, PlannerBlock[]>, dueItems
             skipped ? `<small><span>Skipped</span> ${hours(skipped)}</small>` : '') +
         tile(hours(exams), 'in exams') +
         tile(left, 'deadlines left') + '</div>' +
-        weekChart(dates, days.map(sum), classes) +
-        section('By color', colorRows(group(b => b.color), sum(all)), true) +
+        weekChart(dates, days, days.map(sum), classes) +
+        section('By color', colorRows(group(b => b.color), sum(all))) +
         section('By priority', group(b => getPriorityInfo(b.priority).label).map(([label, min]) => bar(escapeHtml(label), min, sum(all), hours(min))).join(''));
 }
 
