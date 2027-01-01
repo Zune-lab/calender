@@ -23,14 +23,16 @@ function bar(label: string, value: number, max: number, text: string, color = 'v
         `<span class="pst-value">${text}</span></div>`;
 }
 
-const tile = (value: string, label: string) => `<div class="pst-tile"><b>${value}</b><span>${label}</span></div>`;
+// Ô số liệu: số + nhãn; extra là dòng phụ nhỏ (vd giờ đã cúp)
+const tile = (value: string, label: string, extra = '') =>
+    `<div class="pst-tile"><b>${value}</b><span>${label}</span>${extra}</div>`;
 
-// Thẻ chính: đã xong bao nhiêu việc, kèm thanh tiến độ
+// Thẻ chính: vòng tiến độ + đã xong bao nhiêu việc
 function hero(done: string, total: string, doneMin: string, plannedMin: string, pct: number, previous = '') {
-    return '<section class="pst-card">' +
-        `<div class="pst-hero"><b>${done}<small>/${total}</small></b><span>tasks done</span><strong>${pct}%</strong></div>` +
-        `<span class="pst-track"><span class="pst-fill" style="width:${pct}%"></span></span>` +
-        `<p class="pst-note"><span>Hours done</span>: <b>${doneMin} / ${plannedMin}</b></p>${previous}</section>`;
+    return '<section class="pst-card pst-hero">' +
+        `<div class="pst-ring" style="--p:${pct}"><strong>${pct}%</strong></div>` +
+        `<div><b>${done}<small>/${total}</small></b> <span>tasks done</span>` +
+        `<p class="pst-note"><span>Hours done</span>: <b>${doneMin} / ${plannedMin}</b></p>${previous}</div></section>`;
 }
 
 const section = (title: string, body: string, open = false) =>
@@ -48,6 +50,7 @@ function chart(cols: Column[], nameA: string, nameB: string) {
         `<div class="pst-legend"><span class="a">${nameA}</span><span class="b">${nameB}</span><em>${hours(max)}</em></div>` +
         `<div class="pst-chart${cols.length > 10 ? ' dense' : ''}">` + cols.map((c, i) =>
             `<button type="button" class="pst-col${c.now ? ' now' : ''}" data-i="${i}" aria-pressed="${i === pick}" aria-label="${c.name}: ${hours(c.a)} + ${hours(c.b)}">` +
+            (cols.length > 10 ? '' : `<span class="pst-total">${c.a + c.b ? hours(c.a + c.b) : ''}</span>`) +
             `<span class="pst-stack">${seg(c.b, 'b')}${seg(c.a, 'a')}</span><span class="pst-tick">${c.tick}</span></button>`).join('') + '</div>' +
         cols.map((c, i) => `<p class="pst-detail" data-i="${i}"${i === pick ? '' : ' hidden'}><strong>${c.name}</strong>` +
             `<span class="a"><span>${nameA}</span> <b>${hours(c.a)}</b></span><span class="b"><span>${nameB}</span> <b>${hours(c.b)}</b></span></p>`).join('') +
@@ -158,11 +161,12 @@ function weekHtml(monday: Date, blocks: Record<string, PlannerBlock[]>, dueItems
 
     return hero(`${done.length}`, `${all.length}`, hours(sum(done)), hours(sum(all)), all.length ? Math.round(done.length / all.length * 100) : 0, beforeText) +
         '<div class="pst-tiles">' +
-        tile(hours(classes.reduce((a: number, b: number) => a + b, 0)), 'in class') + tile(hours(exams), 'in exams') +
+        tile(hours(classes.reduce((a: number, b: number) => a + b, 0)), 'in class',
+            skipped ? `<small><span>Skipped</span> ${hours(skipped)}</small>` : '') +
+        tile(hours(exams), 'in exams') +
         tile(left, 'deadlines left') + '</div>' +
-        (skipped ? `<p class="pst-note center"><span>Hours skipped</span>: <b>${hours(skipped)}</b></p>` : '') +
         weekChart(dates, days.map(sum), classes) +
-        section('By color', colorRows(group(b => b.color), sum(all))) +
+        section('By color', colorRows(group(b => b.color), sum(all)), true) +
         section('By priority', group(b => getPriorityInfo(b.priority).label).map(([label, min]) => bar(escapeHtml(label), min, sum(all), hours(min))).join(''));
 }
 

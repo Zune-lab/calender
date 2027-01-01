@@ -157,7 +157,7 @@ function renderPlannerOverview(dir?: number) {
                 ? `${d.getDate()}<small>/${d.getMonth() + 1}</small>` : `${d.getDate()}`;
             html += `<div class="pov-day${isToday ? ' is-today' : ''}" data-date="${key}">` +
                 `<button type="button" class="pov-daynum" data-date="${key}" title="Open this week in the time grid">${dateLabel}</button>` +
-                (classMin ? `<span class="pov-class"><i class="fas fa-graduation-cap"></i> ${Math.round(classMin / 6) / 10}h</span>` : '') +
+                (classMin ? `<span class="pov-class"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-label="Class"><path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c3 2 9 2 12 0v-5"/></svg> ${Math.round(classMin / 6) / 10}h</span>` : '') +
                 `<div class="pov-chips">${shown.map(plannerOverviewChipHtml).join('')}</div>` +
                 (extra > 0 ? `<button type="button" class="pov-more" data-date="${key}">+${extra}</button>` : '') +
                 `</div>`;

@@ -83,6 +83,7 @@ body.light-mode .pov-daynum:hover { background: rgba(15, 23, 42, 0.07); }
 body.light-mode .pov-day.is-today .pov-daynum { background: var(--ink-2); color: #fff; }
 
 .pov-class { align-self: center; font-size: 0.62rem; font-weight: 600; white-space: nowrap; opacity: 0.6; }
+.pov-class svg { vertical-align: -1px; }
 .pov-chips { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
 .pov-chip {
     display: flex; align-items: center; gap: 4px; width: 100%; min-width: 0;
