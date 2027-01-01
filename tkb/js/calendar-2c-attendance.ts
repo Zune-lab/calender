@@ -79,13 +79,19 @@ function render(key: string, sessions: ClassSession[], marks: ClassMark[], seq: 
     if (keep !== null) { list.scrollTop = keep; return; }
     // Mở ra là thấy buổi vừa học ở trên cùng, ngay dưới là buổi sắp tới. Mục đang đóng thì cuộn lúc mở.
     const box = byId('attendance-box') as HTMLDetailsElement;
-    const jump = () => {
-        const rows = list.children as HTMLCollectionOf<HTMLElement>;
-        const last = rows[Math.max(0, days.filter(d => d.started).length - 1)];
-        if (box.open && last) list.scrollTop = last.offsetTop;
-    };
-    box.ontoggle = jump;
+    const rows = list.children as HTMLCollectionOf<HTMLElement>;
+    const first = Math.max(0, days.filter(d => d.started).length - 1);
+    const jump = () => { if (box.open && rows[first]) list.scrollTop = rows[first].offsetTop; };
+    box.ontoggle = () => { jump(); if (box.open) deal(rows, first); };
     requestAnimationFrame(jump);
+}
+
+// Bấm mở mục: các buổi đang nhìn thấy trải ra lần lượt từ trên xuống
+function deal(rows: HTMLCollectionOf<HTMLElement>, first: number) {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    Array.from(rows).slice(first, first + 7).forEach((row, i) =>
+        row.animate([{ opacity: 0, transform: 'translateY(-10px)' }, { opacity: 1, transform: 'none' }],
+            { duration: 240, delay: i * 45, easing: 'cubic-bezier(0.23, 1, 0.32, 1)', fill: 'backwards' }));
 }
 
 // Một lựa chọn áp dụng cho mọi ca trong buổi

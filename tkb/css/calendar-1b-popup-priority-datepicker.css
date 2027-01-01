@@ -240,6 +240,11 @@ body.light-mode .notif-lead-select-container .select-arrow { color: #94a3b8; }
 /* Điểm danh trong popup môn học */
 .attendance-box { margin-top: 12px; font-size: 0.9rem; }
 .attendance-box summary { cursor: pointer; font-weight: 600; }
+/* Mở / đóng thì khung giãn êm (trình duyệt chưa hỗ trợ thì mở ngay như cũ) */
+.attendance-box { interpolate-size: allow-keywords; }
+.attendance-box::details-content { height: 0; overflow: hidden; transition: height 0.25s cubic-bezier(0.23, 1, 0.32, 1), content-visibility 0.25s allow-discrete; }
+.attendance-box[open]::details-content { height: auto; }
+@media (prefers-reduced-motion: reduce) { .attendance-box::details-content { transition: none; } }
 .attendance-list { position: relative; list-style: none; margin: 8px 0 0; padding: 0 0 20px; max-height: min(320px, 40vh); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; -webkit-mask-image: linear-gradient(#000 calc(100% - 24px), transparent); mask-image: linear-gradient(#000 calc(100% - 24px), transparent); }
 .attendance-list li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 12px; padding: 10px 12px; }
 .attendance-list li + li { box-shadow: 0 -1px 0 rgba(128, 128, 128, 0.16); }
@@ -253,6 +258,6 @@ body.light-mode .notif-lead-select-container .select-arrow { color: #94a3b8; }
 .att-seg button { font: inherit; font-size: 0.78rem; white-space: nowrap; color: inherit; background: transparent; border: 1px solid rgba(128, 128, 128, 0.35); border-radius: 999px; padding: 5px 12px; cursor: pointer; transition: background-color 0.15s ease-out, border-color 0.15s ease-out, scale 0.15s ease-out; }
 @media (hover: hover) { .att-seg button:hover { background: rgba(128, 128, 128, 0.18); } }
 .att-seg button:active { scale: 0.97; }
-.att-seg button[data-kind="skip"][aria-pressed="true"] { background: #b45309; border-color: #b45309; color: #fff; font-weight: 600; }
-.att-seg button[data-kind="off"][aria-pressed="true"] { background: #2563eb; border-color: #2563eb; color: #fff; font-weight: 600; }
+.att-seg button[data-kind="skip"][aria-pressed="true"] { background: #b45309; border-color: #b45309; color: #fff; }
+.att-seg button[data-kind="off"][aria-pressed="true"] { background: #2563eb; border-color: #2563eb; color: #fff; }
 .att-seg button:disabled { cursor: wait; }
