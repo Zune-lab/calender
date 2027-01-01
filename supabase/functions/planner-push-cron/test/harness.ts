@@ -66,4 +66,21 @@ ok((await call({ test: true }, "bad")).reason === "not_signed_in", "gửi thử 
 ok(take().every((x) => x.tag === "sgu-test"), "chỉ gửi tag sgu-test");
 DB.push_subscriptions = [{ id: "s9", user_id: "u1", endpoint: "https://evil.example/x", p256dh: "a", auth: "b" }];
 ok((await call({ test: true }, "user-jwt")).reason === "no_subscription" && take().length === 0, "không gửi tới endpoint ngoài danh sách push");
+// tóm tắt buổi sáng: 02/11/2026 là Thứ Hai
+sentLog.length = 0; DB.push_log = []; DB.daily_plans = [];
+DB.push_subscriptions = [{ id: "s1", user_id: "u1", endpoint: "https://fcm.googleapis.com/ok", p256dh: "a", auth: "b" }];
+DB.user_settings = [{ user_id: "u1", semester_start_date: "2026-11-02" }];
+DB.subjects = [
+  { user_id: "u1", name: "Máy học (Thực hành)", day: 2, time_slot: "Tiết 1 - 3", weeks: "1", room: "1.A402" },
+  { user_id: "u1", name: "Mạng", day: 2, time_slot: "Tiết 6 - 8", weeks: "1", room: "C.101" },
+  { user_id: "u1", name: "Thứ khác", day: 3, time_slot: "Tiết 1 - 3", weeks: "1" },
+];
+DB.class_absences = [{ user_id: "u1", subject_key: "mạng", class_date: "2026-11-02", start_period: 6, kind: "off" }];
+DB.exams = [{ user_id: "u1", subject_name: "Anh văn", exam_date: "02/11/2026", exam_time: "9g30", room: "P1" }];
+vn(6, 0); await call(); s = take();
+ok(s.length === 1 && s[0].title === "Hôm nay: 1 môn thi · 1 ca học", "06:00 gửi tóm tắt: " + s[0]?.title);
+ok(s[0]?.body === "Thi 09:30 Anh văn · P1\n07:00 Máy học (Thực hành) · 1.A402\n13:00 Mạng — thầy cho nghỉ", "nội dung có lớp nghỉ, không có môn ngày khác");
+vn(6, 5); await call(); ok(take().length === 0, "không gửi lặp trong ngày");
+DB.push_log = []; DB.subjects = []; DB.exams = []; DB.class_absences = [];
+vn(6, 10); await call(); ok(take().length === 0, "ngày trống thì không gửi");
 console.log(fails ? `${fails} FAILED` : "ALL PASSED"); Deno.exit(fails ? 1 : 0);

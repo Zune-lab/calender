@@ -5,12 +5,14 @@
 //   1) Báo trước N phút cho việc trong Kế Hoạch Ngày (N = user_settings.notif_lead_min, mặc định 5)
 //   2) Chuông "⏰ Đến giờ" đúng giờ bắt đầu (cùng tag với mốc 1 -> thay thế, không chồng 2 thông báo)
 //   3) Báo HẠN cho Ghi chú/Công việc theo mức ưu tiên: 1 lần khi vào cửa sổ báo trước + 1 lần đúng ngày hạn
+//   4) Tóm tắt buổi sáng lúc 06:00: lịch học (kèm nghỉ / cúp đã đánh dấu), lịch thi, việc trong ngày
 // Ngoài ra: POST {"test": true} kèm JWT người dùng -> gửi 1 thông báo thử tới thiết bị của chính người đó (nút "Gửi thử" ở Cài đặt).
 // Tag thông báo trùng với client (evt_<ngày>_<id>, detail_...) nên nếu app đang mở thì chỉ hiện 1 thông báo.
 // =========================================================
 
 import { createClient } from "npm:@supabase/supabase-js@2";
 import webpush from "npm:web-push@3.6.7";
+import { buildMorning } from "./morning.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -36,6 +38,10 @@ const MAX_LEAD_DAYS = 7;
 // Báo Hạn chỉ trong khung giờ ban ngày (VN) để không đánh thức người dùng lúc nửa đêm; chạy mỗi 5 phút cho nhẹ DB.
 const DEADLINE_FROM_MIN = 7 * 60;
 const DEADLINE_TO_MIN = 22 * 60;
+
+// Tóm tắt buổi sáng: gửi trong khung 06:00–07:00 (mỗi 5 phút, để lỡ lỗi tạm thời còn thử lại)
+const MORNING_FROM_MIN = 6 * 60;
+const MORNING_TO_MIN = 7 * 60;
 
 const CORS = {
     "Access-Control-Allow-Origin": "*",
@@ -316,6 +322,50 @@ async function deadlineReminders(supabase: any, todayStr: string) {
     return { sent };
 }
 
+// ---------- 4: tóm tắt buổi sáng (mỗi người 1 lần/ngày) ----------
+async function morningSummary(supabase: any, todayStr: string) {
+    const { data: devices, error } = await supabase.from("push_subscriptions").select("user_id");
+    if (error) throw new Error("push_subscriptions: " + error.message);
+    const key = `am_${todayStr}`;
+    const { data: done, error: doneErr } = await supabase.from("push_log").select("user_id").eq("key", key);
+    if (doneErr) throw new Error("push_log: " + doneErr.message);
+    const sentTo = new Set((done ?? []).map((r: any) => r.user_id));
+    const userIds = [...new Set<string>((devices ?? []).map((r: any) => r.user_id))].filter((id) => !sentTo.has(id));
+    if (!userIds.length) return { sent: 0 };
+
+    const results = await Promise.all([
+        supabase.from("user_settings").select("user_id, semester_start_date").in("user_id", userIds),
+        supabase.from("subjects").select("user_id, name, day, time_slot, weeks, room, exact_time").in("user_id", userIds),
+        supabase.from("class_absences").select("user_id, subject_key, class_date, start_period, kind").eq("class_date", todayStr).in("user_id", userIds),
+        supabase.from("exams").select("user_id, subject_name, exam_date, exam_time, room").in("user_id", userIds),
+        supabase.rpc("planner_plans", { p_from: todayStr, p_to: todayStr }).select("user_id, title, start_min")
+            .eq("plan_date", todayStr).eq("is_done", false).in("user_id", userIds),
+    ]);
+    // Thiếu 1 nguồn thì không gửi (tránh tóm tắt sai), lần sau thử lại
+    const failed = results.find((r: any) => r.error);
+    if (failed) throw new Error("morning: " + failed.error.message);
+    const [settings, subjects, marks, exams, plans] = results.map((r: any) => r.data ?? []);
+
+    const subsByUser = await loadSubs(supabase, userIds);
+    let sent = 0;
+    for (const userId of userIds) {
+        const mine = (rows: any[]) => rows.filter((r) => r.user_id === userId);
+        const message = buildMorning(todayStr, {
+            semesterStart: mine(settings)[0]?.semester_start_date,
+            subjects: mine(subjects), marks: mine(marks), exams: mine(exams), plans: mine(plans),
+        });
+        const subs = subsByUser.get(userId) ?? [];
+        if (!message || !subs.length) continue;
+        const { data: fresh } = await supabase.from("push_log")
+            .upsert([{ user_id: userId, key }], { onConflict: "user_id,key", ignoreDuplicates: true }).select("key");
+        if (!fresh?.length) continue;
+        const o = await sendToSubs(supabase, subs, { ...message, tag: key }, 3 * 3600);
+        sent += o.delivered;
+        if (o.delivered === 0 && o.transient) await supabase.from("push_log").delete().eq("user_id", userId).eq("key", key);
+    }
+    return { sent };
+}
+
 // ---------- Gửi thử cho chính người gọi ----------
 async function handleTest(supabase: any, req: Request) {
     const jwt = (req.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "");
@@ -346,6 +396,9 @@ Deno.serve(async (req) => {
         // lỗi phần hoãn (vd chưa chạy migration) không được chặn các thông báo khác
         out.snoozes = await snoozeReminders(supabase).catch((e) => { console.error("[planner-push-cron]", e); return { error: "failed" }; });
         out.ends = await endChecks(supabase, todayStr, nowMin);
+        if (nowMin >= MORNING_FROM_MIN && nowMin < MORNING_TO_MIN && nowMin % 5 === 0) {
+            out.morning = await morningSummary(supabase, todayStr).catch((e) => { console.error("[planner-push-cron]", e); return { error: "failed" }; });
+        }
         // Khung giờ ban ngày + mỗi 5 phút
         if (nowMin >= DEADLINE_FROM_MIN && nowMin < DEADLINE_TO_MIN && nowMin % 5 === 0) {
             out.deadlines = await deadlineReminders(supabase, todayStr);

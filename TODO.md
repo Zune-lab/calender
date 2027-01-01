@@ -78,7 +78,7 @@ Manual checks (login required)
 - [x] Quick add from Vietnamese text ("học toán 7h tối mai 2 tiếng"): type it in the title of a new task
 - [ ] Day / 3-day view on phones (on hold)
 - [x] Duplicate a task: button in the edit popup, suggests the next day
-- [ ] Morning summary notification (classes, exams, tasks)
+- [x] Morning summary notification (classes, exams, tasks), 06:00; deploy `planner-push-cron`
 - [ ] Search
 - [ ] Keyboard shortcuts
 - [ ] Export to .ics
