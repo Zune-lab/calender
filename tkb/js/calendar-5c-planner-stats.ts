@@ -1,5 +1,5 @@
 // ===== Thống kê: tuần này / tuần trước (dữ liệu gốc), 30 ngày / học kỳ (bảng tổng) =====
-import { escapeHtml, getPriorityInfo, fmtLocalDate, weekSlideIn } from '../../core/shared';
+import { escapeHtml, getPriorityInfo, fmtLocalDate } from '../../core/shared';
 import { tkbState } from './calendar-0-state';
 import { currentUser, sbClient } from './calendar-1-core';
 import { plannerGetMonday } from './calendar-4-planner-notify';
@@ -56,7 +56,7 @@ function chart(cols: Column[], nameA: string, nameB: string) {
 
 function pickColumn(target: EventTarget | null) {
     const col = (target as Element).closest?.<HTMLElement>('.pst-col');
-    if (!col) return;
+    if (!col || col.getAttribute('aria-pressed') === 'true') return;
     const card = col.closest('.pst-card')!;
     card.querySelectorAll<HTMLElement>('.pst-col').forEach(c => c.setAttribute('aria-pressed', String(c === col)));
     card.querySelectorAll<HTMLElement>('.pst-detail').forEach(d => { d.hidden = d.dataset.i !== col.dataset.i; });
@@ -91,25 +91,35 @@ function trendChart(rows: any[], from: Date) {
 
 const skeleton = '<div class="pst-skel"></div><div class="pst-skel tall"></div>';
 
-// Nội dung mới trượt vào theo hướng bấm, thanh và cột mọc lên (lớp .enter)
-let enterTimer = 0;
+// Nội dung mới hiện dần + trượt nhẹ theo hướng bấm (dir = 0: chỉ hiện dần)
 function enter(box: HTMLElement, dir: number) {
-    weekSlideIn(box.children, dir, { dist: 24, stagger: 35, duration: 300, scale: 1 });
-    box.classList.remove('enter');
-    void box.offsetWidth; // để animation CSS chạy lại
-    box.classList.add('enter');
-    clearTimeout(enterTimer);
-    enterTimer = window.setTimeout(() => box.classList.remove('enter'), 700);
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    box.animate([{ opacity: 0, transform: `translateX(${dir * 12}px)` }, { opacity: 1, transform: 'none' }], { duration: 200, easing: 'ease-out' });
 }
 
 // 30 ngày / cả học kỳ: đọc bảng tổng theo ngày (supabase/planner_daily_stats.sql), tính đến hôm qua
-const cache = new Map<string, string>();
+// Bảng tổng chỉ cập nhật mỗi đêm nên tải 1 lần là đủ cho cả phiên
+const longCache = new Map<string, any[]>();
+
+function longHtml(rows: any[], from: Date) {
+    const add = (k: string) => rows.reduce((t, r) => t + r[k], 0);
+    const colors = new Map<string, number>();
+    rows.forEach(r => colors.set(r.color, (colors.get(r.color) || 0) + r.planned_min));
+    const total = add('tasks'), done = add('done_tasks'), planned = add('planned_min');
+    return (total
+        ? hero(`${done}`, `${total}`, hours(add('done_min')), hours(planned), Math.round(done / total * 100)) +
+            trendChart(rows, from) +
+            section('By color', colorRows([...colors].sort((a, b) => b[1] - a[1]), planned), true)
+        : '<p class="pst-empty">No tasks in this period.</p>') +
+        '<p class="pst-note center">Up to yesterday.</p>';
+}
 
 async function renderLong(box: HTMLElement, from: Date) {
     const mine = ++seq;
-    const key = `${currentUser.id}:from:${fmtLocalDate(from)}`;
-    const cached = cache.get(key);
-    box.innerHTML = cached ?? skeleton;
+    const key = `${currentUser.id}:${fmtLocalDate(from)}`;
+    const known = longCache.get(key);
+    if (known) { box.innerHTML = longHtml(known, from); return; }
+    box.innerHTML = skeleton;
     const rows: any[] = [];
     for (let i = 0; ; i += 1000) {
         const { data, error } = await sbClient.from('planner_daily_stats').select('*')
@@ -120,18 +130,9 @@ async function renderLong(box: HTMLElement, from: Date) {
         rows.push(...data);
         if (data.length < 1000) break;
     }
-    const add = (k: string) => rows.reduce((t, r) => t + r[k], 0);
-    const colors = new Map<string, number>();
-    rows.forEach(r => colors.set(r.color, (colors.get(r.color) || 0) + r.planned_min));
-    const total = add('tasks'), done = add('done_tasks'), planned = add('planned_min');
-    box.innerHTML = (total
-        ? hero(`${done}`, `${total}`, hours(add('done_min')), hours(planned), Math.round(done / total * 100)) +
-            trendChart(rows, from) +
-            section('By color', colorRows([...colors].sort((a, b) => b[1] - a[1]), planned), true)
-        : '<p class="pst-empty">No tasks in this period.</p>') +
-        '<p class="pst-note center">Up to yesterday.</p>';
-    if (!cached) enter(box, 0);
-    cache.set(key, box.innerHTML);
+    longCache.set(key, rows);
+    box.innerHTML = longHtml(rows, from);
+    enter(box, 0);
 }
 
 // Vẽ 1 tuần từ dữ liệu đã có. dueItems = null: hạn nộp chưa tải xong / tải lỗi.
@@ -220,7 +221,7 @@ export function openPlannerStats() {
     dlg.className = 'pst';
     dlg.setAttribute('aria-label', 'Statistics');
     dlg.innerHTML = '<form method="dialog" class="pst-head"><h3>Statistics</h3><button class="glass-btn circle" aria-label="Close"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button></form>' +
-        '<div class="pst-tabs"><button type="button" data-w="0" aria-pressed="true">This week</button><button type="button" data-w="-1">Last week</button><button type="button" data-d="30">30 days</button><button type="button" data-d="sem">Semester</button></div><div class="pst-body"></div>';
+        '<div class="pst-tabs"><button type="button" data-w="0" aria-pressed="true">This week</button><button type="button" data-w="-1">Last week</button><button type="button" data-d="30">30 days</button><button type="button" data-d="sem">Semester</button></div><div class="pst-body first"></div>';
     const box = dlg.lastElementChild as HTMLElement;
     const tabs = [...dlg.querySelectorAll<HTMLElement>('.pst-tabs button')];
     let current = 0;
@@ -229,6 +230,7 @@ export function openPlannerStats() {
         // "Tuần trước" nằm bên phải "Tuần này" nên trượt theo vị trí tab
         const dir = i > current ? 1 : -1;
         current = i;
+        box.classList.remove('first');
         tabs.forEach(o => o.setAttribute('aria-pressed', String(o === tab)));
         if (tab.dataset.w) renderStats(box, Number(tab.dataset.w));
         else {
@@ -236,6 +238,7 @@ export function openPlannerStats() {
             from.setDate(from.getDate() - 30);
             renderLong(box, tab.dataset.d === 'sem' ? tkbState.semesterStartDate : from);
         }
+        box.scrollTop = 0;
         enter(box, dir);
     }));
     box.addEventListener('click', e => pickColumn(e.target));
@@ -257,5 +260,4 @@ export function openPlannerStats() {
     document.body.appendChild(dlg);
     dlg.showModal();
     renderStats(box, 0);
-    enter(box, 0);
 }
